@@ -18,6 +18,7 @@ public class Expense {
         this.date = date;
         this.amount = amount;
         this.category = category;
+        this.description = description;
     }
 
     // Getters and setters for the fields
