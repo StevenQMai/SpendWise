@@ -1,5 +1,10 @@
 package com.example.sprintproject.model;
 
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Objects;
+
 public class Expense {
     private String id;
     private String name;
@@ -7,9 +12,25 @@ public class Expense {
     private double amount;
     private String category;
     private String description;
+    private String currency;
+    private String paymentMethod;
+    private String location;
+    private boolean isRecurring;
+    private int priority;
+    private String tags;
+    private String receiptImagePath;
+    private long timestamp;
+    private String userId;
+    private boolean isTaxDeductible;
 
     public Expense() {
         // Default constructor required for Firebase (Sprint 2)
+        this.timestamp = System.currentTimeMillis();
+        this.currency = "USD";
+        this.paymentMethod = "Cash";
+        this.isRecurring = false;
+        this.priority = 1;
+        this.isTaxDeductible = false;
     }
 
     public Expense(String id, String name, String date, double amount, String category, String description) {
@@ -19,6 +40,119 @@ public class Expense {
         this.amount = amount;
         this.category = category;
         this.description = description;
+        this.timestamp = System.currentTimeMillis();
+        this.currency = "USD";
+        this.paymentMethod = "Cash";
+        this.isRecurring = false;
+        this.priority = 1;
+        this.isTaxDeductible = false;
+    }
+
+    public Expense(String id, String name, String date, double amount, String category, 
+                   String description, String currency, String paymentMethod, String location,
+                   boolean isRecurring, int priority, String tags, String userId) {
+        this.id = id;
+        this.name = name;
+        this.date = date;
+        this.amount = amount;
+        this.category = category;
+        this.description = description;
+        this.currency = currency;
+        this.paymentMethod = paymentMethod;
+        this.location = location;
+        this.isRecurring = isRecurring;
+        this.priority = priority;
+        this.tags = tags;
+        this.userId = userId;
+        this.timestamp = System.currentTimeMillis();
+        this.isTaxDeductible = false;
+    }
+
+    public boolean isValidAmount() {
+        return amount > 0 && amount <= 1000000;
+    }
+    
+    public boolean isValidCategory() {
+        return category != null && !category.trim().isEmpty();
+    }
+    
+    public boolean isValidExpense() {
+        return isValidAmount() && isValidCategory() && name != null && !name.trim().isEmpty();
+    }
+
+    public String getFormattedAmount() {
+        DecimalFormat df = new DecimalFormat("#,##0.00");
+        return currency + " " + df.format(amount);
+    }
+    
+    public String getFormattedDate() {
+        try {
+            SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
+            SimpleDateFormat outputFormat = new SimpleDateFormat("MMM dd, yyyy");
+            Date dateObj = inputFormat.parse(date);
+            return outputFormat.format(dateObj);
+        } catch (Exception e) {
+            return date;
+        }
+    }
+    
+    public String getShortDescription() {
+        if (description == null || description.length() <= 50) {
+            return description;
+        }
+        return description.substring(0, 47) + "...";
+    }
+
+    public double getAmountInCents() {
+        return amount * 100;
+    }
+    
+    public boolean isHighPriority() {
+        return priority >= 4;
+    }
+    
+    public boolean isLowPriority() {
+        return priority <= 2;
+    }
+    
+    public String getPriorityString() {
+        switch (priority) {
+            case 1: return "Low";
+            case 2: return "Medium-Low";
+            case 3: return "Medium";
+            case 4: return "High";
+            case 5: return "Critical";
+            default: return "Unknown";
+        }
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (obj == null || getClass() != obj.getClass()) return false;
+        Expense expense = (Expense) obj;
+        return Double.compare(expense.amount, amount) == 0 &&
+               Objects.equals(id, expense.id) &&
+               Objects.equals(name, expense.name) &&
+               Objects.equals(date, expense.date) &&
+               Objects.equals(category, expense.category);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, name, date, amount, category);
+    }
+
+    @Override
+    public String toString() {
+        return "Expense{" +
+               "id='" + id + '\'' +
+               ", name='" + name + '\'' +
+               ", amount=" + getFormattedAmount() +
+               ", category='" + category + '\'' +
+               ", date='" + getFormattedDate() + '\'' +
+               ", priority=" + getPriorityString() +
+               '}';
     }
 
     // Getters and setters for the fields
@@ -40,6 +174,35 @@ public class Expense {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+
+    public boolean isRecurring() { return isRecurring; }
+    public void setRecurring(boolean recurring) { isRecurring = recurring; }
+
+    public int getPriority() { return priority; }
+    public void setPriority(int priority) { this.priority = priority; }
+
+    public String getTags() { return tags; }
+    public void setTags(String tags) { this.tags = tags; }
+
+    public String getReceiptImagePath() { return receiptImagePath; }
+    public void setReceiptImagePath(String receiptImagePath) { this.receiptImagePath = receiptImagePath; }
+
+    public long getTimestamp() { return timestamp; }
+    public void setTimestamp(long timestamp) { this.timestamp = timestamp; }
+
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
+
+    public boolean isTaxDeductible() { return isTaxDeductible; }
+    public void setTaxDeductible(boolean taxDeductible) { isTaxDeductible = taxDeductible; }
 }
 
 
