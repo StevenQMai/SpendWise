@@ -1,5 +1,6 @@
 package com.example.sprintproject.view;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -9,7 +10,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+
 import com.example.sprintproject.R;
+import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
@@ -28,6 +32,7 @@ public class RegisterActivity extends AppCompatActivity {
     private Button btnRegister;
     private Button btnBackToLogin;
     private FirebaseAuth mAuth;
+    private LoginViewModel loginViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +41,24 @@ public class RegisterActivity extends AppCompatActivity {
         setContentView(R.layout.activity_register);
 
         mAuth = FirebaseAuth.getInstance();
+
+        loginViewModel = new ViewModelProvider(this).get(LoginViewModel.class);
+
+        loginViewModel.getAuthResult().observe(this, authResult -> {
+            if (authResult.isSuccess()) {
+                Toast.makeText(RegisterActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(RegisterActivity.this, LoginActivity.class));
+                finish();
+            } else {
+                Toast.makeText(RegisterActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        loginViewModel.getErrorMessage().observe(this, error -> {
+            if (error != null) {
+                Toast.makeText(RegisterActivity.this, error, Toast.LENGTH_SHORT).show();
+            }
+        });
 
         initializeViews();
         setupClickListeners();
@@ -73,32 +96,7 @@ public class RegisterActivity extends AppCompatActivity {
         if (!validateInputs(email, password, confirmPassword)) {
             return;
         }
-
-        mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(this, new OnCompleteListener<AuthResult>() {
-            @Override
-            public void onComplete(@NonNull Task<AuthResult> task) {
-                if (task.isSuccessful()) {
-                    Log.d(TAG, "Registration Success");
-                    Toast.makeText(RegisterActivity.this, "Registration successful! Please login.", Toast.LENGTH_LONG).show();
-                    finish();
-                } else {
-                    Log.d(TAG, "Registration Failure");
-                    String errorMessage;
-                    try {
-                        throw task.getException();
-                    } catch (FirebaseAuthInvalidCredentialsException e) {
-                        errorMessage = "Invalid email format.";
-                    } catch (FirebaseAuthUserCollisionException e) {
-                        errorMessage = "This user already exists";
-                    } catch (Exception e) {
-                        errorMessage = "Registration Failed";
-                    }
-                    Toast.makeText(RegisterActivity.this, errorMessage, Toast.LENGTH_LONG).show();
-                }
-            }
-        });
-
-
+        loginViewModel.createAccount(email, password, mAuth);
     }
 
     private boolean validateInputs(String email, String password, String confirmPassword) {

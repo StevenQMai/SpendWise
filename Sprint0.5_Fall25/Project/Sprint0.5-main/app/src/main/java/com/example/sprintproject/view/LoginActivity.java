@@ -10,7 +10,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+
 import com.example.sprintproject.R;
+import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
@@ -29,6 +32,7 @@ public class LoginActivity extends AppCompatActivity {
     private Button btnCreateAccount;
     private Button btnQuit;
     private FirebaseAuth mAuth;
+    private LoginViewModel loginViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +45,26 @@ public class LoginActivity extends AppCompatActivity {
 
         // Set up click listeners
         setupClickListeners();
+
+        loginViewModel = new ViewModelProvider(this).get(LoginViewModel.class);
+
+        loginViewModel.getAuthResult().observe(this, authResult -> {
+            if (authResult.isSuccess()) {
+                Toast.makeText(LoginActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(LoginActivity.this, MainActivity.class));
+                finish();
+            } else {
+                Toast.makeText(LoginActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        loginViewModel.getErrorMessage().observe(this, error -> {
+            if (error != null) {
+                Toast.makeText(LoginActivity.this, error, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+
 
         //initialize firebase auth
         mAuth = FirebaseAuth.getInstance();
@@ -89,25 +113,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // TODO: Implement Firebase authentication
-        mAuth.signInWithEmailAndPassword(email, password).addOnCompleteListener(this, new OnCompleteListener<AuthResult>() {
-            @Override
-            public void onComplete(@NonNull Task<AuthResult> task) {
-                if (task.isSuccessful()) {
-                    Log.d(TAG, "signin: success" );
-                    Toast.makeText(LoginActivity.this, "Login successful! (Firebase pending)", Toast.LENGTH_SHORT).show();
-
-                    // Navigate to MainActivity
-                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    Log.w(TAG, "signin:failure", task.getException());
-                    Toast.makeText(LoginActivity.this, "Authentication failed.",
-                            Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
+        loginViewModel.login(email, password, mAuth);
     }
 
     private boolean validateInputs(String email, String password) {
