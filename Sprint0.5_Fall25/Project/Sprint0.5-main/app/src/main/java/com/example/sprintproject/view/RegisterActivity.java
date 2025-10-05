@@ -1,35 +1,73 @@
 package com.example.sprintproject.view;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
+
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+
 import com.example.sprintproject.R;
+import com.example.sprintproject.viewmodel.LoginViewModel;
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.AuthResult;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 
 public class RegisterActivity extends AppCompatActivity {
+    private final String TAG = "RegisterActivity";
 
-    private TextInputEditText etEmail;
-    private TextInputEditText etPassword;
-    private TextInputEditText etConfirmPassword;
+    private TextInputEditText emailText;
+    private TextInputEditText passwordText;
+    private TextInputEditText passwordConfirmText;
     private Button btnRegister;
     private Button btnBackToLogin;
+    private FirebaseAuth mAuth;
+    private LoginViewModel loginViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        FirebaseApp.initializeApp(this);
         setContentView(R.layout.activity_register);
+
+        mAuth = FirebaseAuth.getInstance();
+
+        loginViewModel = new ViewModelProvider(this).get(LoginViewModel.class);
+
+        loginViewModel.getAuthResult().observe(this, authResult -> {
+            if (authResult.isSuccess()) {
+                Toast.makeText(RegisterActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(RegisterActivity.this, LoginActivity.class));
+                finish();
+            } else {
+                Toast.makeText(RegisterActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        loginViewModel.getErrorMessage().observe(this, error -> {
+            if (error != null) {
+                Toast.makeText(RegisterActivity.this, error, Toast.LENGTH_SHORT).show();
+            }
+        });
 
         initializeViews();
         setupClickListeners();
     }
 
     private void initializeViews() {
-        etEmail = findViewById(R.id.etEmail);
-        etPassword = findViewById(R.id.etPassword);
-        etConfirmPassword = findViewById(R.id.etConfirmPassword);
+        emailText = findViewById(R.id.emailText);
+        passwordText = findViewById(R.id.passwordText);
+        passwordConfirmText = findViewById(R.id.passwordConfirmText);
         btnRegister = findViewById(R.id.btnRegister);
         btnBackToLogin = findViewById(R.id.btnBackToLogin);
     }
@@ -51,59 +89,56 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void handleRegistration() {
-        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
-        String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
-        String confirmPassword = etConfirmPassword.getText() != null ? etConfirmPassword.getText().toString().trim() : "";
+        String email = emailText.getText() != null ? emailText.getText().toString().trim() : "";
+        String password = passwordText.getText() != null ? passwordText.getText().toString().trim() : "";
+        String confirmPassword = passwordConfirmText.getText() != null ? passwordConfirmText.getText().toString().trim() : "";
 
         if (!validateInputs(email, password, confirmPassword)) {
             return;
         }
-
-        // TODO: Implement Firebase authentication
-        Toast.makeText(this, "Registration successful! Please login. (Firebase pending)", Toast.LENGTH_LONG).show();
-        finish();
+        loginViewModel.createAccount(email, password, mAuth);
     }
 
     private boolean validateInputs(String email, String password, String confirmPassword) {
         // Check if email is empty
         if (TextUtils.isEmpty(email)) {
             Toast.makeText(this, "Please enter your email", Toast.LENGTH_SHORT).show();
-            etEmail.requestFocus();
+            emailText.requestFocus();
             return false;
         }
 
         // Check if email is valid format
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             Toast.makeText(this, "Please enter a valid email address", Toast.LENGTH_SHORT).show();
-            etEmail.requestFocus();
+            emailText.requestFocus();
             return false;
         }
 
         // Check if password is empty
         if (TextUtils.isEmpty(password)) {
             Toast.makeText(this, "Please enter your password", Toast.LENGTH_SHORT).show();
-            etPassword.requestFocus();
+            passwordText.requestFocus();
             return false;
         }
 
         // Check password minimum length
         if (password.length() < 6) {
             Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
-            etPassword.requestFocus();
+            passwordText.requestFocus();
             return false;
         }
 
         // Check if confirm password is empty
         if (TextUtils.isEmpty(confirmPassword)) {
             Toast.makeText(this, "Please confirm your password", Toast.LENGTH_SHORT).show();
-            etConfirmPassword.requestFocus();
+            passwordConfirmText.requestFocus();
             return false;
         }
 
         // Check if passwords match
         if (!password.equals(confirmPassword)) {
             Toast.makeText(this, "Passwords do not match", Toast.LENGTH_SHORT).show();
-            etConfirmPassword.requestFocus();
+            passwordConfirmText.requestFocus();
             return false;
         }
 

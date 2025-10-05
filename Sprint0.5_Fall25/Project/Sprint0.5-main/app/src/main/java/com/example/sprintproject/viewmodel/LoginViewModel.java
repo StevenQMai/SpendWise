@@ -1,11 +1,26 @@
 package com.example.sprintproject.viewmodel;
 
+import android.content.Intent;
+import android.util.Log;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.sprintproject.model.AuthResult;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.util.InputValidator;
+import com.example.sprintproject.view.LoginActivity;
+import com.example.sprintproject.view.MainActivity;
+import com.example.sprintproject.view.RegisterActivity;
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+
+import java.util.concurrent.Executor;
 
 public class LoginViewModel extends ViewModel {
 
@@ -18,7 +33,7 @@ public class LoginViewModel extends ViewModel {
      * @param email User's email
      * @param password User's password
      */
-    public void login(String email, String password) {
+    public void login(String email, String password, FirebaseAuth mAuth) {
         // Validate email
         String emailError = InputValidator.validateEmailWithMessage(email);
         if (emailError != null) {
@@ -38,24 +53,57 @@ public class LoginViewModel extends ViewModel {
         // Set loading state
         isLoading.setValue(true);
 
-        // TODO: Implement Firebase authentication here
-        // For now, simulate successful login
-        // When Firebase is integrated, this will call FirebaseAuth.getInstance().signInWithEmailAndPassword()
+        mAuth.signInWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
+            isLoading.setValue(false);
+            if (task.isSuccessful()) {
+                authResult.setValue(new AuthResult(true, "Login Successful"));
+            } else {
+                String msg = task.getException() != null ? task.getException().getMessage() : "Login failed";
+                authResult.setValue(new AuthResult(false, msg));
+            }
+        });
 
-        // Simulate authentication delay
-        simulateAuthentication(email, password);
     }
 
-    /**
-     * Simulates authentication - will be replaced with Firebase
-     */
-    private void simulateAuthentication(String email, String password) {
-        // This is a placeholder - Firebase will replace this
-        // For now, just set success
-        User user = new User(email);
-        authResult.setValue(new AuthResult(true, "Login successful"));
-        isLoading.setValue(false);
+    public void createAccount(String email, String password, FirebaseAuth mAuth) {
+        String emailError = InputValidator.validateEmailWithMessage(email);
+        if (emailError != null) {
+            errorMessage.setValue(emailError);
+            authResult.setValue(new AuthResult(false, emailError));
+            return;
+        }
+
+        // Validate password
+        String passwordError = InputValidator.validatePasswordWithMessage(password);
+        if (passwordError != null) {
+            errorMessage.setValue(passwordError);
+            authResult.setValue(new AuthResult(false, passwordError));
+            return;
+        }
+
+        // Set loading state
+        isLoading.setValue(true);
+
+        mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
+            isLoading.setValue(false);
+            if (task.isSuccessful()) {
+               authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
+            } else {
+                String errorMessage;
+                try {
+                    throw task.getException();
+                } catch (FirebaseAuthInvalidCredentialsException e) {
+                    errorMessage = "Invalid email format.";
+                } catch (FirebaseAuthUserCollisionException e) {
+                    errorMessage = "This user already exists";
+                } catch (Exception e) {
+                    errorMessage = "Registration Failed";
+                }
+                authResult.setValue(new AuthResult(false, errorMessage));
+            }
+        });
     }
+
 
     /**
      * Validates inputs without attempting login
