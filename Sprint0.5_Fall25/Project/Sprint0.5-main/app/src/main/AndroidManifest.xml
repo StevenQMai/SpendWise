@@ -23,6 +23,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name="com.example.sprintproject.view.ExpenseLogActivity" />
+        <activity android:name="com.example.sprintproject.view.ExpenseCreationActivity" />
         <!-- Login Activity -->
         <activity
             android:name=".view.LoginActivity"
