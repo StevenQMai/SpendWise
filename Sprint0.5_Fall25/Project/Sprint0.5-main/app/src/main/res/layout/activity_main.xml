@@ -23,6 +23,7 @@
             android:gravity="center"
             android:padding="16dp">
 
+            <!--Text view element for SpendWise -->
             <TextView
                 android:id="@+id/welcomeText"
                 android:layout_width="wrap_content"
