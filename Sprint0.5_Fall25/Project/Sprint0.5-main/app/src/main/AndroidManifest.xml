@@ -54,10 +54,8 @@
         <activity
             android:name=".view.ChatbotActivity"/>
 
-
-
-
-
+        <activity
+            android:name=".view.BudgetCreationActivity"/>
 
     </application>
 
