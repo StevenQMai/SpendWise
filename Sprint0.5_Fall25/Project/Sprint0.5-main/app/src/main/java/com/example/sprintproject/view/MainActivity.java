@@ -4,7 +4,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Toast;
 
 import com.example.sprintproject.R;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -19,40 +18,36 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         bottomNavigation = findViewById(R.id.bottomNavigation);
+        bottomNavigation.setSelectedItemId(R.id.nav_home);
 
-        //set up bottom navigation listener -> for future page imps
-        //set up bottom navigation listener -> for future page imps
+        setupBottomNavigation();
+    }
+
+    private void setupBottomNavigation() {
         bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
 
             if (itemId == R.id.nav_home) {
-                Toast.makeText(this, "Home selected", Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(MainActivity.this, MainActivity.class);
-                startActivity(intent);
+                // Already on this screen
                 return true;
             } else if (itemId == R.id.nav_budget) {
-                Toast.makeText(this, "Budget selected", Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(MainActivity.this, BudgetActivity.class);
-                startActivity(intent);
+                startActivity(new Intent(MainActivity.this, BudgetActivity.class));
+                finish();
                 return true;
             } else if (itemId == R.id.nav_log) {
-                Toast.makeText(this, "Log selected", Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(MainActivity.this, ExpenseLogActivity.class);
-                startActivity(intent);
+                startActivity(new Intent(MainActivity.this, ExpenseLogActivity.class));
+                finish();
                 return true;
             } else if (itemId == R.id.nav_chat) {
-                Toast.makeText(this, "Chat selected", Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(MainActivity.this, ChatbotActivity.class);
-                startActivity(intent);
+                startActivity(new Intent(MainActivity.this, ChatbotActivity.class));
+                finish();
                 return true;
             } else if (itemId == R.id.nav_profile) {
-                Toast.makeText(this, "Profile selected", Toast.LENGTH_SHORT).show();
-                Intent intent = new Intent(MainActivity.this, SavingsCircleActivity.class);
-                startActivity(intent);
+                startActivity(new Intent(MainActivity.this, SavingsCircleActivity.class));
+                finish();
                 return true;
             }
             return false;
         });
     }
 }
-
