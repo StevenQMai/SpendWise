@@ -7,10 +7,11 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Expense Log"
+        android:text="Expense Log (Coming Soon)"
         android:textSize="24sp"
         android:padding="16dp"
-        android:gravity="center"/>
+        android:gravity="center"
+        android:textStyle="bold"/>
 
 <!--    Plus Button-->
     <Button

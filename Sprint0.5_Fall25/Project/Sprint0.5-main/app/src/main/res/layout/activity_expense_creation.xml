@@ -8,9 +8,10 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Add Expense - Coming Soon"
-        android:textSize="20sp"
+        android:text="Add Expense - Coming Soon!"
+        android:textSize="24sp"
         android:gravity="center"
-        android:padding="16dp"/>
+        android:padding="16dp"
+        android:textStyle="bold"/>
 
 </LinearLayout>
