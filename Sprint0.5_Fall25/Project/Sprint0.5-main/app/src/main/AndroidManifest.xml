@@ -42,6 +42,23 @@
             android:name=".view.MainActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".view.BudgetActivity"/>
+
+        <activity
+            android:name=".view.ExpenseLogActivity"/>
+
+        <activity
+            android:name=".view.SavingsCircleActivity"/>
+
+        <activity
+            android:name=".view.ChatbotActivity"/>
+
+
+
+
+
+
     </application>
 
 </manifest>
