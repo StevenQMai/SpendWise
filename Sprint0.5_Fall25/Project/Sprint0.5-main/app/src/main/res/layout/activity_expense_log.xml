@@ -4,13 +4,15 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
+    <!--Text view element for Expense Logs to be implemented -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Expense Log"
-        android:textSize="24sp"
+        android:text="Expense Log - Coming Soon!"
+        android:textSize="25sp"
         android:padding="16dp"
-        android:gravity="center"/>
+        android:gravity="center"
+        android:textStyle="bold"/>
 
 <!--    Plus Button-->
     <Button

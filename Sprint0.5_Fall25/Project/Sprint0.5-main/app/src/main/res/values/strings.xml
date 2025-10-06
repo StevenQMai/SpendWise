@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">SprintProject</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_budget">Budget</string>
+    <string name="nav_log">Log</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_profile">Profile</string>
 </resources>

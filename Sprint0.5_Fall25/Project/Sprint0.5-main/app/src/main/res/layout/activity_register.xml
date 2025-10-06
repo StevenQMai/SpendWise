@@ -21,6 +21,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!--Text view element for Creating Account -->
     <TextView
         android:id="@+id/pageSubtitle"
         android:layout_width="wrap_content"
