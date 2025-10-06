@@ -5,6 +5,7 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!--Text view element for Expenses -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -12,6 +13,6 @@
         android:textSize="24sp"
         android:gravity="center"
         android:padding="16dp"
-        android:textStyle="bold"/>
+        android:textStyle="bold" />
 
 </LinearLayout>
