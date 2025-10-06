@@ -2,6 +2,7 @@ package com.example.sprintproject.view;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Button;
 
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.sprintproject.R;
@@ -17,6 +18,13 @@ public class BudgetActivity extends AppCompatActivity {
 
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_budget);
+
+        // Add button click listener for budget creation
+        Button budgetButton = findViewById(R.id.BudgetButton);
+        budgetButton.setOnClickListener(v -> {
+            Intent intent = new Intent(this, BudgetCreationActivity.class);
+            startActivity(intent);
+        });
 
         setupBottomNavigation();
     }
@@ -47,6 +55,5 @@ public class BudgetActivity extends AppCompatActivity {
             }
             return false;
         });
-
     }
 }
