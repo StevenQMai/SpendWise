@@ -25,8 +25,6 @@
             </intent-filter>
         </activity>
 
-        <activity android:name="com.example.sprintproject.view.ExpenseLogActivity" />
-        <activity android:name="com.example.sprintproject.view.ExpenseCreationActivity" />
         <!-- Login Activity -->
         <activity
             android:name=".view.LoginActivity"
@@ -42,20 +40,37 @@
             android:name=".view.MainActivity"
             android:exported="false" />
 
+        <!-- Budget Activities -->
         <activity
-            android:name=".view.BudgetActivity"/>
+            android:name=".view.BudgetActivity"
+            android:exported="false" />
 
         <activity
-            android:name=".view.ExpenseLogActivity"/>
+            android:name=".view.BudgetCreationActivity"
+            android:exported="false" />
 
         <activity
-            android:name=".view.SavingsCircleActivity"/>
+            android:name=".view.BudgetDetailsActivity"
+            android:exported="false" />
+
+        <!-- Expense Activities -->
+        <activity
+            android:name=".view.ExpenseLogActivity"
+            android:exported="false" />
 
         <activity
-            android:name=".view.ChatbotActivity"/>
+            android:name=".view.ExpenseCreationActivity"
+            android:exported="false" />
 
+        <!-- Savings Circle Activity -->
         <activity
-            android:name=".view.BudgetCreationActivity"/>
+            android:name=".view.SavingsCircleActivity"
+            android:exported="false" />
+
+        <!-- Chatbot Activity -->
+        <activity
+            android:name=".view.ChatbotActivity"
+            android:exported="false" />
 
     </application>
 

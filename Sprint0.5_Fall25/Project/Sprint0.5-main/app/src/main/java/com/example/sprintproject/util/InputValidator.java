@@ -80,5 +80,92 @@ public class InputValidator {
         }
         return null;
     }
-}
 
+    /**
+     * Validates budget title
+     * @param title Budget title to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateBudgetTitle(String title) {
+        if (isNullOrEmpty(title)) {
+            return "Budget title cannot be empty";
+        }
+        if (title.length() > 50) {
+            return "Budget title must be 50 characters or less";
+        }
+        return null;
+    }
+
+    /**
+     * Validates budget amount
+     * @param amountStr Amount string to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateBudgetAmount(String amountStr) {
+        if (isNullOrEmpty(amountStr)) {
+            return "Budget amount cannot be empty";
+        }
+
+        try {
+            double amount = Double.parseDouble(amountStr);
+            if (amount <= 0) {
+                return "Budget amount must be greater than 0";
+            }
+            if (amount > 1000000) {
+                return "Budget amount is too large";
+            }
+            return null;
+        } catch (NumberFormatException e) {
+            return "Please enter a valid number";
+        }
+    }
+
+    /**
+     * Validates that a category is selected
+     * @param category Category to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateCategory(String category) {
+        if (isNullOrEmpty(category) || category.equals("Select Category")) {
+            return "Please select a category";
+        }
+        return null;
+    }
+
+    /**
+     * Validates that a frequency is selected
+     * @param frequency Frequency to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateFrequency(String frequency) {
+        if (isNullOrEmpty(frequency)) {
+            return "Please select a frequency";
+        }
+        if (!frequency.equalsIgnoreCase("weekly") && !frequency.equalsIgnoreCase("monthly")) {
+            return "Frequency must be Weekly or Monthly";
+        }
+        return null;
+    }
+
+    /**
+     * Validates start date
+     * @param startDate Start date in milliseconds
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateStartDate(long startDate) {
+        if (startDate == 0) {
+            return "Please select a start date";
+        }
+
+        // Get current date at midnight
+        long currentDate = System.currentTimeMillis();
+        long oneDayInMillis = 24 * 60 * 60 * 1000;
+
+        // Allow today or future dates
+        if (startDate < (currentDate - oneDayInMillis)) {
+            return "Start date cannot be in the past";
+        }
+
+        return null;
+    }
+}

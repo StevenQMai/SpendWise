@@ -2,13 +2,18 @@ package com.example.sprintproject.view;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.example.sprintproject.R;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 public class BudgetActivity extends AppCompatActivity {
+
+    private TextView emptyStateText;
+    private FloatingActionButton fabCreateBudget;
     private BottomNavigationView bottomNavigation;
 
     @Override
@@ -16,20 +21,35 @@ public class BudgetActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_budget);
 
+        // Initialize views
+        emptyStateText = findViewById(R.id.emptyStateText);
+        fabCreateBudget = findViewById(R.id.fabCreateBudget);
         bottomNavigation = findViewById(R.id.bottomNavigation);
-        bottomNavigation.setSelectedItemId(R.id.nav_budget);
 
-        // Add button click listener for budget creation
-        Button budgetButton = findViewById(R.id.BudgetButton);
-        budgetButton.setOnClickListener(v -> {
-            Intent intent = new Intent(this, BudgetCreationActivity.class);
-            startActivity(intent);
-        });
+        // Show empty state for now (Step 2 will add the list functionality)
+        if (emptyStateText != null) {
+            emptyStateText.setVisibility(android.view.View.VISIBLE);
+        }
 
+        // Setup FAB to navigate to budget creation
+        if (fabCreateBudget != null) {
+            fabCreateBudget.setOnClickListener(v -> {
+                Intent intent = new Intent(BudgetActivity.this, BudgetCreationActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        // Setup bottom navigation
         setupBottomNavigation();
     }
 
     private void setupBottomNavigation() {
+        if (bottomNavigation == null) {
+            return;
+        }
+
+        bottomNavigation.setSelectedItemId(R.id.nav_budget);
+
         bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
 
