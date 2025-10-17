@@ -13,7 +13,6 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
 import java.util.List;
 
-@SuppressWarnings("unused") // Methods will be used in Steps 2-5
 public class BudgetViewModel extends ViewModel {
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
@@ -79,33 +78,44 @@ public class BudgetViewModel extends ViewModel {
     public void fetchBudgets() {
         if (auth.getCurrentUser() == null) {
             operationResult.setValue("Error: User not authenticated");
+            budgetsList.setValue(new ArrayList<>());
             return;
         }
 
         isLoading.setValue(true);
         String userId = auth.getCurrentUser().getUid();
 
+        // Fetch budgets without orderBy to avoid index requirement
+        // We'll sort in memory instead
         db.collection("users")
                 .document(userId)
                 .collection("budgets")
-                .orderBy("createdAt", Query.Direction.DESCENDING)
-                .addSnapshotListener((value, error) -> {
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
                     isLoading.setValue(false);
 
-                    if (error != null) {
-                        operationResult.setValue("Error fetching budgets: " + error.getMessage());
-                        return;
+                    List<Budget> budgets = new ArrayList<>();
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        try {
+                            Budget budget = doc.toObject(Budget.class);
+                            if (budget != null) {
+                                budget.updateStatus();
+                                budgets.add(budget);
+                            }
+                        } catch (Exception e) {
+                            operationResult.setValue("Error parsing budget: " + e.getMessage());
+                        }
                     }
 
-                    if (value != null) {
-                        List<Budget> budgets = new ArrayList<>();
-                        for (QueryDocumentSnapshot doc : value) {
-                            Budget budget = doc.toObject(Budget.class);
-                            budget.updateStatus(); // Update status based on current date
-                            budgets.add(budget);
-                        }
-                        budgetsList.setValue(budgets);
-                    }
+                    // Sort by createdAt in descending order (newest first)
+                    budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+
+                    budgetsList.setValue(budgets);
+                })
+                .addOnFailureListener(e -> {
+                    isLoading.setValue(false);
+                    operationResult.setValue("Error fetching budgets: " + e.getMessage());
+                    budgetsList.setValue(new ArrayList<>());
                 });
     }
 
@@ -181,3 +191,4 @@ public class BudgetViewModel extends ViewModel {
         void onFailure(String error);
     }
 }
+
