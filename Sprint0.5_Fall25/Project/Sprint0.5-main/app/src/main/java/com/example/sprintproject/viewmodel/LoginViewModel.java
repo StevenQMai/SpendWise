@@ -19,6 +19,7 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.concurrent.Executor;
 
@@ -87,23 +88,41 @@ public class LoginViewModel extends ViewModel {
         mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
             isLoading.setValue(false);
             if (task.isSuccessful()) {
-               authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
+                // Get the newly created user
+                com.google.firebase.auth.FirebaseUser firebaseUser = mAuth.getCurrentUser();
+                if (firebaseUser != null) {
+                    String userId = firebaseUser.getUid();
+                    String userEmail = firebaseUser.getEmail();
+
+                    // Extract username from email (part before @)
+                    String username = userEmail != null ? userEmail.split("@")[0] : "user";
+
+                    // Create User object using 3-parameter constructor
+                    User user = new User(userId, userEmail, username);
+
+                    // Set username separately
+                    user.setUsername(username);
+
+                    // Save to Firestore
+                    createUserDocumentInFirestore(user);
+                } else {
+                    authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
+                }
             } else {
-                String errorMessage;
+                String errorMsg;
                 try {
                     throw task.getException();
                 } catch (FirebaseAuthInvalidCredentialsException e) {
-                    errorMessage = "Invalid email format.";
+                    errorMsg = "Invalid email format.";
                 } catch (FirebaseAuthUserCollisionException e) {
-                    errorMessage = "This user already exists";
+                    errorMsg = "This user already exists";
                 } catch (Exception e) {
-                    errorMessage = "Registration Failed";
+                    errorMsg = "Registration Failed";
                 }
-                authResult.setValue(new AuthResult(false, errorMessage));
+                authResult.setValue(new AuthResult(false, errorMsg));
             }
         });
     }
-
 
     /**
      * Validates inputs without attempting login
@@ -145,6 +164,23 @@ public class LoginViewModel extends ViewModel {
      */
     public void clearError() {
         errorMessage.setValue(null);
+    }
+
+    /**
+     * Creates user document in Firestore
+     */
+    private void createUserDocumentInFirestore(User user) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        db.collection("users")
+                .document(user.getUid())
+                .set(user)
+                .addOnSuccessListener(aVoid -> {
+                    authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
+                })
+                .addOnFailureListener(e -> {
+                    authResult.setValue(new AuthResult(false, "Error creating user profile: " + e.getMessage()));
+                });
     }
 }
 
