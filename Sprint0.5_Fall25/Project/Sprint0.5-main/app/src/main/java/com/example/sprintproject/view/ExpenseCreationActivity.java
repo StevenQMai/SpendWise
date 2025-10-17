@@ -20,6 +20,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import androidx.lifecycle.ViewModelProvider;
+import com.example.sprintproject.viewmodel.ExpenseViewModel;
 
 public class ExpenseCreationActivity extends AppCompatActivity {
 
@@ -29,11 +31,26 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     private Button btnSave, btnCancel;
     private List<String> expenseCategories;
     private Calendar selectedDate;
+    private ExpenseViewModel expenseViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_expense_creation);
+
+        expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);
+
+        expenseViewModel.getOperationResult().observe(this, result -> {
+            if (result != null) {
+                Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+                if (result.contains("successfully")) {
+                    // Navigate back to Expense Log screen
+                    Intent intent = new Intent(ExpenseCreationActivity.this, ExpenseLogActivity.class);
+                    startActivity(intent);
+                    finish();
+                }
+            }
+        });
 
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_log);
@@ -121,14 +138,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Create expense object
         Expense expense = createExpenseFromInputs();
 
-        // Here you would typically save to database
-        // For now, just show success message
-        Toast.makeText(this, "Expense saved successfully!", Toast.LENGTH_SHORT).show();
-
-        // Navigate back to expense log
-        Intent intent = new Intent(this, ExpenseLogActivity.class);
-        startActivity(intent);
-        finish();
+        // Save to Firebase using ViewModel
+        expenseViewModel.createExpense(expense);
     }
 
     private boolean validateInputs() {
@@ -178,7 +189,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     }
 
     private Expense createExpenseFromInputs() {
-        String id = UUID.randomUUID().toString();
+        String id = ""; // Will be set by Firebase
         String name = etExpenseName.getText().toString().trim();
         double amount = Double.parseDouble(etAmount.getText().toString().trim());
         String category = etCategory.getText().toString().trim();
@@ -188,9 +199,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         SimpleDateFormat storageFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
         String formattedDate = storageFormat.format(selectedDate.getTime());
 
-        // Create expense with enhanced constructor
+        // Create expense with enhanced constructor (userId will be set by ViewModel)
         Expense expense = new Expense(id, name, formattedDate, amount, category, notes,
-                "USD", "Cash", "", false, 1, "", "user123");
+                "USD", "Cash", "", false, 1, "", "");
 
         return expense;
     }
