@@ -2,10 +2,10 @@ package com.example.sprintproject.view;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.sprintproject.R;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 public class ExpenseLogActivity extends AppCompatActivity {
 
@@ -19,8 +19,9 @@ public class ExpenseLogActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_log);
 
-        Button addButton = findViewById(R.id.addExpenseButton);
-        addButton.setOnClickListener(v -> {
+        // Add floating action button click listener
+        FloatingActionButton fabCreateExpense = findViewById(R.id.fabCreateExpense);
+        fabCreateExpense.setOnClickListener(v -> {
             Intent intent = new Intent(this, ExpenseCreationActivity.class);
             startActivity(intent);
         });
