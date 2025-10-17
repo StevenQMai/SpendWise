@@ -98,6 +98,7 @@ public class ExpenseViewModel extends ViewModel {
                         try {
                             Expense expense = doc.toObject(Expense.class);
                             if (expense != null) {
+                                expense.setId(doc.getId());
                                 expenses.add(expense);
                             }
                         } catch (Exception e) {

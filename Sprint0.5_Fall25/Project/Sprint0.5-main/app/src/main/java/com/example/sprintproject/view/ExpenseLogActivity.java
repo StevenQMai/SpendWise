@@ -166,8 +166,10 @@ public class ExpenseLogActivity extends AppCompatActivity {
                         Toast.makeText(this, "Error: Invalid expense data", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    // For now, just show a toast. You can add expense details activity later
-                    Toast.makeText(this, "Clicked: " + expense.getName(), Toast.LENGTH_SHORT).show();
+                    // Navigate to Expense Details Activity
+                    Intent intent = new Intent(ExpenseLogActivity.this, ExpenseDetailsActivity.class);
+                    intent.putExtra("EXPENSE_ID", expense.getId());
+                    startActivity(intent);
                 } catch (Exception e) {
                     Log.e(TAG, "Error handling expense click: " + e.getMessage(), e);
                     Toast.makeText(this, "Error opening expense details", Toast.LENGTH_SHORT).show();
