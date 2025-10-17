@@ -102,6 +102,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
 
             // Fetch expenses from Firestore - ONLY in onCreate
             Log.d(TAG, "Fetching expenses for the first time...");
+            expenseViewModel.addSampleExpensesIfNeeded();
             expenseViewModel.fetchExpenses();
 
             // Setup FAB
