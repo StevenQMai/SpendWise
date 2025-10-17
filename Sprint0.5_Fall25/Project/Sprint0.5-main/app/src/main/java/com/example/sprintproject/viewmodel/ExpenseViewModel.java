@@ -149,6 +149,80 @@ public class ExpenseViewModel extends ViewModel {
     }
 
     /**
+     * Pre-populate sample expenses for new users (first time only)
+     */
+    public void addSampleExpensesIfNeeded() {
+        if (auth.getCurrentUser() == null) {
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        // Check if expenses already exist
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .limit(1)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    // Only add samples if no expenses exist
+                    if (queryDocumentSnapshots.isEmpty()) {
+                        addSampleExpenses(userId);
+                    }
+                });
+    }
+
+    private void addSampleExpenses(String userId) {
+        // Sample Expense 1
+        Expense expense1 = new Expense();
+        expense1.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense1.setName("Grocery Shopping");
+        expense1.setAmount(85.50);
+        expense1.setCategory("Food & Dining");
+        expense1.setDate("2024-10-15");
+        expense1.setDescription("Weekly groceries from Walmart");  // Changed from setNotes
+        expense1.setCurrency("USD");
+        expense1.setPaymentMethod("Credit Card");
+        expense1.setUserId(userId);
+        expense1.setTimestamp(System.currentTimeMillis() - 172800000); // 2 days ago
+
+        // Sample Expense 2
+        Expense expense2 = new Expense();
+        expense2.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense2.setName("Gas Station");
+        expense2.setAmount(45.00);
+        expense2.setCategory("Transportation");
+        expense2.setDate("2024-10-16");
+        expense2.setDescription("Fill up at Shell");  // Changed from setNotes
+        expense2.setCurrency("USD");
+        expense2.setPaymentMethod("Debit Card");
+        expense2.setUserId(userId);
+        expense2.setTimestamp(System.currentTimeMillis() - 86400000); // 1 day ago
+
+        // Sample Expense 3
+        Expense expense3 = new Expense();
+        expense3.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense3.setName("Coffee Shop");
+        expense3.setAmount(12.75);
+        expense3.setCategory("Food & Dining");
+        expense3.setDate("2024-10-17");
+        expense3.setDescription("Morning coffee and bagel");  // Changed from setNotes
+        expense3.setCurrency("USD");
+        expense3.setPaymentMethod("Cash");
+        expense3.setUserId(userId);
+        expense3.setTimestamp(System.currentTimeMillis()); // Today
+
+        // Add all samples to Firestore
+        db.collection("users").document(userId).collection("expenses").document(expense1.getId()).set(expense1);
+        db.collection("users").document(userId).collection("expenses").document(expense2.getId()).set(expense2);
+        db.collection("users").document(userId).collection("expenses").document(expense3.getId()).set(expense3)
+                .addOnSuccessListener(aVoid -> {
+                    // Refresh the list after adding samples
+                    fetchExpenses();
+                });
+    }
+
+    /**
      * Callback interface for fetching individual expense
      */
     public interface ExpenseCallback {
