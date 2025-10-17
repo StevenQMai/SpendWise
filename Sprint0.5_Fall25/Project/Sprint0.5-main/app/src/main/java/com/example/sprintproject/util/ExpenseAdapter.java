@@ -13,7 +13,7 @@ import java.util.List;
 
 public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseViewHolder> {
 
-    private List<Expense> expenses;
+    private List<Expense> expenses = new ArrayList<>();
     private final OnExpenseClickListener listener;
 
     public interface OnExpenseClickListener {
@@ -21,7 +21,6 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
     }
 
     public ExpenseAdapter(OnExpenseClickListener listener) {
-        this.expenses = new ArrayList<>();
         this.listener = listener;
     }
 
@@ -54,6 +53,7 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
         private final TextView tvAmount;
         private final TextView tvCategory;
         private final TextView tvDate;
+        private final TextView tvPaymentMethod;
 
         public ExpenseViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -61,6 +61,7 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
             tvAmount = itemView.findViewById(R.id.tvAmount);
             tvCategory = itemView.findViewById(R.id.tvCategory);
             tvDate = itemView.findViewById(R.id.tvDate);
+            tvPaymentMethod = itemView.findViewById(R.id.tvPaymentMethod);
         }
 
         public void bind(Expense expense, OnExpenseClickListener listener) {
@@ -77,6 +78,10 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
                 // Set date
                 tvDate.setText(expense.getFormattedDate());
 
+                // Set payment method
+                String paymentMethod = expense.getPaymentMethod() != null ? expense.getPaymentMethod() : "Cash";
+                tvPaymentMethod.setText("Paid via " + paymentMethod);
+
                 // Set click listener
                 itemView.setOnClickListener(v -> {
                     if (listener != null) {
@@ -84,7 +89,6 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
                     }
                 });
             } catch (Exception e) {
-                // Log error but don't crash
                 tvExpenseName.setText("Error loading expense");
                 e.printStackTrace();
             }

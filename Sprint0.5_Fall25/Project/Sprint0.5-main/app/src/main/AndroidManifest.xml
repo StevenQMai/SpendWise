@@ -63,6 +63,11 @@
             android:name=".view.ExpenseCreationActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".view.ExpenseDetailsActivity"
+            android:exported="false"
+            android:parentActivityName=".view.ExpenseLogActivity" />
+
         <!-- Savings Circle Activity -->
         <activity
             android:name=".view.SavingsCircleActivity"
