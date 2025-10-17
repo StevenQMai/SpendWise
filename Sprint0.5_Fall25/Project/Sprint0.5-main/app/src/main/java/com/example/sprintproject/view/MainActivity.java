@@ -8,6 +8,9 @@ import android.os.Bundle;
 import com.example.sprintproject.R;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import android.widget.Button;
+import com.example.sprintproject.util.AppUtils;
+
 public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
@@ -21,6 +24,11 @@ public class MainActivity extends AppCompatActivity {
         bottomNavigation.setSelectedItemId(R.id.nav_home);
 
         setupBottomNavigation();
+
+        Button btnLogout = findViewById(R.id.btnLogout);
+        btnLogout.setOnClickListener(v -> {
+            AppUtils.logoutAndRestart(this);
+        });
     }
 
     private void setupBottomNavigation() {
