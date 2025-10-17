@@ -1,14 +1,34 @@
 package com.example.sprintproject.view;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.Button;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.sprintproject.R;
+import com.example.sprintproject.model.Expense;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.textfield.TextInputEditText;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 
 public class ExpenseCreationActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
+    private TextInputEditText etExpenseName, etAmount, etDate, etNotes;
+    private AutoCompleteTextView etCategory;
+    private Button btnSave, btnCancel;
+    private List<String> expenseCategories;
+    private Calendar selectedDate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -18,7 +38,161 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_log);
 
+        initializeViews();
+        setupCategories();
+        setupClickListeners();
         setupBottomNavigation();
+
+        // Set default date to today
+        setDefaultDate();
+    }
+
+    private void initializeViews() {
+        etExpenseName = findViewById(R.id.etExpenseName);
+        etAmount = findViewById(R.id.etAmount);
+        etCategory = findViewById(R.id.etCategory);
+        etDate = findViewById(R.id.etDate);
+        etNotes = findViewById(R.id.etNotes);
+        btnSave = findViewById(R.id.btnSave);
+        btnCancel = findViewById(R.id.btnCancel);
+
+        selectedDate = Calendar.getInstance();
+    }
+
+    private void setupCategories() {
+        // Define expense categories (similar to Budget Goals)
+        expenseCategories = new ArrayList<>();
+        expenseCategories.add("Food & Dining");
+        expenseCategories.add("Transportation");
+        expenseCategories.add("Shopping");
+        expenseCategories.add("Entertainment");
+        expenseCategories.add("Bills & Utilities");
+        expenseCategories.add("Healthcare");
+        expenseCategories.add("Education");
+        expenseCategories.add("Travel");
+        expenseCategories.add("Groceries");
+        expenseCategories.add("Gas");
+        expenseCategories.add("Other");
+
+        // Setup dropdown adapter
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, expenseCategories);
+        etCategory.setAdapter(adapter);
+    }
+
+    private void setupClickListeners() {
+        btnSave.setOnClickListener(v -> saveExpense());
+        btnCancel.setOnClickListener(v -> finish());
+
+        // Date picker
+        etDate.setOnClickListener(v -> showDatePicker());
+    }
+
+    private void setDefaultDate() {
+        SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
+        String today = sdf.format(new Date());
+        etDate.setText(today);
+    }
+
+    private void showDatePicker() {
+        DatePickerDialog datePickerDialog = new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    selectedDate.set(year, month, dayOfMonth);
+                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
+                    etDate.setText(sdf.format(selectedDate.getTime()));
+                },
+                selectedDate.get(Calendar.YEAR),
+                selectedDate.get(Calendar.MONTH),
+                selectedDate.get(Calendar.DAY_OF_MONTH)
+        );
+
+        // Allow past dates but not future dates beyond today
+        datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+        datePickerDialog.show();
+    }
+
+    private void saveExpense() {
+        // Validate inputs
+        if (!validateInputs()) {
+            return;
+        }
+
+        // Create expense object
+        Expense expense = createExpenseFromInputs();
+
+        // Here you would typically save to database
+        // For now, just show success message
+        Toast.makeText(this, "Expense saved successfully!", Toast.LENGTH_SHORT).show();
+
+        // Navigate back to expense log
+        Intent intent = new Intent(this, ExpenseLogActivity.class);
+        startActivity(intent);
+        finish();
+    }
+
+    private boolean validateInputs() {
+        String name = etExpenseName.getText().toString().trim();
+        String amountStr = etAmount.getText().toString().trim();
+        String category = etCategory.getText().toString().trim();
+        String date = etDate.getText().toString().trim();
+
+        if (TextUtils.isEmpty(name)) {
+            etExpenseName.setError("Expense name is required");
+            etExpenseName.requestFocus();
+            return false;
+        }
+
+        if (TextUtils.isEmpty(amountStr)) {
+            etAmount.setError("Amount is required");
+            etAmount.requestFocus();
+            return false;
+        }
+
+        try {
+            double amount = Double.parseDouble(amountStr);
+            if (amount <= 0) {
+                etAmount.setError("Amount must be greater than 0");
+                etAmount.requestFocus();
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            etAmount.setError("Please enter a valid amount");
+            etAmount.requestFocus();
+            return false;
+        }
+
+        if (TextUtils.isEmpty(category)) {
+            etCategory.setError("Category is required");
+            etCategory.requestFocus();
+            return false;
+        }
+
+        if (TextUtils.isEmpty(date)) {
+            etDate.setError("Date is required");
+            etDate.requestFocus();
+            return false;
+        }
+
+        return true;
+    }
+
+    private Expense createExpenseFromInputs() {
+        String id = UUID.randomUUID().toString();
+        String name = etExpenseName.getText().toString().trim();
+        double amount = Double.parseDouble(etAmount.getText().toString().trim());
+        String category = etCategory.getText().toString().trim();
+        String notes = etNotes.getText().toString().trim();
+
+        // Format date for storage (YYYY-MM-DD)
+        SimpleDateFormat storageFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        String formattedDate = storageFormat.format(selectedDate.getTime());
+
+        // Create expense with enhanced constructor
+        Expense expense = new Expense(id, name, formattedDate, amount, category, notes,
+                "USD", "Cash", "", false, 1, "", "user123");
+
+        return expense;
     }
 
     private void setupBottomNavigation() {
