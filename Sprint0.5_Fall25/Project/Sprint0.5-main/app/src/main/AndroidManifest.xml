@@ -51,7 +51,8 @@
 
         <activity
             android:name=".view.BudgetDetailsActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:parentActivityName=".view.BudgetActivity" />
 
         <!-- Expense Activities -->
         <activity
