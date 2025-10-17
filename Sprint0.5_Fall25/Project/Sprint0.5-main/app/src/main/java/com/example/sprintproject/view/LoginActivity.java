@@ -21,6 +21,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -50,6 +51,7 @@ public class LoginActivity extends AppCompatActivity {
 
         loginViewModel.getAuthResult().observe(this, authResult -> {
             if (authResult.isSuccess()) {
+                ensureUserDocumentExists();  // ADD THIS LINE
                 Toast.makeText(LoginActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(LoginActivity.this, MainActivity.class));
                 finish();
@@ -156,6 +158,45 @@ public class LoginActivity extends AppCompatActivity {
     private void exitApp() {
         // Exit the app completely
         finishAffinity();
+    }
+
+    private void ensureUserDocumentExists() {
+        if (mAuth.getCurrentUser() != null) {
+            String userId = mAuth.getCurrentUser().getUid();
+            String email = mAuth.getCurrentUser().getEmail();
+
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+            db.collection("users")
+                    .document(userId)
+                    .get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (!documentSnapshot.exists()) {
+                            // User document doesn't exist, create it
+                            String username = email != null ? email.split("@")[0] : "user";
+
+                            // Create user object using 3-parameter constructor
+                            com.example.sprintproject.model.User user = new com.example.sprintproject.model.User(
+                                    userId,
+                                    email,
+                                    username
+                            );
+
+                            // Set username separately since constructor doesn't have it
+                            user.setUsername(username);
+
+                            db.collection("users")
+                                    .document(userId)
+                                    .set(user)
+                                    .addOnSuccessListener(aVoid ->
+                                            Log.d(TAG, "User document created for existing user"))
+                                    .addOnFailureListener(e ->
+                                            Log.e(TAG, "Error creating user document", e));
+                        }
+                    })
+                    .addOnFailureListener(e ->
+                            Log.e(TAG, "Error checking user document", e));
+        }
     }
 }
 
