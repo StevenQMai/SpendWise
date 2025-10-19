@@ -4,7 +4,6 @@ package com.example.sprintproject.model;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.util.Consumer;
-import com.google.firebase.Firebase;
 
 import java.util.ArrayList;
 import java.util.List;
