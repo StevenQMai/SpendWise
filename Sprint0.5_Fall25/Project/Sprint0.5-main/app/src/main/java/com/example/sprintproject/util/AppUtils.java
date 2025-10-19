@@ -4,10 +4,15 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 
+import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.view.LoginActivity;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.io.File;
+import java.util.List;
 
 public final class AppUtils {
     private AppUtils() {}
@@ -57,7 +62,101 @@ public final class AppUtils {
                 }
             }
         }
-        //noinspection ResultOfMethodCallIgnored
         return dir.delete();
+    }
+
+    /**
+     * Link an expense to budgets by category matching
+     */
+    public static void linkExpenseToBudgets(Expense expense) {
+        if (expense == null || expense.getCategory() == null) {
+            return;
+        }
+
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        // Find active budgets with matching category
+        db.collection("users")
+                .document(userId)
+                .collection("budgets")
+                .whereEqualTo("category", expense.getCategory())
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        Budget budget = doc.toObject(Budget.class);
+                        if (budget != null && budget.isActive()) {
+                            // Update the budget's spent amount
+                            budget.updateSpentAmount(expense.getAmount());
+                            
+                            // Save updated budget
+                            db.collection("users")
+                                    .document(userId)
+                                    .collection("budgets")
+                                    .document(budget.getBudgetId())
+                                    .set(budget);
+
+                            // Set budget reference in expense
+                            expense.setBudgetRef(budget.getBudgetId());
+                            
+                            // Update expense with budget reference
+                            if (expense.getId() != null) {
+                                db.collection("users")
+                                        .document(userId)
+                                        .collection("expenses")
+                                        .document(expense.getId())
+                                        .set(expense);
+                            }
+                            
+                            break; // Link to first matching active budget
+                        }
+                    }
+                });
+    }
+
+    /**
+     * Calculate budget utilization for a specific budget
+     */
+    public static void calculateBudgetUtilization(String budgetId, BudgetUtilizationCallback callback) {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            callback.onResult(0.0, 0.0);
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        // Get budget details
+        db.collection("users")
+                .document(userId)
+                .collection("budgets")
+                .document(budgetId)
+                .get()
+                .addOnSuccessListener(budgetDoc -> {
+                    if (budgetDoc.exists()) {
+                        Budget budget = budgetDoc.toObject(Budget.class);
+                        if (budget != null) {
+                            double totalBudget = budget.getTotalAmount();
+                            double currentSpent = budget.getCurrentSpent();
+                            double utilization = totalBudget > 0 ? (currentSpent / totalBudget) * 100 : 0;
+                            callback.onResult(utilization, currentSpent);
+                        } else {
+                            callback.onResult(0.0, 0.0);
+                        }
+                    } else {
+                        callback.onResult(0.0, 0.0);
+                    }
+                })
+                .addOnFailureListener(e -> callback.onResult(0.0, 0.0));
+    }
+
+    public interface BudgetUtilizationCallback {
+        void onResult(double utilizationPercentage, double spentAmount);
     }
 }

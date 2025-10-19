@@ -16,6 +16,7 @@ public class Budget {
     private double extraSavings;
     private long createdAt;
     private String userId;
+    private double remainingAmount;
 
     // Empty constructor required for Firestore
     public Budget() {
@@ -35,6 +36,7 @@ public class Budget {
         this.extraSavings = 0.0;
         this.createdAt = System.currentTimeMillis();
         this.endDate = calculateEndDate();
+        this.remainingAmount = totalAmount;
     }
 
     // Calculate end date based on frequency
@@ -89,6 +91,45 @@ public class Budget {
     public void updateSpentAmount(double amount) {
         this.currentSpent += amount;
         updateStatus();
+    }
+
+    public double getRemainingAmount() {
+        return remainingAmount;
+    }
+
+    public void setRemainingAmount(double remainingAmount) {
+        this.remainingAmount = remainingAmount;
+    }
+
+    /**
+     * Update the remaining amount based on the current spent
+     */
+    public void updateRemainingAmount() {
+        this.remainingAmount = this.totalAmount - this.currentSpent;
+    }
+
+    // Budget Window Calculator methods (2-of-3 calculation)
+    public static class BudgetCalculator {
+        public static Double calculateTotal(Double spent, Double remaining) {
+            if (spent != null && remaining != null) {
+                return spent + remaining;
+            }
+            return null;
+        }
+
+        public static Double calculateSpent(Double total, Double remaining) {
+            if (total != null && remaining != null) {
+                return total - remaining;
+            }
+            return null;
+        }
+
+        public static Double calculateRemaining(Double total, Double spent) {
+            if (total != null && spent != null) {
+                return total - spent;
+            }
+            return null;
+        }
     }
 
     // Getters and Setters

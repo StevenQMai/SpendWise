@@ -1,0 +1,298 @@
+package com.example.sprintproject.repository;
+
+import com.example.sprintproject.model.Expense;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Singleton repository for managing Expense data access.
+ * Mediates all Firestore operations for expenses.
+ */
+public class ExpenseRepository {
+    private static ExpenseRepository instance;
+    private final FirebaseFirestore db;
+    private final FirebaseAuth auth;
+
+    // Private constructor to prevent direct instantiation
+    private ExpenseRepository() {
+        db = FirebaseFirestore.getInstance();
+        auth = FirebaseAuth.getInstance();
+    }
+
+    /**
+     * Get the singleton instance of ExpenseRepository
+     */
+    public static synchronized ExpenseRepository getInstance() {
+        if (instance == null) {
+            instance = new ExpenseRepository();
+        }
+        return instance;
+    }
+
+    /**
+     * Fetch all expenses for the current user, sorted by date descending
+     */
+    public void getExpensesSorted(ExpenseCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    List<Expense> expenses = new ArrayList<>();
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        try {
+                            Expense expense = doc.toObject(Expense.class);
+                            if (expense != null) {
+                                expense.setId(doc.getId());
+                                expenses.add(expense);
+                            }
+                        } catch (Exception e) {
+                            // Log error but continue processing other expenses
+                        }
+                    }
+
+                    // Sort by timestamp descending (newest first)
+                    expenses.sort((e1, e2) -> Long.compare(e2.getTimestamp(), e1.getTimestamp()));
+
+                    callback.onSuccess(expenses);
+                })
+                .addOnFailureListener(e -> callback.onError("Error fetching expenses: " + e.getMessage()));
+    }
+
+    /**
+     * Get expenses linked to a specific budget
+     */
+    public void getExpensesByBudget(String budgetId, ExpenseCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    List<Expense> expenses = new ArrayList<>();
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        try {
+                            Expense expense = doc.toObject(Expense.class);
+                            if (expense != null && budgetId.equals(expense.getBudgetRef())) {
+                                expense.setId(doc.getId());
+                                expenses.add(expense);
+                            }
+                        } catch (Exception e) {
+                            // Log error but continue
+                        }
+                    }
+
+                    // Sort by timestamp descending
+                    expenses.sort((e1, e2) -> Long.compare(e2.getTimestamp(), e1.getTimestamp()));
+
+                    callback.onSuccess(expenses);
+                })
+                .addOnFailureListener(e -> callback.onError("Error fetching budget expenses: " + e.getMessage()));
+    }
+
+    /**
+     * Get a specific expense by ID
+     */
+    public void getExpenseById(String expenseId, SingleExpenseCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .document(expenseId)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        Expense expense = documentSnapshot.toObject(Expense.class);
+                        if (expense != null) {
+                            expense.setId(documentSnapshot.getId());
+                            callback.onSuccess(expense);
+                        } else {
+                            callback.onError("Expense not found");
+                        }
+                    } else {
+                        callback.onError("Expense not found");
+                    }
+                })
+                .addOnFailureListener(e -> callback.onError("Error fetching expense: " + e.getMessage()));
+    }
+
+    /**
+     * Create a new expense
+     */
+    public void createExpense(Expense expense, OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        expense.setUserId(userId);
+
+        // Generate unique ID
+        String expenseId = db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .document()
+                .getId();
+
+        expense.setId(expenseId);
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .document(expenseId)
+                .set(expense)
+                .addOnSuccessListener(aVoid -> callback.onSuccess("Expense created successfully"))
+                .addOnFailureListener(e -> callback.onError("Error creating expense: " + e.getMessage()));
+    }
+
+    /**
+     * Update an existing expense
+     */
+    public void updateExpense(Expense expense, OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .document(expense.getId())
+                .set(expense)
+                .addOnSuccessListener(aVoid -> callback.onSuccess("Expense updated successfully"))
+                .addOnFailureListener(e -> callback.onError("Error updating expense: " + e.getMessage()));
+    }
+
+    /**
+     * Delete an expense
+     */
+    public void deleteExpense(String expenseId, OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .document(expenseId)
+                .delete()
+                .addOnSuccessListener(aVoid -> callback.onSuccess("Expense deleted successfully"))
+                .addOnFailureListener(e -> callback.onError("Error deleting expense: " + e.getMessage()));
+    }
+
+    /**
+     * Check if expenses exist for the current user
+     */
+    public void checkExpensesExist(ExistenceCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onResult(false);
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection("users")
+                .document(userId)
+                .collection("expenses")
+                .limit(1)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    callback.onResult(!queryDocumentSnapshots.isEmpty());
+                })
+                .addOnFailureListener(e -> callback.onResult(false));
+    }
+
+    /**
+     * Add sample expenses (for seeding)
+     */
+    public void addSampleExpenses(OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        // Sample Expense 1
+        Expense expense1 = new Expense();
+        expense1.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense1.setName("Grocery Shopping");
+        expense1.setAmount(85.50);
+        expense1.setCategory("Food & Dining");
+        expense1.setDate("2024-10-15");
+        expense1.setDescription("Weekly groceries from Walmart");
+        expense1.setCurrency("USD");
+        expense1.setPaymentMethod("Credit Card");
+        expense1.setUserId(userId);
+        expense1.setTimestamp(System.currentTimeMillis() - 172800000); // 2 days ago
+
+        // Sample Expense 2
+        Expense expense2 = new Expense();
+        expense2.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense2.setName("Gas Station");
+        expense2.setAmount(45.00);
+        expense2.setCategory("Transportation");
+        expense2.setDate("2024-10-16");
+        expense2.setDescription("Fill up at Shell");
+        expense2.setCurrency("USD");
+        expense2.setPaymentMethod("Debit Card");
+        expense2.setUserId(userId);
+        expense2.setTimestamp(System.currentTimeMillis() - 86400000); // 1 day ago
+
+        // Add to Firestore
+        db.collection("users").document(userId).collection("expenses").document(expense1.getId()).set(expense1);
+        db.collection("users").document(userId).collection("expenses").document(expense2.getId()).set(expense2)
+                .addOnSuccessListener(aVoid -> callback.onSuccess("Sample expenses added"))
+                .addOnFailureListener(e -> callback.onError("Error adding samples: " + e.getMessage()));
+    }
+
+    // Callback interfaces
+    public interface ExpenseCallback {
+        void onSuccess(List<Expense> expenses);
+        void onError(String error);
+    }
+
+    public interface SingleExpenseCallback {
+        void onSuccess(Expense expense);
+        void onError(String error);
+    }
+
+    public interface OperationCallback {
+        void onSuccess(String message);
+        void onError(String error);
+    }
+
+    public interface ExistenceCallback {
+        void onResult(boolean exists);
+    }
+}
+

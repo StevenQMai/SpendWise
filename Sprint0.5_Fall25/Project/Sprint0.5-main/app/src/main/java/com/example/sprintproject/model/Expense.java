@@ -22,6 +22,7 @@ public class Expense {
     private long timestamp;
     private String userId;
     private boolean isTaxDeductible;
+    private String budgetRef; // Optional reference to linked budget ID
 
     public Expense() {
         // Default constructor required for Firebase (Sprint 2)
@@ -203,6 +204,9 @@ public class Expense {
 
     public boolean isTaxDeductible() { return isTaxDeductible; }
     public void setTaxDeductible(boolean taxDeductible) { isTaxDeductible = taxDeductible; }
+
+    public String getBudgetRef() { return budgetRef; }
+    public void setBudgetRef(String budgetRef) { this.budgetRef = budgetRef; }
 }
 
 

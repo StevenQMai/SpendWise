@@ -1,5 +1,6 @@
 package com.example.sprintproject.view;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -33,6 +34,7 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
     private TextView descriptionText;
     private CardView descriptionCard;
     private Button btnEditExpense;
+    private Button btnDeleteExpense;
 
     // ViewModel
     private ExpenseViewModel expenseViewModel;
@@ -77,6 +79,7 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
         descriptionText = findViewById(R.id.descriptionText);
         descriptionCard = findViewById(R.id.descriptionCard);
         btnEditExpense = findViewById(R.id.btnEditExpense);
+        btnDeleteExpense = findViewById(R.id.btnDeleteExpense);
     }
 
     private void setupClickListeners() {
@@ -86,6 +89,8 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
             // TODO: Navigate to Edit Expense screen
             Toast.makeText(this, "Edit expense coming soon!", Toast.LENGTH_SHORT).show();
         });
+
+        btnDeleteExpense.setOnClickListener(v -> showDeleteConfirmationDialog());
     }
 
     private void loadExpenseDetails() {
@@ -134,5 +139,38 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
         } else {
             descriptionCard.setVisibility(View.GONE);
         }
+    }
+
+    private void showDeleteConfirmationDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Expense")
+                .setMessage("Are you sure you want to delete this expense? This action cannot be undone.")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    deleteExpense();
+                })
+                .setNegativeButton("Cancel", null)
+                .setIcon(android.R.drawable.ic_dialog_alert)
+                .show();
+    }
+
+    private void deleteExpense() {
+        if (expenseId == null) {
+            Toast.makeText(this, "Error: Expense ID not found", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        expenseViewModel.deleteExpense(expenseId);
+
+        // Observe the operation result
+        expenseViewModel.getOperationResult().observe(this, result -> {
+            if (result != null) {
+                if (result.contains("successfully")) {
+                    Toast.makeText(this, "Expense deleted successfully!", Toast.LENGTH_SHORT).show();
+                    finish(); // Close the activity and return to expense list
+                } else if (result.contains("Error")) {
+                    Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 }
