@@ -19,6 +19,19 @@ import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import android.graphics.Color;
+
+
+
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.QueryDocumentSnapshot;
+
+
+import java.util.HashMap;
+import java.util.Map;
+
 
 
 public class MainActivity extends AppCompatActivity {
@@ -45,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
         Calendar today = Calendar.getInstance();
         SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
         tvCurrentDate.setText(dateFormat.format(today.getTime()));
+
 
         btnCalendar.setOnClickListener(v -> {
             Calendar init = Calendar.getInstance();
@@ -91,5 +105,5 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
-    }
-}
+
+    }}
