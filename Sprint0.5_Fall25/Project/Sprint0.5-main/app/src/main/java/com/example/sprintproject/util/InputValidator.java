@@ -35,7 +35,7 @@ public class InputValidator {
      * @return true if null or empty, false otherwise
      */
     public static boolean isNullOrEmpty(String input) {
-        return TextUtils.isEmpty(input) || input.trim().isEmpty();
+        return input == null || input.trim().isEmpty();
     }
 
     /**
