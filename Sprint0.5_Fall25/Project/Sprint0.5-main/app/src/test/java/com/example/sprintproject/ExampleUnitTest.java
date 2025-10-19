@@ -70,4 +70,56 @@ public class ExampleUnitTest {
         // Should return false since we can't make expenses where the amount is 0
         assertFalse("Expense with amount = 0 should be invalid", isValid);
     }
+
+    /**
+     * Negative amount validation tests
+     */
+    @Test
+    public void testExpenseAmount_NegativeAmount_ReturnFalse() {
+        // Arrange
+        Expense expense = new Expense(
+                "expense456",
+                "Refund",
+                "2024-10-18",
+                -10.0,  // Negative amount should be invalid
+                "Food & Dining",
+                "Incorrect charge"
+        );
+
+        boolean isValid = expense.isValidAmount();
+
+        assertFalse("Expense with negative amount should be invalid", isValid);
+    }
+
+    /**
+     * Test that expense with empty/null title is invalid
+     */
+    @Test
+    public void testExpenseCreation_EmptyTitle_ReturnFalse() {
+        // Arrange - Test with null title
+        Expense expenseNull = new Expense(
+                "expense789",
+                null,  // Null title should be invalid
+                "2024-10-18",
+                15.99,
+                "Transportation",
+                "Bus fare"
+        );
+
+        Expense expenseEmpty = new Expense(
+                "expense790",
+                "",  
+                "2024-10-18",
+                15.99,
+                "Transportation",
+                "Bus fare"
+        );
+
+        boolean isValidNull = expenseNull.isValidExpense();
+        boolean isValidEmpty = expenseEmpty.isValidExpense();
+
+        assertFalse("Expense with null title should be invalid", isValidNull);
+        assertFalse("Expense with empty title should be invalid", isValidEmpty);
+    }
 }
+
