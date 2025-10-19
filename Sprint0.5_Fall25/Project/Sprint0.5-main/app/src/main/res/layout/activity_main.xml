@@ -52,6 +52,35 @@
                 android:layout_marginTop="32dp"
                 android:backgroundTint="#1C1B1F"
                 android:textColor="@android:color/white" />
+            <LinearLayout
+                android:id="@+id/calendarSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="40dp"
+                android:paddingBottom="40dp">
+
+                <ImageButton
+                    android:id="@+id/btnCalendar"
+                    android:layout_width="120dp"
+                    android:layout_height="120dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/select_date"
+                    android:src="@android:drawable/ic_menu_my_calendar"
+                    android:tint="@color/black" />
+
+                <TextView
+                    android:id="@+id/tvCurrentDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Select Date"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/black"
+                    android:layout_marginTop="16dp" />
+            </LinearLayout>
+
 
         </LinearLayout>
     </ScrollView>
