@@ -25,7 +25,7 @@ public class Expense {
     private String budgetRef; // Optional reference to linked budget ID
 
     public Expense() {
-        // Default constructor required for Firebase (Sprint 2)
+        // Default constructor required for Firebase (Sprint 2) 
         this.timestamp = System.currentTimeMillis();
         this.currency = "USD";
         this.paymentMethod = "Cash";

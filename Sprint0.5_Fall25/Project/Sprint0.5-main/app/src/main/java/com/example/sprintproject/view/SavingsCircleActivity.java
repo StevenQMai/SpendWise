@@ -9,7 +9,8 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class SavingsCircleActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
-
+    
+    //Oncreate for savings circle
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -21,6 +22,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
         setupBottomNavigation();
     }
 
+    //bottom navigation for savings circle
     private void setupBottomNavigation() {
         bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
