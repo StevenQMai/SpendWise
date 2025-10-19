@@ -30,31 +30,47 @@
             android:textColor="@color/black"
             android:gravity="center" />
 
-        <!-- Placeholder chat area -->
-        <TextView
-            android:id="@+id/chatPlaceholder"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="(Chatbot conversation area to arrive)"
-            android:textSize="16sp"
-            android:textColor="@android:color/darker_gray"
-            android:layout_marginTop="32dp"
-            android:gravity="center" />
-
-        <!-- Spacer to push input bar to bottom -->
-        <View
+        <!-- Chat Messages Area -->
+        <ScrollView
+            android:id="@+id/chatScrollView"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:background="@android:color/white"
+            android:padding="16dp"
+            android:layout_marginTop="16dp">
 
-        <!-- Fake input bar -->
+            <LinearLayout
+                android:id="@+id/chatMessagesContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Welcome message -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🤖 Hi! I'm SpendWise, your personal finance assistant. How can I help you today?"
+                    android:textSize="14sp"
+                    android:textColor="#333333"
+                    android:background="#E8F5E9"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp" />
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Input Bar -->
         <LinearLayout
             android:id="@+id/inputBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="32dp">
+            android:layout_marginTop="16dp"
+            android:background="@android:color/white"
+            android:padding="8dp"
+            android:elevation="4dp">
 
             <EditText
                 android:id="@+id/inputMessage"
@@ -63,8 +79,7 @@
                 android:layout_weight="1"
                 android:hint="Ask SpendWise..."
                 android:inputType="text"
-                android:enabled="false"
-                android:background="@android:color/white"
+                android:background="@android:color/transparent"
                 android:padding="12dp" />
 
             <Button
@@ -72,8 +87,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Send"
-                android:enabled="false"
-                android:layout_marginStart="8dp" />
+                android:backgroundTint="@color/darkPurple"
+                android:textColor="@android:color/white"
+                android:layout_marginStart="8dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
         </LinearLayout>
 
     </LinearLayout>
