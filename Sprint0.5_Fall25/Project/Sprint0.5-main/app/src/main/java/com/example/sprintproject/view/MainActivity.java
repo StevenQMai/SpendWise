@@ -11,6 +11,16 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
 
+import android.app.DatePickerDialog;
+import android.widget.ImageButton;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Locale;
+
+
 public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
@@ -29,6 +39,30 @@ public class MainActivity extends AppCompatActivity {
         btnLogout.setOnClickListener(v -> {
             AppUtils.logoutAndRestart(this);
         });
+        ImageButton btnCalendar = findViewById(R.id.btnCalendar);
+        TextView tvCurrentDate = findViewById(R.id.tvCurrentDate);
+
+        Calendar today = Calendar.getInstance();
+        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
+        tvCurrentDate.setText(dateFormat.format(today.getTime()));
+
+        btnCalendar.setOnClickListener(v -> {
+            Calendar init = Calendar.getInstance();
+            new DatePickerDialog(
+                    MainActivity.this,
+                    (view, y, m, d) -> {
+                        Calendar picked = Calendar.getInstance();
+                        picked.set(y, m, d, 0, 0, 0);
+                        String formatted = dateFormat.format(picked.getTime());
+                        tvCurrentDate.setText(formatted);
+                        Toast.makeText(MainActivity.this, "Date set to " + formatted, Toast.LENGTH_SHORT).show();
+                    },
+                    init.get(Calendar.YEAR),
+                    init.get(Calendar.MONTH),
+                    init.get(Calendar.DAY_OF_MONTH)
+            ).show();
+        });
+
     }
 
     private void setupBottomNavigation() {
