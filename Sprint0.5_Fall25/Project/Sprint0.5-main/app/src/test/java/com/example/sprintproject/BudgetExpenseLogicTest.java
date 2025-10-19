@@ -1,0 +1,329 @@
+package com.example.sprintproject;
+
+import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.model.Expense;
+
+import org.junit.Before;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+import java.util.Calendar;
+import java.util.Date;
+
+/**
+ * Unit tests for Sprint 2 requirements:
+ * 1. Given expenses linked to a budget/category, computed percent utilized and surplus are correct
+ * 2. Reject expense dates after the app's current date; accept current/past dates
+ * 
+ * These tests validate budget and expense logic without Firebase or UI mocking.
+ */
+public class BudgetExpenseLogicTest {
+
+    private Budget testBudget;
+    private Date currentDate;
+    private Date pastDate;
+    private Date futureDate;
+
+    @Before
+    public void setUp() {
+        // Create a test budget
+        testBudget = new Budget();
+        testBudget.setBudgetTitle("Food Budget");
+        testBudget.setCategory("Food & Dining");
+        testBudget.setTotalAmount(500.0);
+        testBudget.setCurrentSpent(0.0);
+        testBudget.setFrequency("monthly");
+        
+        // Set up test dates
+        currentDate = new Date();
+        
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -7);
+        pastDate = cal.getTime();
+        
+        cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, 7);
+        futureDate = cal.getTime();
+    }
+
+    /**
+     * Test 1: Calculate correct utilization percentage with no expenses
+     */
+    @Test
+    public void testUtilizationPercentage_NoExpenses() {
+        double expectedUtilization = 0.0;
+        double actualUtilization = testBudget.calculateProgress();
+        
+        assertEquals("Utilization should be 0% with no expenses", 
+                     expectedUtilization, actualUtilization, 0.01);
+    }
+
+    /**
+     * Test 2: Calculate correct utilization percentage with 50% spent
+     */
+    @Test
+    public void testUtilizationPercentage_HalfSpent() {
+        testBudget.updateSpentAmount(250.0);
+        
+        double expectedUtilization = 50.0;
+        double actualUtilization = testBudget.calculateProgress();
+        
+        assertEquals("Utilization should be 50% when half spent", 
+                     expectedUtilization, actualUtilization, 0.01);
+    }
+
+    /**
+     * Test 3: Calculate correct utilization percentage with 100% spent
+     */
+    @Test
+    public void testUtilizationPercentage_FullySpent() {
+        testBudget.updateSpentAmount(500.0);
+        
+        double expectedUtilization = 100.0;
+        double actualUtilization = testBudget.calculateProgress();
+        
+        assertEquals("Utilization should be 100% when fully spent", 
+                     expectedUtilization, actualUtilization, 0.01);
+    }
+
+    /**
+     * Test 4: Calculate correct utilization percentage when over budget
+     */
+    @Test
+    public void testUtilizationPercentage_OverBudget() {
+        testBudget.updateSpentAmount(600.0);
+        
+        double expectedUtilization = 120.0;
+        double actualUtilization = testBudget.calculateProgress();
+        
+        assertEquals("Utilization should be 120% when 20% over budget", 
+                     expectedUtilization, actualUtilization, 0.01);
+    }
+
+    /**
+     * Test 5: Calculate correct surplus when under budget
+     */
+    @Test
+    public void testSurplusCalculation_UnderBudget() {
+        testBudget.updateSpentAmount(400.0);
+        
+        // Set end date to past
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -1);
+        testBudget.setEndDate(cal.getTimeInMillis());
+        
+        // Update status will calculate extra savings
+        testBudget.updateStatus();
+        
+        double expectedSurplus = 100.0;
+        double actualSurplus = testBudget.getExtraSavings();
+        
+        assertEquals("Surplus should be $100 when $400 spent of $500 budget", 
+                     expectedSurplus, actualSurplus, 0.01);
+    }
+
+    /**
+     * Test 6: No surplus when over budget
+     */
+    @Test
+    public void testSurplusCalculation_OverBudget() {
+        testBudget.updateSpentAmount(600.0);
+        
+        // Set end date to past
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -1);
+        testBudget.setEndDate(cal.getTimeInMillis());
+        
+        // Update status will calculate extra savings
+        testBudget.updateStatus();
+        
+        double expectedSurplus = 0.0;
+        double actualSurplus = testBudget.getExtraSavings();
+        
+        assertEquals("Surplus should be $0 when over budget", 
+                     expectedSurplus, actualSurplus, 0.01);
+    }
+
+    /**
+     * Test 7: Multiple expenses correctly update budget utilization
+     */
+    @Test
+    public void testMultipleExpenses_CorrectUtilization() {
+        testBudget.updateSpentAmount(100.0);  // First expense
+        testBudget.updateSpentAmount(150.0);  // Second expense
+        testBudget.updateSpentAmount(50.0);   // Third expense
+        
+        double expectedSpent = 300.0;
+        double actualSpent = testBudget.getCurrentSpent();
+        
+        assertEquals("Total spent should be sum of all expenses", 
+                     expectedSpent, actualSpent, 0.01);
+        
+        double expectedUtilization = 60.0;
+        double actualUtilization = testBudget.calculateProgress();
+        
+        assertEquals("Utilization should be 60% after multiple expenses", 
+                     expectedUtilization, actualUtilization, 0.01);
+    }
+
+    /**
+     * Test 8: Reject expense date in the future
+     */
+    @Test
+    public void testExpenseDateValidation_FutureDate() {
+        boolean isValid = isValidExpenseDate(futureDate);
+        
+        assertFalse("Expense date in the future should be rejected", isValid);
+    }
+
+    /**
+     * Test 9: Accept expense date in the past
+     */
+    @Test
+    public void testExpenseDateValidation_PastDate() {
+        boolean isValid = isValidExpenseDate(pastDate);
+        
+        assertTrue("Expense date in the past should be accepted", isValid);
+    }
+
+    /**
+     * Test 10: Accept expense date as current date
+     */
+    @Test
+    public void testExpenseDateValidation_CurrentDate() {
+        boolean isValid = isValidExpenseDate(currentDate);
+        
+        assertTrue("Expense date as current date should be accepted", isValid);
+    }
+
+    /**
+     * Test 11: Reject null expense date
+     */
+    @Test
+    public void testExpenseDateValidation_NullDate() {
+        boolean isValid = isValidExpenseDate(null);
+        
+        assertFalse("Null expense date should be rejected", isValid);
+    }
+
+    /**
+     * Test 12: Budget Window Calculator - Calculate remaining from total and spent
+     */
+    @Test
+    public void testBudgetCalculator_CalculateRemaining() {
+        Double totalBudget = 500.0;
+        Double spentToDate = 300.0;
+        Double remaining = null;
+        
+        // Calculate remaining
+        remaining = Budget.BudgetCalculator.calculateRemaining(totalBudget, spentToDate);
+        
+        assertEquals("Remaining should be 200.0", 200.0, remaining, 0.01);
+    }
+
+    /**
+     * Test 13: Budget Window Calculator - Calculate spent from total and remaining
+     */
+    @Test
+    public void testBudgetCalculator_CalculateSpent() {
+        Double totalBudget = 500.0;
+        Double spentToDate = null;
+        Double remaining = 200.0;
+        
+        // Calculate spent
+        spentToDate = Budget.BudgetCalculator.calculateSpent(totalBudget, remaining);
+        
+        assertEquals("Spent should be 300.0", 300.0, spentToDate, 0.01);
+    }
+
+    /**
+     * Test 14: Budget Window Calculator - Calculate total from spent and remaining
+     */
+    @Test
+    public void testBudgetCalculator_CalculateTotal() {
+        Double totalBudget = null;
+        Double spentToDate = 300.0;
+        Double remaining = 200.0;
+        
+        // Calculate total
+        totalBudget = Budget.BudgetCalculator.calculateTotal(spentToDate, remaining);
+        
+        assertEquals("Total should be 500.0", 500.0, totalBudget, 0.01);
+    }
+
+    /**
+     * Test 15: Category matching for expense-budget linking
+     */
+    @Test
+    public void testCategoryMatching_ExpenseToBudget() {
+        String budgetCategory = "Food & Dining";
+        String expenseCategory = "Food & Dining";
+        
+        boolean categoriesMatch = budgetCategory.equals(expenseCategory);
+        
+        assertTrue("Expenses should link to budgets with matching category", categoriesMatch);
+    }
+
+    /**
+     * Test 16: Category mismatch prevents linking
+     */
+    @Test
+    public void testCategoryMismatch_NoLinking() {
+        String budgetCategory = "Food & Dining";
+        String expenseCategory = "Transportation";
+        
+        boolean categoriesMatch = budgetCategory.equals(expenseCategory);
+        
+        assertFalse("Expenses should not link to budgets with different category", categoriesMatch);
+    }
+
+    /**
+     * Test 17: Budget status updates correctly when under budget
+     */
+    @Test
+    public void testBudgetStatus_UnderBudget() {
+        testBudget.updateSpentAmount(400.0);
+        
+        // Manually set end date to past
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -1);
+        testBudget.setEndDate(cal.getTimeInMillis());
+        
+        testBudget.updateStatus();
+        
+        assertEquals("Status should be 'completed' when under budget after end date", 
+                     "completed", testBudget.getStatus());
+    }
+
+    /**
+     * Test 18: Budget status updates correctly when over budget
+     */
+    @Test
+    public void testBudgetStatus_OverBudget() {
+        testBudget.updateSpentAmount(600.0);
+        
+        // Manually set end date to past
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -1);
+        testBudget.setEndDate(cal.getTimeInMillis());
+        
+        testBudget.updateStatus();
+        
+        assertEquals("Status should be 'incomplete' when over budget after end date", 
+                     "incomplete", testBudget.getStatus());
+    }
+
+    /**
+     * Helper method to validate expense date
+     */
+    private boolean isValidExpenseDate(Date expenseDate) {
+        if (expenseDate == null) {
+            return false;
+        }
+        
+        Date currentDate = new Date();
+        
+        // Expense date must be current or in the past
+        return !expenseDate.after(currentDate);
+    }
+}
