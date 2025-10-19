@@ -42,7 +42,8 @@ public class ChatbotActivity extends AppCompatActivity {
         // Setup send button
         setupSendButton();
     }
-
+    
+    //Creating send button
     private void setupSendButton() {
         sendButton.setOnClickListener(v -> {
             String message = inputMessage.getText().toString().trim();
@@ -58,6 +59,7 @@ public class ChatbotActivity extends AppCompatActivity {
         });
     }
 
+    //Creating user message
     private void addUserMessage(String message) {
         // Create user message text view
         TextView messageText = new TextView(this);
@@ -84,11 +86,12 @@ public class ChatbotActivity extends AppCompatActivity {
         // Scroll to bottom
         scrollToBottom();
     }
-
+    
     private void scrollToBottom() {
         chatScrollView.post(() -> chatScrollView.fullScroll(View.FOCUS_DOWN));
     }
 
+    //Setting up bottom navigation
     private void setupBottomNavigation() {
         bottomNavigation.setSelectedItemId(R.id.nav_chat);
 
