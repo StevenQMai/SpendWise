@@ -1,11 +1,16 @@
 package com.example.sprintproject.view;
 
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -44,6 +49,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
     private CardView surplusCard;
     private TextView surplusAmountText;
     private Button btnEditBudget;
+    private Button btnDeleteBudget;
 
     // ViewModel
     private BudgetViewModel budgetViewModel;
@@ -94,15 +100,126 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         surplusCard = findViewById(R.id.surplusCard);
         surplusAmountText = findViewById(R.id.surplusAmountText);
         btnEditBudget = findViewById(R.id.btnEditBudget);
+        btnDeleteBudget = findViewById(R.id.btnDeleteBudget);
     }
 
     private void setupClickListeners() {
         btnBack.setOnClickListener(v -> finish());
 
-        btnEditBudget.setOnClickListener(v -> {
-            // TODO: Navigate to Budget Calculator screen (Step 2)
-            Toast.makeText(this, "Budget Calculator coming in Step 2!", Toast.LENGTH_SHORT).show();
+        btnEditBudget.setOnClickListener(v -> showBudgetCalculatorDialog());
+
+        btnDeleteBudget.setOnClickListener(v -> showDeleteConfirmationDialog());
+    }
+
+    private void showBudgetCalculatorDialog() {
+        if (currentBudget == null) {
+            Toast.makeText(this, "Budget data not loaded", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        LayoutInflater inflater = LayoutInflater.from(this);
+        View dialogView = inflater.inflate(R.layout.dialog_budget_calculator, null);
+
+        EditText etTotalBudget = dialogView.findViewById(R.id.etTotalBudget);
+        EditText etSpentToDate = dialogView.findViewById(R.id.etSpentToDate);
+        EditText etRemaining = dialogView.findViewById(R.id.etRemaining);
+        Button btnCalculate = dialogView.findViewById(R.id.btnCalculate);
+        Button btnSave = dialogView.findViewById(R.id.btnSave);
+
+        // Pre-populate with current budget values
+        etTotalBudget.setText(String.valueOf(currentBudget.getTotalAmount()));
+        etSpentToDate.setText(String.valueOf(currentBudget.getCurrentSpent()));
+        etRemaining.setText(String.valueOf(currentBudget.getRemainingAmount()));
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Budget Window Calculator")
+                .setView(dialogView)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        // Add text watchers to enable calculate button when 2 fields are filled
+        TextWatcher textWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                int filledFields = 0;
+                if (!etTotalBudget.getText().toString().trim().isEmpty()) filledFields++;
+                if (!etSpentToDate.getText().toString().trim().isEmpty()) filledFields++;
+                if (!etRemaining.getText().toString().trim().isEmpty()) filledFields++;
+                
+                btnCalculate.setEnabled(filledFields >= 2);
+            }
+        };
+
+        etTotalBudget.addTextChangedListener(textWatcher);
+        etSpentToDate.addTextChangedListener(textWatcher);
+        etRemaining.addTextChangedListener(textWatcher);
+
+        btnCalculate.setOnClickListener(v -> {
+            try {
+                String totalStr = etTotalBudget.getText().toString().trim();
+                String spentStr = etSpentToDate.getText().toString().trim();
+                String remainingStr = etRemaining.getText().toString().trim();
+
+                Double total = totalStr.isEmpty() ? null : Double.parseDouble(totalStr);
+                Double spent = spentStr.isEmpty() ? null : Double.parseDouble(spentStr);
+                Double remaining = remainingStr.isEmpty() ? null : Double.parseDouble(remainingStr);
+
+                // Calculate the missing value
+                if (total == null) {
+                    Double calculated = Budget.BudgetCalculator.calculateTotal(spent, remaining);
+                    if (calculated != null) {
+                        etTotalBudget.setText(String.valueOf(calculated));
+                    }
+                } else if (spent == null) {
+                    Double calculated = Budget.BudgetCalculator.calculateSpent(total, remaining);
+                    if (calculated != null) {
+                        etSpentToDate.setText(String.valueOf(calculated));
+                    }
+                } else if (remaining == null) {
+                    Double calculated = Budget.BudgetCalculator.calculateRemaining(total, spent);
+                    if (calculated != null) {
+                        etRemaining.setText(String.valueOf(calculated));
+                    }
+                }
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Please enter valid numbers", Toast.LENGTH_SHORT).show();
+            }
         });
+
+        btnSave.setOnClickListener(v -> {
+            try {
+                String totalStr = etTotalBudget.getText().toString().trim();
+                String spentStr = etSpentToDate.getText().toString().trim();
+                String remainingStr = etRemaining.getText().toString().trim();
+
+                Double total = totalStr.isEmpty() ? null : Double.parseDouble(totalStr);
+                Double spent = spentStr.isEmpty() ? null : Double.parseDouble(spentStr);
+                Double remaining = remainingStr.isEmpty() ? null : Double.parseDouble(remainingStr);
+
+                // Save the calculated values to the budget
+                budgetViewModel.updateBudgetWindowValues(budgetId, total, spent, remaining);
+                
+                // Observe the operation result
+                budgetViewModel.getOperationResult().observe(this, result -> {
+                    if (result != null && result.contains("successfully")) {
+                        Toast.makeText(this, "Budget updated successfully!", Toast.LENGTH_SHORT).show();
+                        loadBudgetDetails(); // Reload to show updated values
+                    }
+                });
+
+                dialog.dismiss();
+            } catch (NumberFormatException e) {
+                Toast.makeText(this, "Please enter valid numbers", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        dialog.show();
     }
 
     private void loadBudgetDetails() {
@@ -222,5 +339,38 @@ public class BudgetDetailsActivity extends AppCompatActivity {
             return str;
         }
         return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();
+    }
+
+    private void showDeleteConfirmationDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Budget")
+                .setMessage("Are you sure you want to delete this budget? This action cannot be undone.")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    deleteBudget();
+                })
+                .setNegativeButton("Cancel", null)
+                .setIcon(android.R.drawable.ic_dialog_alert)
+                .show();
+    }
+
+    private void deleteBudget() {
+        if (budgetId == null) {
+            Toast.makeText(this, "Error: Budget ID not found", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        budgetViewModel.deleteBudget(budgetId);
+
+        // Observe the operation result
+        budgetViewModel.getOperationResult().observe(this, result -> {
+            if (result != null) {
+                if (result.contains("successfully")) {
+                    Toast.makeText(this, "Budget deleted successfully!", Toast.LENGTH_SHORT).show();
+                    finish(); // Close the activity and return to budget list
+                } else if (result.contains("Error")) {
+                    Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 }

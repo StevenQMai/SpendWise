@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Expense;
+import com.example.sprintproject.util.AppUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 import java.text.SimpleDateFormat;
@@ -137,6 +138,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
 
         // Create expense object
         Expense expense = createExpenseFromInputs();
+
+        // Link expense to budgets by category
+        AppUtils.linkExpenseToBudgets(expense);
 
         // Save to Firebase using ViewModel
         expenseViewModel.createExpense(expense);
