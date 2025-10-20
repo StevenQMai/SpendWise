@@ -14,12 +14,12 @@ import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.repository.BudgetRepository;
 import com.example.sprintproject.util.AppUtils;
+import com.example.sprintproject.util.DateManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import androidx.lifecycle.ViewModelProvider;
@@ -88,7 +88,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         btnSave = findViewById(R.id.btnSave);
         btnCancel = findViewById(R.id.btnCancel);
 
-        selectedDate = Calendar.getInstance();
+        // Use DateManager to get current date (custom or system)
+        selectedDate = DateManager.getInstance(this).getCurrentDate();
     }
 
     //Setup categories
@@ -169,7 +170,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     //Set Default date
     private void setDefaultDate() {
         SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
-        String today = sdf.format(new Date());
+        // Use DateManager to get current date (custom or system)
+        Calendar currentDate = DateManager.getInstance(this).getCurrentDate();
+        String today = sdf.format(currentDate.getTime());
         etDate.setText(today);
     }
 
@@ -189,7 +192,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         );
 
         // Allow past dates but not future dates beyond today
-        datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+        // Use DateManager to get current time (custom or system)
+        long currentTime = DateManager.getInstance(this).getCurrentTimeMillis();
+        datePickerDialog.getDatePicker().setMaxDate(currentTime);
         datePickerDialog.show();
     }
 

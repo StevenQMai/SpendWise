@@ -149,15 +149,21 @@ public class InputValidator {
     /**
      * Validates start date
      * @param startDate Start date in milliseconds
+     * @param context Context to get DateManager instance (can be null for default behavior)
      * @return Error message if invalid, null if valid
      */
-    public static String validateStartDate(long startDate) {
+    public static String validateStartDate(long startDate, android.content.Context context) {
         if (startDate == 0) {
             return "Please select a start date";
         }
 
-        // Get current date at midnight
-        long currentDate = System.currentTimeMillis();
+        // Get current date (custom or system)
+        long currentDate;
+        if (context != null) {
+            currentDate = DateManager.getInstance(context).getCurrentTimeMillis();
+        } else {
+            currentDate = System.currentTimeMillis();
+        }
         long oneDayInMillis = 24 * 60 * 60 * 1000;
 
         // Allow today or future dates
@@ -166,5 +172,16 @@ public class InputValidator {
         }
 
         return null;
+    }
+
+    /**
+     * Validates start date (backward compatibility)
+     * @param startDate Start date in milliseconds
+     * @return Error message if invalid, null if valid
+     * @deprecated Use validateStartDate(long, Context) instead for custom date support
+     */
+    @Deprecated
+    public static String validateStartDate(long startDate) {
+        return validateStartDate(startDate, null);
     }
 }

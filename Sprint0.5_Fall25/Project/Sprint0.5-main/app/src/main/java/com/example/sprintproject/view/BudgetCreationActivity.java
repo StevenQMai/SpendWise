@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.util.DateManager;
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -86,7 +87,8 @@ public class BudgetCreationActivity extends AppCompatActivity {
         createBudgetButton = findViewById(R.id.createBudgetButton);
         cancelButton = findViewById(R.id.cancelButton);
         bottomNavigation = findViewById(R.id.bottomNavigation);
-        calendar = Calendar.getInstance();
+        // Use DateManager to get current date (custom or system)
+        calendar = DateManager.getInstance(this).getCurrentDate();
     }
 
     //Category dropdown
@@ -115,7 +117,8 @@ public class BudgetCreationActivity extends AppCompatActivity {
     //Date picker
     private void setupDatePicker() {
         startDateInput.setOnClickListener(v -> {
-            Calendar currentCalendar = Calendar.getInstance();
+            // Use DateManager to get current date (custom or system)
+            Calendar currentCalendar = DateManager.getInstance(this).getCurrentDate();
 
             DatePickerDialog datePickerDialog = new DatePickerDialog(
                     this,
@@ -139,7 +142,9 @@ public class BudgetCreationActivity extends AppCompatActivity {
             );
 
             // Don't allow past dates
-            datePickerDialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
+            // Use DateManager to get current time (custom or system)
+            long currentTime = DateManager.getInstance(this).getCurrentTimeMillis();
+            datePickerDialog.getDatePicker().setMinDate(currentTime - 1000);
             datePickerDialog.show();
         });
     }
@@ -221,7 +226,7 @@ public class BudgetCreationActivity extends AppCompatActivity {
             return;
         }
 
-        String dateError = InputValidator.validateStartDate(selectedStartDate);
+        String dateError = InputValidator.validateStartDate(selectedStartDate, this);
         if (dateError != null) {
             Toast.makeText(this, dateError, Toast.LENGTH_SHORT).show();
             return;

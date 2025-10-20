@@ -44,18 +44,18 @@ public class LoginViewModel extends ViewModel {
 
         authRepository.signInWithEmailAndPassword(email, password,
                 new AuthRepository.AuthCallback() {
-            @Override
-            public void onSuccess(FirebaseUser user) {
-                isLoading.setValue(false);
-                authResult.setValue(new AuthResult(true, "Login Successful"));
-            }
+                    @Override
+                    public void onSuccess(FirebaseUser user) {
+                        isLoading.setValue(false);
+                        authResult.setValue(new AuthResult(true, "Login Successful"));
+                    }
 
-            @Override
-            public void onError(String error) {
-                isLoading.setValue(false);
-                authResult.setValue(new AuthResult(false, error));
-            }
-        });
+                    @Override
+                    public void onError(String error) {
+                        isLoading.setValue(false);
+                        authResult.setValue(new AuthResult(false, error));
+                    }
+                });
     }
 
     /**
@@ -84,44 +84,47 @@ public class LoginViewModel extends ViewModel {
 
         authRepository.createUserWithEmailAndPassword(email, password,
                 new AuthRepository.AuthCallback() {
-            @Override
-            public void onSuccess(FirebaseUser firebaseUser) {
-                isLoading.setValue(false);
-                if (firebaseUser != null) {
-                    String userId = firebaseUser.getUid();
-                    String userEmail = firebaseUser.getEmail();
+                    @Override
+                    public void onSuccess(FirebaseUser firebaseUser) {
+                        isLoading.setValue(false);
+                        if (firebaseUser != null) {
+                            String userId = firebaseUser.getUid();
+                            String userEmail = firebaseUser.getEmail();
 
-                    // Extract username from email (part before @)
-                    String username = userEmail != null ? userEmail.split("@")[0] : "user";
+                            // Extract username from email (part before @)
+                            String username = userEmail != null
+                                    ? userEmail.split("@")[0] : "user";
 
-                    // Create User object using 3-parameter constructor
-                    User user = new User(userId, userEmail, username);
+                            // Create User object using 3-parameter constructor
+                            User user = new User(userId, userEmail, username);
 
-                    // Set username separately
-                    user.setUsername(username);
+                            // Set username separately
+                            user.setUsername(username);
 
-                    // Save to Firestore
-                    createUserDocumentInFirestore(user);
-                } else {
-                    authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
-                }
-            }
+                            // Save to Firestore
+                            createUserDocumentInFirestore(user);
+                        } else {
+                            authResult.setValue(new AuthResult(true,
+                                    "Account Creation Successful!"));
+                        }
+                    }
 
-            @Override
-            public void onError(String error) {
-                isLoading.setValue(false);
-                // Parse error message for more user-friendly errors
-                String errorMsg;
-                if (error.contains("email")) {
-                    errorMsg = "Invalid email format.";
-                } else if (error.contains("already in use") || error.contains("exists")) {
-                    errorMsg = "This user already exists";
-                } else {
-                    errorMsg = "Registration Failed: " + error;
-                }
-                authResult.setValue(new AuthResult(false, errorMsg));
-            }
-        });
+                    @Override
+                    public void onError(String error) {
+                        isLoading.setValue(false);
+                        // Parse error message for more user-friendly errors
+                        String errorMsg;
+                        if (error.contains("email")) {
+                            errorMsg = "Invalid email format.";
+                        } else if (error.contains("already in use")
+                                || error.contains("exists")) {
+                            errorMsg = "This user already exists";
+                        } else {
+                            errorMsg = "Registration Failed: " + error;
+                        }
+                        authResult.setValue(new AuthResult(false, errorMsg));
+                    }
+                });
     }
 
     /**
