@@ -34,7 +34,8 @@ public class Expense {
         this.isTaxDeductible = false;
     }
 
-    public Expense(String id, String name, String date, double amount, String category, String description) {
+    public Expense(String id, String name, String date, double amount,
+                   String category, String description) {
         this.id = id;
         this.name = name;
         this.date = date;
@@ -46,26 +47,6 @@ public class Expense {
         this.paymentMethod = "Cash";
         this.isRecurring = false;
         this.priority = 1;
-        this.isTaxDeductible = false;
-    }
-
-    public Expense(String id, String name, String date, double amount, String category, 
-                   String description, String currency, String paymentMethod, String location,
-                   boolean isRecurring, int priority, String tags, String userId) {
-        this.id = id;
-        this.name = name;
-        this.date = date;
-        this.amount = amount;
-        this.category = category;
-        this.description = description;
-        this.currency = currency;
-        this.paymentMethod = paymentMethod;
-        this.location = location;
-        this.isRecurring = isRecurring;
-        this.priority = priority;
-        this.tags = tags;
-        this.userId = userId;
-        this.timestamp = System.currentTimeMillis();
         this.isTaxDeductible = false;
     }
 
@@ -118,25 +99,29 @@ public class Expense {
     
     public String getPriorityString() {
         switch (priority) {
-            case 1: return "Low";
-            case 2: return "Medium-Low";
-            case 3: return "Medium";
-            case 4: return "High";
-            case 5: return "Critical";
-            default: return "Unknown";
+        case 1: return "Low";
+        case 2: return "Medium-Low";
+        case 3: return "Medium";
+        case 4: return "High";
+        case 5: return "Critical";
+        default: return "Unknown";
         }
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
         Expense expense = (Expense) obj;
-        return Double.compare(expense.amount, amount) == 0 &&
-               Objects.equals(id, expense.id) &&
-               Objects.equals(name, expense.name) &&
-               Objects.equals(date, expense.date) &&
-               Objects.equals(category, expense.category);
+        return Double.compare(expense.amount, amount) == 0
+                && Objects.equals(id, expense.id)
+                && Objects.equals(name, expense.name)
+                && Objects.equals(date, expense.date)
+                && Objects.equals(category, expense.category);
     }
 
     @Override
@@ -146,67 +131,152 @@ public class Expense {
 
     @Override
     public String toString() {
-        return "Expense{" +
-               "id='" + id + '\'' +
-               ", name='" + name + '\'' +
-               ", amount=" + getFormattedAmount() +
-               ", category='" + category + '\'' +
-               ", date='" + getFormattedDate() + '\'' +
-               ", priority=" + getPriorityString() +
-               '}';
+        return "Expense{"
+                + "id='" + id + '\''
+                + ", name='" + name + '\''
+                + ", amount=" + getFormattedAmount()
+                + ", category='" + category + '\''
+                + ", date='" + getFormattedDate() + '\''
+                + ", priority=" + getPriorityString()
+                + '}';
     }
 
     // Getters and setters for the fields
-    public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() {
+        return id;
+    }
 
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
+    public void setId(String id) {
+        this.id = id;
+    }
 
-    public String getDate() { return date; }
-    public void setDate(String date) { this.date = date; }
+    public String getName() {
+        return name;
+    }
 
-    public double getAmount() { return amount; }
-    public void setAmount(double amount) { this.amount = amount; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public String getDate() {
+        return date;
+    }
 
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+    public void setDate(String date) {
+        this.date = date;
+    }
 
-    public String getCurrency() { return currency; }
-    public void setCurrency(String currency) { this.currency = currency; }
+    public double getAmount() {
+        return amount;
+    }
 
-    public String getPaymentMethod() { return paymentMethod; }
-    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+    public void setAmount(double amount) {
+        this.amount = amount;
+    }
 
-    public String getLocation() { return location; }
-    public void setLocation(String location) { this.location = location; }
+    public String getCategory() {
+        return category;
+    }
 
-    public boolean isRecurring() { return isRecurring; }
-    public void setRecurring(boolean recurring) { isRecurring = recurring; }
+    public void setCategory(String category) {
+        this.category = category;
+    }
 
-    public int getPriority() { return priority; }
-    public void setPriority(int priority) { this.priority = priority; }
+    public String getDescription() {
+        return description;
+    }
 
-    public String getTags() { return tags; }
-    public void setTags(String tags) { this.tags = tags; }
+    public void setDescription(String description) {
+        this.description = description;
+    }
 
-    public String getReceiptImagePath() { return receiptImagePath; }
-    public void setReceiptImagePath(String receiptImagePath) { this.receiptImagePath = receiptImagePath; }
+    public String getCurrency() {
+        return currency;
+    }
 
-    public long getTimestamp() { return timestamp; }
-    public void setTimestamp(long timestamp) { this.timestamp = timestamp; }
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
 
-    public String getUserId() { return userId; }
-    public void setUserId(String userId) { this.userId = userId; }
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
 
-    public boolean isTaxDeductible() { return isTaxDeductible; }
-    public void setTaxDeductible(boolean taxDeductible) { isTaxDeductible = taxDeductible; }
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
 
-    public String getBudgetRef() { return budgetRef; }
-    public void setBudgetRef(String budgetRef) { this.budgetRef = budgetRef; }
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public boolean isRecurring() {
+        return isRecurring;
+    }
+
+    public void setRecurring(boolean recurring) {
+        isRecurring = recurring;
+    }
+
+    public int getPriority() {
+        return priority;
+    }
+
+    public void setPriority(int priority) {
+        this.priority = priority;
+    }
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    public String getReceiptImagePath() {
+        return receiptImagePath;
+    }
+
+    public void setReceiptImagePath(String receiptImagePath) {
+        this.receiptImagePath = receiptImagePath;
+    }
+
+    public long getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public boolean isTaxDeductible() {
+        return isTaxDeductible;
+    }
+
+    public void setTaxDeductible(boolean taxDeductible) {
+        isTaxDeductible = taxDeductible;
+    }
+
+    public String getBudgetRef() {
+        return budgetRef;
+    }
+
+    public void setBudgetRef(String budgetRef) {
+        this.budgetRef = budgetRef;
+    }
 }
 
 

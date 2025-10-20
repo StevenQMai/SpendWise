@@ -20,16 +20,19 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.sprintproject.viewmodel.ExpenseViewModel;
 
 public class ExpenseCreationActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
-    private TextInputEditText etExpenseName, etAmount, etDate, etNotes;
+    private TextInputEditText etExpenseName;
+    private TextInputEditText etAmount;
+    private TextInputEditText etDate;
+    private TextInputEditText etNotes;
     private AutoCompleteTextView etCategory;
-    private Button btnSave, btnCancel;
+    private Button btnSave;
+    private Button btnCancel;
     private List<String> expenseCategories;
     private Calendar selectedDate;
     private ExpenseViewModel expenseViewModel;
@@ -46,7 +49,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                 Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
                 if (result.contains("successfully")) {
                     // Navigate back to Expense Log screen
-                    Intent intent = new Intent(ExpenseCreationActivity.this, ExpenseLogActivity.class);
+                    Intent intent = new Intent(ExpenseCreationActivity.this,
+                            ExpenseLogActivity.class);
                     startActivity(intent);
                     finish();
                 }
@@ -121,7 +125,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                 this,
                 (view, year, month, dayOfMonth) -> {
                     selectedDate.set(year, month, dayOfMonth);
-                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
+                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy",
+                            Locale.getDefault());
                     etDate.setText(sdf.format(selectedDate.getTime()));
                 },
                 selectedDate.get(Calendar.YEAR),
@@ -207,9 +212,14 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         SimpleDateFormat storageFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
         String formattedDate = storageFormat.format(selectedDate.getTime());
 
-        // Create expense with enhanced constructor (userId will be set by ViewModel)
-        Expense expense = new Expense(id, name, formattedDate, amount, category, notes,
-                "USD", "Cash", "", false, 1, "", "");
+        // Create expense using default constructor and setters
+        Expense expense = new Expense();
+        expense.setId(id);
+        expense.setName(name);
+        expense.setDate(formattedDate);
+        expense.setAmount(amount);
+        expense.setCategory(category);
+        expense.setDescription(notes);
 
         return expense;
     }
@@ -235,7 +245,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                 finish();
                 return true;
             } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(ExpenseCreationActivity.this, SavingsCircleActivity.class));
+                startActivity(new Intent(ExpenseCreationActivity.this,
+                        SavingsCircleActivity.class));
                 finish();
                 return true;
             }

@@ -3,28 +3,21 @@ package com.example.sprintproject.view;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.viewmodel.LoginViewModel;
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.FirebaseApp;
-import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
-import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 
 public class RegisterActivity extends AppCompatActivity {
-    private final String TAG = "RegisterActivity";
+    private final String tag = "RegisterActivity";
 
     private TextInputEditText emailText;
     private TextInputEditText passwordText;
@@ -46,11 +39,13 @@ public class RegisterActivity extends AppCompatActivity {
 
         loginViewModel.getAuthResult().observe(this, authResult -> {
             if (authResult.isSuccess()) {
-                Toast.makeText(RegisterActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(RegisterActivity.this, authResult.getMessage(),
+                        Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(RegisterActivity.this, LoginActivity.class));
                 finish();
             } else {
-                Toast.makeText(RegisterActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(RegisterActivity.this, authResult.getMessage(),
+                        Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -89,9 +84,12 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void handleRegistration() {
-        String email = emailText.getText() != null ? emailText.getText().toString().trim() : "";
-        String password = passwordText.getText() != null ? passwordText.getText().toString().trim() : "";
-        String confirmPassword = passwordConfirmText.getText() != null ? passwordConfirmText.getText().toString().trim() : "";
+        String email = emailText.getText() != null
+                ? emailText.getText().toString().trim() : "";
+        String password = passwordText.getText() != null
+                ? passwordText.getText().toString().trim() : "";
+        String confirmPassword = passwordConfirmText.getText() != null
+                ? passwordConfirmText.getText().toString().trim() : "";
 
         if (!validateInputs(email, password, confirmPassword)) {
             return;
@@ -123,7 +121,8 @@ public class RegisterActivity extends AppCompatActivity {
 
         // Check password minimum length
         if (password.length() < 6) {
-            Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Password must be at least 6 characters",
+                    Toast.LENGTH_SHORT).show();
             passwordText.requestFocus();
             return false;
         }

@@ -1,27 +1,15 @@
 package com.example.sprintproject.viewmodel;
 
-import android.content.Intent;
-import android.util.Log;
-import android.widget.Toast;
-
-import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.sprintproject.model.AuthResult;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.util.InputValidator;
-import com.example.sprintproject.view.LoginActivity;
-import com.example.sprintproject.view.MainActivity;
-import com.example.sprintproject.view.RegisterActivity;
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.firestore.FirebaseFirestore;
-
-import java.util.concurrent.Executor;
 
 public class LoginViewModel extends ViewModel {
 
@@ -33,6 +21,7 @@ public class LoginViewModel extends ViewModel {
      * Attempts to login with email and password
      * @param email User's email
      * @param password User's password
+     * @param mAuth the FirebaseAuth instance
      */
     public void login(String email, String password, FirebaseAuth mAuth) {
         // Validate email
@@ -59,13 +48,19 @@ public class LoginViewModel extends ViewModel {
             if (task.isSuccessful()) {
                 authResult.setValue(new AuthResult(true, "Login Successful"));
             } else {
-                String msg = task.getException() != null ? task.getException().getMessage() : "Login failed";
+                String msg = task.getException() != null
+                        ? task.getException().getMessage() : "Login failed";
                 authResult.setValue(new AuthResult(false, msg));
             }
         });
-
     }
 
+    /**
+     * Creates a new user account with email and password
+     * @param email the user's email
+     * @param password the user's password
+     * @param mAuth the FirebaseAuth instance
+     */
     public void createAccount(String email, String password, FirebaseAuth mAuth) {
         String emailError = InputValidator.validateEmailWithMessage(email);
         if (emailError != null) {
@@ -168,6 +163,7 @@ public class LoginViewModel extends ViewModel {
 
     /**
      * Creates user document in Firestore
+     * @param user the user to create in Firestore
      */
     private void createUserDocumentInFirestore(User user) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
@@ -176,10 +172,12 @@ public class LoginViewModel extends ViewModel {
                 .document(user.getUid())
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
-                    authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
+                    authResult.setValue(new AuthResult(true,
+                            "Account Creation Successful!"));
                 })
                 .addOnFailureListener(e -> {
-                    authResult.setValue(new AuthResult(false, "Error creating user profile: " + e.getMessage()));
+                    authResult.setValue(new AuthResult(false,
+                            "Error creating user profile: " + e.getMessage()));
                 });
     }
 }

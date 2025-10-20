@@ -141,17 +141,25 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         // Add text watchers to enable calculate button when 2 fields are filled
         TextWatcher textWatcher = new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
 
             @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
 
             @Override
             public void afterTextChanged(Editable s) {
                 int filledFields = 0;
-                if (!etTotalBudget.getText().toString().trim().isEmpty()) filledFields++;
-                if (!etSpentToDate.getText().toString().trim().isEmpty()) filledFields++;
-                if (!etRemaining.getText().toString().trim().isEmpty()) filledFields++;
+                if (!etTotalBudget.getText().toString().trim().isEmpty()) {
+                    filledFields++;
+                }
+                if (!etSpentToDate.getText().toString().trim().isEmpty()) {
+                    filledFields++;
+                }
+                if (!etRemaining.getText().toString().trim().isEmpty()) {
+                    filledFields++;
+                }
                 
                 btnCalculate.setEnabled(filledFields >= 2);
             }
@@ -167,9 +175,12 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 String spentStr = etSpentToDate.getText().toString().trim();
                 String remainingStr = etRemaining.getText().toString().trim();
 
-                Double total = totalStr.isEmpty() ? null : Double.parseDouble(totalStr);
-                Double spent = spentStr.isEmpty() ? null : Double.parseDouble(spentStr);
-                Double remaining = remainingStr.isEmpty() ? null : Double.parseDouble(remainingStr);
+                Double total = totalStr.isEmpty() ? null
+                        : Double.parseDouble(totalStr);
+                Double spent = spentStr.isEmpty() ? null
+                        : Double.parseDouble(spentStr);
+                Double remaining = remainingStr.isEmpty() ? null
+                        : Double.parseDouble(remainingStr);
 
                 // Calculate the missing value
                 if (total == null) {
@@ -199,9 +210,12 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 String spentStr = etSpentToDate.getText().toString().trim();
                 String remainingStr = etRemaining.getText().toString().trim();
 
-                Double total = totalStr.isEmpty() ? null : Double.parseDouble(totalStr);
-                Double spent = spentStr.isEmpty() ? null : Double.parseDouble(spentStr);
-                Double remaining = remainingStr.isEmpty() ? null : Double.parseDouble(remainingStr);
+                Double total = totalStr.isEmpty() ? null
+                        : Double.parseDouble(totalStr);
+                Double spent = spentStr.isEmpty() ? null
+                        : Double.parseDouble(spentStr);
+                Double remaining = remainingStr.isEmpty() ? null
+                        : Double.parseDouble(remainingStr);
 
                 // Save the calculated values to the budget
                 budgetViewModel.updateBudgetWindowValues(budgetId, total, spent, remaining);
@@ -209,7 +223,8 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 // Observe the operation result
                 budgetViewModel.getOperationResult().observe(this, result -> {
                     if (result != null && result.contains("successfully")) {
-                        Toast.makeText(this, "Budget updated successfully!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Budget updated successfully!",
+                                Toast.LENGTH_SHORT).show();
                         loadBudgetDetails(); // Reload to show updated values
                     }
                 });
@@ -281,8 +296,8 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         // Show surplus if budget is completed with savings
         if ("completed".equals(budget.getStatus()) && budget.getExtraSavings() > 0) {
             surplusCard.setVisibility(View.VISIBLE);
-            surplusAmountText.setText("Extra Savings: " +
-                    currencyFormat.format(budget.getExtraSavings()));
+            surplusAmountText.setText("Extra Savings: "
+                    + currencyFormat.format(budget.getExtraSavings()));
         } else {
             surplusCard.setVisibility(View.GONE);
         }
@@ -294,22 +309,22 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         String statusLabel;
 
         switch (status != null ? status.toLowerCase() : "in_progress") {
-            case "completed":
-                color = Color.parseColor("#4CAF50"); // Green
-                statusLabel = "Completed";
-                break;
-            case "in_progress":
-                color = Color.parseColor("#FFC107"); // Yellow
-                statusLabel = "In Progress";
-                break;
-            case "incomplete":
-                color = Color.parseColor("#F44336"); // Red
-                statusLabel = "Incomplete";
-                break;
-            default:
-                color = Color.parseColor("#9E9E9E"); // Gray
-                statusLabel = "Unknown";
-                break;
+        case "completed":
+            color = Color.parseColor("#4CAF50"); // Green
+            statusLabel = "Completed";
+            break;
+        case "in_progress":
+            color = Color.parseColor("#FFC107"); // Yellow
+            statusLabel = "In Progress";
+            break;
+        case "incomplete":
+            color = Color.parseColor("#F44336"); // Red
+            statusLabel = "Incomplete";
+            break;
+        default:
+            color = Color.parseColor("#9E9E9E"); // Gray
+            statusLabel = "Unknown";
+            break;
         }
 
         statusBadge.setText(statusLabel);
@@ -350,7 +365,8 @@ public class BudgetDetailsActivity extends AppCompatActivity {
     private void showDeleteConfirmationDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Delete Budget")
-                .setMessage("Are you sure you want to delete this budget? This action cannot be undone.")
+                .setMessage("Are you sure you want to delete this budget? "
+                        + "This action cannot be undone.")
                 .setPositiveButton("Delete", (dialog, which) -> {
                     deleteBudget();
                 })

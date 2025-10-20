@@ -12,19 +12,29 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.io.File;
-import java.util.List;
 
 public final class AppUtils {
-    private AppUtils() {}
+    private AppUtils() {
+    }
 
+    /**
+     * Logout user and restart the application
+     *
+     * @param activity the current activity context
+     */
     public static void logoutAndRestart(Activity activity) {
         // 1) Firebase sign out (safe even if not logged in)
-        try { FirebaseAuth.getInstance().signOut(); } catch (Exception ignored) {}
+        try {
+            FirebaseAuth.getInstance().signOut();
+        } catch (Exception ignored) {
+        }
 
         // 2) Clear caches
         deleteDir(activity.getCacheDir());
         File extCache = activity.getExternalCacheDir();
-        if (extCache != null) deleteDir(extCache);
+        if (extCache != null) {
+            deleteDir(extCache);
+        }
 
         // 3) Clear shared preferences by deleting xml files in shared_prefs
         try {
@@ -38,7 +48,8 @@ public final class AppUtils {
                     }
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         // 4) Relaunch LoginActivity with a cleared task
         Intent intent = new Intent(activity, LoginActivity.class);
@@ -53,7 +64,9 @@ public final class AppUtils {
     }
 
     private static boolean deleteDir(File dir) {
-        if (dir == null) return false;
+        if (dir == null) {
+            return false;
+        }
         if (dir.isDirectory()) {
             File[] children = dir.listFiles();
             if (children != null) {
@@ -67,6 +80,8 @@ public final class AppUtils {
 
     /**
      * Link an expense to budgets by category matching
+     *
+     * @param expense the expense to link to budgets
      */
     public static void linkExpenseToBudgets(Expense expense) {
         if (expense == null || expense.getCategory() == null) {
@@ -121,8 +136,12 @@ public final class AppUtils {
 
     /**
      * Calculate budget utilization for a specific budget
+     *
+     * @param budgetId the ID of the budget to calculate utilization for
+     * @param callback callback to handle utilization result
      */
-    public static void calculateBudgetUtilization(String budgetId, BudgetUtilizationCallback callback) {
+    public static void calculateBudgetUtilization(String budgetId,
+                                                   BudgetUtilizationCallback callback) {
         FirebaseAuth auth = FirebaseAuth.getInstance();
         if (auth.getCurrentUser() == null) {
             callback.onResult(0.0, 0.0);
@@ -144,7 +163,8 @@ public final class AppUtils {
                         if (budget != null) {
                             double totalBudget = budget.getTotalAmount();
                             double currentSpent = budget.getCurrentSpent();
-                            double utilization = totalBudget > 0 ? (currentSpent / totalBudget) * 100 : 0;
+                            double utilization = totalBudget > 0
+                                    ? (currentSpent / totalBudget) * 100 : 0;
                             callback.onResult(utilization, currentSpent);
                         } else {
                             callback.onResult(0.0, 0.0);

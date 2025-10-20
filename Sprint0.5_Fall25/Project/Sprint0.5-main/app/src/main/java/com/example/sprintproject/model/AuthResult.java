@@ -45,11 +45,11 @@ public class AuthResult {
 
     @Override
     public String toString() {
-        return "AuthResult{" +
-                "success=" + success +
-                ", message='" + message + '\'' +
-                ", user=" + user +
-                '}';
+        return "AuthResult{"
+                + "success=" + success
+                + ", message='" + message + '\''
+                + ", user=" + user
+                + '}';
     }
 }
 

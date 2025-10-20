@@ -16,10 +16,6 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
     private List<Expense> expenses = new ArrayList<>();
     private final OnExpenseClickListener listener;
 
-    public interface OnExpenseClickListener {
-        void onExpenseClick(Expense expense);
-    }
-
     public ExpenseAdapter(OnExpenseClickListener listener) {
         this.listener = listener;
     }
@@ -67,19 +63,22 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
         public void bind(Expense expense, OnExpenseClickListener listener) {
             try {
                 // Set expense name
-                tvExpenseName.setText(expense.getName() != null ? expense.getName() : "Unnamed Expense");
+                tvExpenseName.setText(expense.getName() != null
+                        ? expense.getName() : "Unnamed Expense");
 
                 // Set amount
                 tvAmount.setText(expense.getFormattedAmount());
 
                 // Set category
-                tvCategory.setText(expense.getCategory() != null ? expense.getCategory() : "N/A");
+                tvCategory.setText(expense.getCategory() != null
+                        ? expense.getCategory() : "N/A");
 
                 // Set date
                 tvDate.setText(expense.getFormattedDate());
 
                 // Set payment method
-                String paymentMethod = expense.getPaymentMethod() != null ? expense.getPaymentMethod() : "Cash";
+                String paymentMethod = expense.getPaymentMethod() != null
+                        ? expense.getPaymentMethod() : "Cash";
                 tvPaymentMethod.setText("Paid via " + paymentMethod);
 
                 // Set click listener
@@ -93,5 +92,9 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
                 e.printStackTrace();
             }
         }
+    }
+
+    public interface OnExpenseClickListener {
+        void onExpenseClick(Expense expense);
     }
 }

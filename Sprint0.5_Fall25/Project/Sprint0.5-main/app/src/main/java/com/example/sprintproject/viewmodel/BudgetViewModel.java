@@ -15,7 +15,8 @@ public class BudgetViewModel extends ViewModel {
     private final BudgetRepository budgetRepository = BudgetRepository.getInstance();
 
     private final MutableLiveData<String> operationResult = new MutableLiveData<>();
-    private final MutableLiveData<List<Budget>> budgetsList = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<Budget>> budgetsList =
+            new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
 
     public LiveData<String> getOperationResult() {
@@ -32,6 +33,7 @@ public class BudgetViewModel extends ViewModel {
 
     /**
      * Create a new budget in Firestore
+     * @param budget the budget to create
      */
     public void createBudget(Budget budget) {
         isLoading.setValue(true);
@@ -79,6 +81,8 @@ public class BudgetViewModel extends ViewModel {
 
     /**
      * Update budget spent amount (for future use when expenses are linked)
+     * @param budgetId the ID of the budget to update
+     * @param amount the amount to add to current spending
      */
     public void updateBudgetSpending(String budgetId, double amount) {
         budgetRepository.getBudgetById(budgetId, new BudgetRepository.SingleBudgetCallback() {
@@ -109,25 +113,33 @@ public class BudgetViewModel extends ViewModel {
     /**
      * Budget Window Calculator (2-of-3): Calculate the third value from two known values
      * and update the budget
+     * @param budgetId the ID of the budget to update
+     * @param totalBudget the total budget amount (null if not provided)
+     * @param spentToDate the spent amount (null if not provided)
+     * @param remaining the remaining amount (null if not provided)
      */
-    public void updateBudgetWindowValues(String budgetId, Double totalBudget, Double spentToDate, Double remaining) {
-        budgetRepository.updateBudgetWindowValues(budgetId, totalBudget, spentToDate, new BudgetRepository.BudgetCallback() {
-            @Override
-            public void onSuccess(List<Budget> budgets) {
-                operationResult.setValue("Budget updated successfully!");
-                fetchBudgets(); // Refresh the list
-            }
+    public void updateBudgetWindowValues(String budgetId, Double totalBudget,
+                                          Double spentToDate, Double remaining) {
+        budgetRepository.updateBudgetWindowValues(budgetId, totalBudget, spentToDate,
+                new BudgetRepository.BudgetCallback() {
+                    @Override
+                    public void onSuccess(List<Budget> budgets) {
+                        operationResult.setValue("Budget updated successfully!");
+                        fetchBudgets(); // Refresh the list
+                    }
 
-            @Override
-            public void onError(String error) {
-                operationResult.setValue("Error: " + error);
-            }
-        });
+                    @Override
+                    public void onError(String error) {
+                        operationResult.setValue("Error: " + error);
+                    }
+                });
     }
 
     /**
      * Link an expense to a budget by category matching
      * This enables budget utilization computation per budget
+     * @param expenseCategory the category of the expense
+     * @param expenseAmount the amount of the expense
      */
     public void linkExpenseByCategory(String expenseCategory, double expenseAmount) {
         budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
@@ -140,17 +152,18 @@ public class BudgetViewModel extends ViewModel {
                         budget.updateSpentAmount(expenseAmount);
                         
                         // Save updated budget
-                        budgetRepository.updateBudget(budget, new BudgetRepository.OperationCallback() {
-                            @Override
-                            public void onSuccess(String message) {
-                                operationResult.setValue("Budget utilization updated");
-                            }
+                        budgetRepository.updateBudget(budget,
+                                new BudgetRepository.OperationCallback() {
+                                    @Override
+                                    public void onSuccess(String message) {
+                                        operationResult.setValue("Budget utilization updated");
+                                    }
 
-                            @Override
-                            public void onError(String error) {
-                                // Silent error for linking
-                            }
-                        });
+                                    @Override
+                                    public void onError(String error) {
+                                        // Silent error for linking
+                                    }
+                                });
                     }
                 }
             }
@@ -164,6 +177,8 @@ public class BudgetViewModel extends ViewModel {
 
     /**
      * Get a specific budget by ID (for budget details screen)
+     * @param budgetId the ID of the budget to fetch
+     * @param callback callback to handle success or failure
      */
     public void getBudgetById(String budgetId, BudgetCallback callback) {
         budgetRepository.getBudgetById(budgetId, new BudgetRepository.SingleBudgetCallback() {
@@ -181,6 +196,7 @@ public class BudgetViewModel extends ViewModel {
 
     /**
      * Delete a budget by ID
+     * @param budgetId the ID of the budget to delete
      */
     public void deleteBudget(String budgetId) {
         isLoading.setValue(true);

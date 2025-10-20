@@ -26,10 +26,6 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
     private List<Budget> budgets = new ArrayList<>();
     private final OnBudgetClickListener listener;
 
-    public interface OnBudgetClickListener {
-        void onBudgetClick(Budget budget);
-    }
-
     public BudgetAdapter(OnBudgetClickListener listener) {
         this.listener = listener;
     }
@@ -87,11 +83,14 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
         public void bind(Budget budget, OnBudgetClickListener listener) {
             try {
                 // Set title
-                budgetTitle.setText(budget.getBudgetTitle() != null ? budget.getBudgetTitle() : "Untitled Budget");
+                budgetTitle.setText(budget.getBudgetTitle() != null
+                        ? budget.getBudgetTitle() : "Untitled Budget");
 
                 // Set category and frequency
-                categoryText.setText(budget.getCategory() != null ? budget.getCategory() : "N/A");
-                frequencyText.setText(capitalize(budget.getFrequency() != null ? budget.getFrequency() : "N/A"));
+                categoryText.setText(budget.getCategory() != null
+                        ? budget.getCategory() : "N/A");
+                frequencyText.setText(capitalize(budget.getFrequency() != null
+                        ? budget.getFrequency() : "N/A"));
 
                 // Format currency
                 NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
@@ -109,17 +108,21 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
                 // Update progress bar color based on progress
                 if (progress >= 100) {
                     budgetProgressBar.setProgressTintList(
-                            android.content.res.ColorStateList.valueOf(Color.parseColor("#F44336"))); // Red
+                            android.content.res.ColorStateList.valueOf(
+                                    Color.parseColor("#F44336"))); // Red
                 } else if (progress >= 75) {
                     budgetProgressBar.setProgressTintList(
-                            android.content.res.ColorStateList.valueOf(Color.parseColor("#FFC107"))); // Yellow
+                            android.content.res.ColorStateList.valueOf(
+                                    Color.parseColor("#FFC107"))); // Yellow
                 } else {
                     budgetProgressBar.setProgressTintList(
-                            android.content.res.ColorStateList.valueOf(Color.parseColor("#4CAF50"))); // Green
+                            android.content.res.ColorStateList.valueOf(
+                                    Color.parseColor("#4CAF50"))); // Green
                 }
 
                 // Set status indicator and text based on budget status
-                String status = budget.getStatus() != null ? budget.getStatus() : "in_progress";
+                String status = budget.getStatus() != null
+                        ? budget.getStatus() : "in_progress";
                 updateStatusIndicator(status);
 
                 // Show extra savings if budget is completed with savings
@@ -155,22 +158,22 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
             String statusLabel;
 
             switch (status.toLowerCase()) {
-                case "completed":
-                    color = Color.parseColor("#4CAF50"); // Green
-                    statusLabel = "Completed";
-                    break;
-                case "in_progress":
-                    color = Color.parseColor("#FFC107"); // Yellow
-                    statusLabel = "In Progress";
-                    break;
-                case "incomplete":
-                    color = Color.parseColor("#F44336"); // Red
-                    statusLabel = "Incomplete";
-                    break;
-                default:
-                    color = Color.parseColor("#9E9E9E"); // Gray
-                    statusLabel = "Unknown";
-                    break;
+            case "completed":
+                color = Color.parseColor("#4CAF50"); // Green
+                statusLabel = "Completed";
+                break;
+            case "in_progress":
+                color = Color.parseColor("#FFC107"); // Yellow
+                statusLabel = "In Progress";
+                break;
+            case "incomplete":
+                color = Color.parseColor("#F44336"); // Red
+                statusLabel = "Incomplete";
+                break;
+            default:
+                color = Color.parseColor("#9E9E9E"); // Gray
+                statusLabel = "Unknown";
+                break;
             }
 
             // Update status indicator circle color
@@ -201,5 +204,9 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
             }
             return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();
         }
+    }
+
+    public interface OnBudgetClickListener {
+        void onBudgetClick(Budget budget);
     }
 }
