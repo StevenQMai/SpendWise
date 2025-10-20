@@ -14,7 +14,6 @@ import com.example.sprintproject.R;
 import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.FirebaseApp;
-import com.google.firebase.auth.FirebaseAuth;
 
 public class RegisterActivity extends AppCompatActivity {
     private final String tag = "RegisterActivity";
@@ -24,7 +23,6 @@ public class RegisterActivity extends AppCompatActivity {
     private TextInputEditText passwordConfirmText;
     private Button btnRegister;
     private Button btnBackToLogin;
-    private FirebaseAuth mAuth;
     private LoginViewModel loginViewModel;
 
     @Override
@@ -32,8 +30,6 @@ public class RegisterActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         FirebaseApp.initializeApp(this);
         setContentView(R.layout.activity_register);
-
-        mAuth = FirebaseAuth.getInstance();
 
         loginViewModel = new ViewModelProvider(this).get(LoginViewModel.class);
 
@@ -94,7 +90,7 @@ public class RegisterActivity extends AppCompatActivity {
         if (!validateInputs(email, password, confirmPassword)) {
             return;
         }
-        loginViewModel.createAccount(email, password, mAuth);
+        loginViewModel.createAccount(email, password);
     }
 
     private boolean validateInputs(String email, String password, String confirmPassword) {
