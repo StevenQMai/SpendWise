@@ -19,18 +19,6 @@ import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
-import android.graphics.Color;
-
-
-
-
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
-
-
-import java.util.HashMap;
-import java.util.Map;
 
 
 
@@ -69,7 +57,8 @@ public class MainActivity extends AppCompatActivity {
                         picked.set(y, m, d, 0, 0, 0);
                         String formatted = dateFormat.format(picked.getTime());
                         tvCurrentDate.setText(formatted);
-                        Toast.makeText(MainActivity.this, "Date set to " + formatted, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "Date set to " + formatted,
+                                Toast.LENGTH_SHORT).show();
                     },
                     init.get(Calendar.YEAR),
                     init.get(Calendar.MONTH),
@@ -87,7 +76,8 @@ public class MainActivity extends AppCompatActivity {
                 // Already on this screen
                 return true;
             } else if (itemId == R.id.nav_budget) {
-                startActivity(new Intent(MainActivity.this, BudgetActivity.class));
+                startActivity(new Intent(MainActivity.this,
+                        BudgetActivity.class));
                 finish();
                 return true;
             } else if (itemId == R.id.nav_log) {
@@ -106,4 +96,5 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-    }}
+    }
+}

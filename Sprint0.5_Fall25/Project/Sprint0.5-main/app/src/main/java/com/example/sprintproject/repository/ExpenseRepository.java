@@ -4,6 +4,7 @@ import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.SetOptions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -196,11 +197,12 @@ public class ExpenseRepository {
 
         String userId = auth.getCurrentUser().getUid();
 
+        // Use set with merge to ensure all fields including budgetRef are saved
         db.collection("users")
                 .document(userId)
                 .collection("expenses")
                 .document(expense.getId())
-                .set(expense)
+                .set(expense, SetOptions.merge())
                 .addOnSuccessListener(aVoid ->
                         callback.onSuccess("Expense updated successfully"))
                 .addOnFailureListener(e ->

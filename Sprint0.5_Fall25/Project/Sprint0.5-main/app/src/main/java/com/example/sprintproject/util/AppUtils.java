@@ -176,7 +176,254 @@ public final class AppUtils {
                 .addOnFailureListener(e -> callback.onResult(0.0, 0.0));
     }
 
+    /**
+     * Recalculate all budget spent amounts based on existing expense budgetRef links.
+     * This respects manual expense-budget links and recalculates totals from Firestore.
+     *
+     * @param callback callback to report progress and completion
+     */
+    public static void recalculateBudgetTotals(RelinkCallback callback) {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        // First, get all budgets and reset their spent amounts
+        db.collection("users")
+                .document(userId)
+                .collection("budgets")
+                .get()
+                .addOnSuccessListener(budgetSnapshots -> {
+                    java.util.Map<String, Budget> budgetMap = new java.util.HashMap<>();
+                    
+                    // Reset all budget spent amounts to 0
+                    for (QueryDocumentSnapshot budgetDoc : budgetSnapshots) {
+                        Budget budget = budgetDoc.toObject(Budget.class);
+                        if (budget != null) {
+                            budget.setCurrentSpent(0.0);
+                            budget.setRemainingAmount(budget.getTotalAmount());
+                            budgetMap.put(budget.getBudgetId(), budget);
+                        }
+                    }
+
+                    // Then get all expenses
+                    db.collection("users")
+                            .document(userId)
+                            .collection("expenses")
+                            .get()
+                            .addOnSuccessListener(expenseSnapshots -> {
+                                int totalExpenses = expenseSnapshots.size();
+                                int[] linkedCount = {0};
+
+                                // Process each expense and add to budget totals
+                                for (QueryDocumentSnapshot expenseDoc : expenseSnapshots) {
+                                    Expense expense = expenseDoc.toObject(Expense.class);
+                                    if (expense != null && expense.getBudgetRef() != null 
+                                            && !expense.getBudgetRef().isEmpty()) {
+                                        String budgetRef = expense.getBudgetRef();
+                                        Budget budget = budgetMap.get(budgetRef);
+                                        
+                                        if (budget != null) {
+                                            // Add this expense amount to the budget
+                                            double newSpent = budget.getCurrentSpent() 
+                                                    + expense.getAmount();
+                                            budget.setCurrentSpent(newSpent);
+                                            budget.setRemainingAmount(budget.getTotalAmount() 
+                                                    - newSpent);
+                                            linkedCount[0]++;
+                                        }
+                                    }
+                                }
+
+                                // Save all updated budgets back to Firestore
+                                int[] savedCount = {0};
+                                int budgetsToSave = budgetMap.size();
+                                
+                                if (budgetsToSave == 0) {
+                                    callback.onComplete(linkedCount[0], totalExpenses);
+                                    return;
+                                }
+
+                                for (Budget budget : budgetMap.values()) {
+                                    db.collection("users")
+                                            .document(userId)
+                                            .collection("budgets")
+                                            .document(budget.getBudgetId())
+                                            .set(budget)
+                                            .addOnSuccessListener(aVoid -> {
+                                                savedCount[0]++;
+                                                callback.onProgress(savedCount[0], budgetsToSave);
+                                                
+                                                if (savedCount[0] == budgetsToSave) {
+                                                    callback.onComplete(linkedCount[0], 
+                                                            totalExpenses);
+                                                }
+                                            })
+                                            .addOnFailureListener(e -> {
+                                                savedCount[0]++;
+                                                if (savedCount[0] == budgetsToSave) {
+                                                    callback.onComplete(linkedCount[0], 
+                                                            totalExpenses);
+                                                }
+                                            });
+                                }
+                            })
+                            .addOnFailureListener(e ->
+                                    callback.onError("Error fetching expenses: " 
+                                            + e.getMessage()));
+                })
+                .addOnFailureListener(e -> callback.onError("Error fetching budgets: " 
+                        + e.getMessage()));
+    }
+
+    /**
+     * Re-link all expenses to budgets based on category matching.
+     * This will reset all existing budget links and recalculate from scratch.
+     *
+     * @param callback callback to report progress and completion
+     */
+    public static void relinkAllExpensesToBudgets(RelinkCallback callback) {
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        if (auth.getCurrentUser() == null) {
+            callback.onError("User not authenticated");
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        // First, get all budgets
+        db.collection("users")
+                .document(userId)
+                .collection("budgets")
+                .get()
+                .addOnSuccessListener(budgetSnapshots -> {
+                    // Reset all budget spent amounts
+                    for (QueryDocumentSnapshot budgetDoc : budgetSnapshots) {
+                        Budget budget = budgetDoc.toObject(Budget.class);
+                        if (budget != null) {
+                            budget.setCurrentSpent(0.0);
+                            budget.setRemainingAmount(budget.getTotalAmount());
+                            db.collection("users")
+                                    .document(userId)
+                                    .collection("budgets")
+                                    .document(budget.getBudgetId())
+                                    .set(budget);
+                        }
+                    }
+
+                    // Then get all expenses
+                    db.collection("users")
+                            .document(userId)
+                            .collection("expenses")
+                            .get()
+                            .addOnSuccessListener(expenseSnapshots -> {
+                                int totalExpenses = expenseSnapshots.size();
+                                int[] processedCount = {0};
+                                int[] linkedCount = {0};
+
+                                if (totalExpenses == 0) {
+                                    callback.onComplete(0, 0);
+                                    return;
+                                }
+
+                                // Process each expense
+                                for (QueryDocumentSnapshot expenseDoc : expenseSnapshots) {
+                                    Expense expense = expenseDoc.toObject(Expense.class);
+                                    if (expense != null) {
+                                        String category = expense.getCategory();
+
+                                        // Find active budgets with matching category
+                                        db.collection("users")
+                                                .document(userId)
+                                                .collection("budgets")
+                                                .whereEqualTo("category", category)
+                                                .get()
+                                                .addOnSuccessListener(matchingBudgets -> {
+                                                    boolean linked = false;
+
+                                                    for (QueryDocumentSnapshot budgetDoc
+                                                            : matchingBudgets) {
+                                                        Budget budget = budgetDoc.toObject(
+                                                                Budget.class);
+                                                        if (budget != null && budget.isActive()) {
+                                                            // Link expense to this budget
+                                                            expense.setBudgetRef(
+                                                                    budget.getBudgetId());
+
+                                                            // Update budget spent amount
+                                                            double newSpent =
+                                                                    budget.getCurrentSpent()
+                                                                    + expense.getAmount();
+                                                            budget.setCurrentSpent(newSpent);
+                                                            budget.setRemainingAmount(
+                                                                    budget.getTotalAmount()
+                                                                    - newSpent);
+
+                                                            // Save updated budget
+                                                            db.collection("users")
+                                                                    .document(userId)
+                                                                    .collection("budgets")
+                                                                    .document(
+                                                                            budget.getBudgetId())
+                                                                    .set(budget);
+
+                                                            // Save updated expense
+                                                            db.collection("users")
+                                                                    .document(userId)
+                                                                    .collection("expenses")
+                                                                    .document(expense.getId())
+                                                                    .set(expense);
+
+                                                            linked = true;
+                                                            linkedCount[0]++;
+                                                            break;
+                                                        }
+                                                    }
+
+                                                    processedCount[0]++;
+                                                    callback.onProgress(processedCount[0],
+                                                            totalExpenses);
+
+                                                    if (processedCount[0] == totalExpenses) {
+                                                        callback.onComplete(linkedCount[0],
+                                                                totalExpenses);
+                                                    }
+                                                })
+                                                .addOnFailureListener(e -> {
+                                                    processedCount[0]++;
+                                                    if (processedCount[0] == totalExpenses) {
+                                                        callback.onComplete(linkedCount[0],
+                                                                totalExpenses);
+                                                    }
+                                                });
+                                    } else {
+                                        processedCount[0]++;
+                                        if (processedCount[0] == totalExpenses) {
+                                            callback.onComplete(linkedCount[0], totalExpenses);
+                                        }
+                                    }
+                                }
+                            })
+                            .addOnFailureListener(e ->
+                                    callback.onError("Error fetching expenses: "
+                                    + e.getMessage()));
+                })
+                .addOnFailureListener(e -> callback.onError("Error fetching budgets: "
+                        + e.getMessage()));
+    }
+
     public interface BudgetUtilizationCallback {
         void onResult(double utilizationPercentage, double spentAmount);
+    }
+
+    public interface RelinkCallback {
+        void onProgress(int processed, int total);
+        void onComplete(int linked, int total);
+        void onError(String error);
     }
 }

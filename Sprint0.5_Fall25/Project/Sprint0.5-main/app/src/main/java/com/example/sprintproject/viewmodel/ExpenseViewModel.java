@@ -168,10 +168,37 @@ public class ExpenseViewModel extends ViewModel {
     }
 
     /**
+     * Update an existing expense in Firestore
+     * @param expense the expense to update
+     * @param callback the callback to handle the result
+     */
+    public void updateExpense(Expense expense, OperationCallback callback) {
+        repository.updateExpense(expense, new ExpenseRepository.OperationCallback() {
+            @Override
+            public void onSuccess(String message) {
+                callback.onSuccess();
+            }
+
+            @Override
+            public void onError(String error) {
+                callback.onFailure(error);
+            }
+        });
+    }
+
+    /**
      * Callback interface for fetching individual expense
      */
     public interface ExpenseCallback {
         void onSuccess(Expense expense);
+        void onFailure(String error);
+    }
+
+    /**
+     * Callback interface for update operations
+     */
+    public interface OperationCallback {
+        void onSuccess();
         void onFailure(String error);
     }
 }
