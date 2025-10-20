@@ -320,6 +320,14 @@ public class BudgetExpenseLogicTest {
         Expense expense = new Expense("6", "Laptop", "2025-10-19", 2000000, "Electronics", "Work laptop");
         assertFalse(expense.isValidAmount());
     }
+    /**
+     * Test 20: Reject Null expense.
+     */
+    @Test
+    public void nullName_isInvalid() {
+        Expense e = new Expense("4", null, "2025-10-19", 12.75, "Food", "test");
+        assertFalse(e.isValidExpense());
+    }
 
     /**
      * Helper method to validate expense date
