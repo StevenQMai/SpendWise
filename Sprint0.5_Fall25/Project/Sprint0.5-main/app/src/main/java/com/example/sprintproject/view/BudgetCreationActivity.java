@@ -89,6 +89,7 @@ public class BudgetCreationActivity extends AppCompatActivity {
         calendar = Calendar.getInstance();
     }
 
+    //Category dropdown
     private void setupCategoryDropdown() {
         String[] categories = {
             "Food & Dining",
@@ -111,6 +112,7 @@ public class BudgetCreationActivity extends AppCompatActivity {
         categoryDropdown.setAdapter(adapter);
     }
 
+    //Date picker
     private void setupDatePicker() {
         startDateInput.setOnClickListener(v -> {
             Calendar currentCalendar = Calendar.getInstance();
@@ -142,6 +144,8 @@ public class BudgetCreationActivity extends AppCompatActivity {
         });
     }
 
+
+    //Setup Bottom navigation
     private void setupBottomNavigation() {
         bottomNavigation.setSelectedItemId(R.id.nav_budget);
 
@@ -174,6 +178,7 @@ public class BudgetCreationActivity extends AppCompatActivity {
         });
     }
 
+    //Handling Create budget
     private void handleCreateBudget() {
         // Get input values
         String title = budgetTitleInput.getText() != null

@@ -111,6 +111,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         btnDeleteBudget.setOnClickListener(v -> showDeleteConfirmationDialog());
     }
 
+    //Showing Budget Calculator
     private void showBudgetCalculatorDialog() {
         if (currentBudget == null) {
             Toast.makeText(this, "Budget data not loaded", Toast.LENGTH_SHORT).show();
@@ -237,6 +238,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    //Loading budget details
     private void loadBudgetDetails() {
         budgetViewModel.getBudgetById(budgetId, new BudgetViewModel.BudgetCallback() {
             @Override
@@ -256,6 +258,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         });
     }
 
+    //Displaying Budget details
     private void displayBudgetDetails(Budget budget) {
         // Set title
         budgetTitleText.setText(budget.getBudgetTitle());
@@ -300,6 +303,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         }
     }
 
+    //Updating status badge
     private void updateStatusBadge(String status) {
         int color;
         String statusLabel;
@@ -337,6 +341,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         }
     }
 
+    //Updating progress bar color
     private void updateProgressBarColor(double progress) {
         int color;
         if (progress >= 100) {
@@ -349,6 +354,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(color));
     }
 
+    //Capitalizing
     private String capitalize(String str) {
         if (str == null || str.isEmpty()) {
             return str;
@@ -369,6 +375,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 .show();
     }
 
+    //Delete Budget
     private void deleteBudget() {
         if (budgetId == null) {
             Toast.makeText(this, "Error: Budget ID not found", Toast.LENGTH_SHORT).show();

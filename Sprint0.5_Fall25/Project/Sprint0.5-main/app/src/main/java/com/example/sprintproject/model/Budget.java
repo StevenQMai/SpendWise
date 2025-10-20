@@ -8,7 +8,7 @@ public class Budget {
     private String budgetTitle;
     private double totalAmount;
     private String category;
-    private String frequency; // "weekly" or "monthly"
+    private String frequency; // "weekly" or "monthly" for usage
     private long startDate;
     private long endDate;
     private double currentSpent;
@@ -53,7 +53,7 @@ public class Budget {
         return calendar.getTimeInMillis();
     }
 
-    // Calculate current status based on dates and spending
+    // Calculate current status based on dates and spending for budget
     public void updateStatus() {
         long currentTime = System.currentTimeMillis();
 
@@ -73,7 +73,7 @@ public class Budget {
         }
     }
 
-    // Check if budget is currently active
+    // Check if budget's active status
     public boolean isActive() {
         long currentTime = System.currentTimeMillis();
         return currentTime >= startDate && currentTime <= endDate;
@@ -87,7 +87,7 @@ public class Budget {
         return (currentSpent / totalAmount) * 100.0;
     }
 
-    // Update spent amount when expense is added
+    // Update spent amount when expenses added
     public void updateSpentAmount(double amount) {
         this.currentSpent += amount;
         updateStatus();
@@ -102,7 +102,7 @@ public class Budget {
     }
 
     /**
-     * Update the remaining amount based on the current spent
+     * Update the remaining amount based on currents spent
      */
     public void updateRemainingAmount() {
         this.remainingAmount = this.totalAmount - this.currentSpent;

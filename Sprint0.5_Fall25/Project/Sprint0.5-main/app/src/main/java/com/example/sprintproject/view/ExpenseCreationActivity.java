@@ -81,6 +81,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         selectedDate = Calendar.getInstance();
     }
 
+    //Setup categories
     private void setupCategories() {
         // Define expense categories (similar to Budget Goals)
         expenseCategories = new ArrayList<>();
@@ -102,6 +103,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         etCategory.setAdapter(adapter);
     }
 
+    //Setup click listener
     private void setupClickListeners() {
         btnSave.setOnClickListener(v -> saveExpense());
         btnCancel.setOnClickListener(v -> finish());
@@ -110,12 +112,14 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         etDate.setOnClickListener(v -> showDatePicker());
     }
 
+    //Set Default date
     private void setDefaultDate() {
         SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
         String today = sdf.format(new Date());
         etDate.setText(today);
     }
 
+    //Show date picker
     private void showDatePicker() {
         DatePickerDialog datePickerDialog = new DatePickerDialog(
                 this,
