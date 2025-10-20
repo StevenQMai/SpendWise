@@ -26,9 +26,13 @@ public class MainViewModel extends ViewModel {
     // LiveData objects for UI
     private final MutableLiveData<Double> totalSpent = new MutableLiveData<>(0.0);
     private final MutableLiveData<Double> totalRemaining = new MutableLiveData<>(0.0);
-    private final MutableLiveData<Map<String, Double>> categoryTotals = new MutableLiveData<>(new HashMap<>());
+    private final MutableLiveData<Map<String, Double>> categoryTotals =
+            new MutableLiveData<>(new HashMap<>());
 
-    /** Public LiveData getters **/
+    /**
+     * Get total spent across all categories
+     * @return LiveData containing total spent amount
+     */
     public LiveData<Double> getTotalSpent() {
         loadTotalsFromFirestore();
         return totalSpent;
@@ -45,11 +49,13 @@ public class MainViewModel extends ViewModel {
     }
 
     /**
-     * Loads user’s expenses and budgets from Firestore,
+     * Loads user's expenses and budgets from Firestore,
      * then computes total spent and remaining.
      */
     private void loadTotalsFromFirestore() {
-        if (auth.getCurrentUser() == null) return;
+        if (auth.getCurrentUser() == null) {
+            return;
+        }
         String uid = auth.getCurrentUser().getUid();
 
         db.collection("users")
@@ -87,6 +93,8 @@ public class MainViewModel extends ViewModel {
 
     /**
      * Fetch budgets from Firestore and calculate total remaining.
+     * @param uid the user ID to fetch budgets for
+     * @param totalSpentAmount the total amount spent across all expenses
      */
     private void calculateRemainingBudget(String uid, double totalSpentAmount) {
         db.collection("users")
@@ -105,7 +113,9 @@ public class MainViewModel extends ViewModel {
 
                     // Remaining = total budgets - total spent
                     double remaining = grandTotalBudget - totalSpentAmount;
-                    if (remaining < 0) remaining = 0.0;
+                    if (remaining < 0) {
+                        remaining = 0.0;
+                    }
 
                     totalRemaining.postValue(remaining);
                 })
