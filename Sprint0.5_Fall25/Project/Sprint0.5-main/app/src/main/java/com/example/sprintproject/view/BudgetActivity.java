@@ -64,7 +64,8 @@ public class BudgetActivity extends AppCompatActivity {
             // Observe budgets list
             budgetViewModel.getBudgetsList().observe(this, budgets -> {
                 try {
-                    Log.d(TAG, "Budget list observer triggered with " + (budgets != null ? budgets.size() : "null") + " items");
+                    Log.d(TAG, "Budget list observer triggered with "
+                            + (budgets != null ? budgets.size() : "null") + " items");
                     if (budgets == null || budgets.isEmpty()) {
                         if (emptyStateText != null) {
                             emptyStateText.setVisibility(View.VISIBLE);
@@ -109,11 +110,14 @@ public class BudgetActivity extends AppCompatActivity {
                 fabCreateBudget.setOnClickListener(v -> {
                     Log.d(TAG, "FAB clicked - navigating to BudgetCreationActivity");
                     try {
-                        Intent intent = new Intent(BudgetActivity.this, BudgetCreationActivity.class);
+                        Intent intent = new Intent(BudgetActivity.this,
+                                BudgetCreationActivity.class);
                         startActivity(intent);
                     } catch (Exception e) {
-                        Log.e(TAG, "Error launching BudgetCreationActivity: " + e.getMessage(), e);
-                        Toast.makeText(this, "Error opening creation screen", Toast.LENGTH_SHORT).show();
+                        Log.e(TAG, "Error launching BudgetCreationActivity: "
+                                + e.getMessage(), e);
+                        Toast.makeText(this, "Error opening creation screen",
+                                Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -160,9 +164,11 @@ public class BudgetActivity extends AppCompatActivity {
             Log.d(TAG, "Setting up RecyclerView...");
             budgetAdapter = new BudgetAdapter(budget -> {
                 try {
-                    Log.d(TAG, "Budget clicked: " + (budget != null ? budget.getBudgetTitle() : "null"));
+                    Log.d(TAG, "Budget clicked: "
+                            + (budget != null ? budget.getBudgetTitle() : "null"));
                     if (budget == null || budget.getBudgetId() == null) {
-                        Toast.makeText(this, "Error: Invalid budget data", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Error: Invalid budget data",
+                                Toast.LENGTH_SHORT).show();
                         return;
                     }
                     Intent intent = new Intent(BudgetActivity.this, BudgetDetailsActivity.class);
@@ -170,7 +176,8 @@ public class BudgetActivity extends AppCompatActivity {
                     startActivity(intent);
                 } catch (Exception e) {
                     Log.e(TAG, "Error handling budget click: " + e.getMessage(), e);
-                    Toast.makeText(this, "Error opening budget details", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Error opening budget details",
+                            Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -218,14 +225,16 @@ public class BudgetActivity extends AppCompatActivity {
                         return true;
                     } else if (itemId == R.id.nav_profile) {
                         Log.d(TAG, "Navigating to SavingsCircleActivity");
-                        startActivity(new Intent(BudgetActivity.this, SavingsCircleActivity.class));
+                        startActivity(new Intent(BudgetActivity.this,
+                                SavingsCircleActivity.class));
                         finish();
                         return true;
                     }
                     return false;
                 } catch (Exception e) {
                     Log.e(TAG, "Error handling navigation: " + e.getMessage(), e);
-                    Toast.makeText(BudgetActivity.this, "Navigation error", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(BudgetActivity.this, "Navigation error",
+                            Toast.LENGTH_SHORT).show();
                     return false;
                 }
             });

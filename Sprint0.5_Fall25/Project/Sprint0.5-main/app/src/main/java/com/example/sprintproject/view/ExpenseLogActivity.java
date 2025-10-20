@@ -64,7 +64,8 @@ public class ExpenseLogActivity extends AppCompatActivity {
             // Observe expenses list
             expenseViewModel.getExpensesList().observe(this, expenses -> {
                 try {
-                    Log.d(TAG, "Expense list observer triggered with " + (expenses != null ? expenses.size() : "null") + " items");
+                    Log.d(TAG, "Expense list observer triggered with "
+                            + (expenses != null ? expenses.size() : "null") + " items");
                     if (expenses == null || expenses.isEmpty()) {
                         if (emptyStateText != null) {
                             emptyStateText.setVisibility(View.VISIBLE);
@@ -110,11 +111,14 @@ public class ExpenseLogActivity extends AppCompatActivity {
                 fabCreateExpense.setOnClickListener(v -> {
                     Log.d(TAG, "FAB clicked - navigating to ExpenseCreationActivity");
                     try {
-                        Intent intent = new Intent(ExpenseLogActivity.this, ExpenseCreationActivity.class);
+                        Intent intent = new Intent(ExpenseLogActivity.this,
+                                ExpenseCreationActivity.class);
                         startActivity(intent);
                     } catch (Exception e) {
-                        Log.e(TAG, "Error launching ExpenseCreationActivity: " + e.getMessage(), e);
-                        Toast.makeText(this, "Error opening creation screen", Toast.LENGTH_SHORT).show();
+                        Log.e(TAG, "Error launching ExpenseCreationActivity: "
+                                + e.getMessage(), e);
+                        Toast.makeText(this, "Error opening creation screen",
+                                Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -161,18 +165,22 @@ public class ExpenseLogActivity extends AppCompatActivity {
             Log.d(TAG, "Setting up RecyclerView...");
             expenseAdapter = new ExpenseAdapter(expense -> {
                 try {
-                    Log.d(TAG, "Expense clicked: " + (expense != null ? expense.getName() : "null"));
+                    Log.d(TAG, "Expense clicked: "
+                            + (expense != null ? expense.getName() : "null"));
                     if (expense == null || expense.getId() == null) {
-                        Toast.makeText(this, "Error: Invalid expense data", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Error: Invalid expense data",
+                                Toast.LENGTH_SHORT).show();
                         return;
                     }
                     // Navigate to Expense Details Activity
-                    Intent intent = new Intent(ExpenseLogActivity.this, ExpenseDetailsActivity.class);
+                    Intent intent = new Intent(ExpenseLogActivity.this,
+                            ExpenseDetailsActivity.class);
                     intent.putExtra("EXPENSE_ID", expense.getId());
                     startActivity(intent);
                 } catch (Exception e) {
                     Log.e(TAG, "Error handling expense click: " + e.getMessage(), e);
-                    Toast.makeText(this, "Error opening expense details", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Error opening expense details",
+                            Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -220,14 +228,16 @@ public class ExpenseLogActivity extends AppCompatActivity {
                         return true;
                     } else if (itemId == R.id.nav_profile) {
                         Log.d(TAG, "Navigating to SavingsCircleActivity");
-                        startActivity(new Intent(ExpenseLogActivity.this, SavingsCircleActivity.class));
+                        startActivity(new Intent(ExpenseLogActivity.this,
+                                SavingsCircleActivity.class));
                         finish();
                         return true;
                     }
                     return false;
                 } catch (Exception e) {
                     Log.e(TAG, "Error handling navigation: " + e.getMessage(), e);
-                    Toast.makeText(ExpenseLogActivity.this, "Navigation error", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ExpenseLogActivity.this, "Navigation error",
+                            Toast.LENGTH_SHORT).show();
                     return false;
                 }
             });

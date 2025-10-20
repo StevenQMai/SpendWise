@@ -28,6 +28,8 @@ public class BudgetRepository {
 
     /**
      * Get the singleton instance of BudgetRepository
+     *
+     * @return the singleton instance of BudgetRepository
      */
     public static synchronized BudgetRepository getInstance() {
         if (instance == null) {
@@ -38,6 +40,8 @@ public class BudgetRepository {
 
     /**
      * Create a new budget
+     * @param budget the budget to create
+     * @param callback callback to handle success or error
      */
     public void createBudget(Budget budget, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -68,6 +72,7 @@ public class BudgetRepository {
 
     /**
      * Get all budgets for the current user, sorted by creation date
+     * @param callback callback to handle budget list or error
      */
     public void getBudgetsSorted(BudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -100,11 +105,14 @@ public class BudgetRepository {
 
                     callback.onSuccess(budgets);
                 })
-                .addOnFailureListener(e -> callback.onError("Error fetching budgets: " + e.getMessage()));
+                .addOnFailureListener(e -> callback.onError("Error fetching budgets: "
+                        + e.getMessage()));
     }
 
     /**
      * Get a specific budget by ID
+     * @param budgetId the ID of the budget to retrieve
+     * @param callback callback to handle budget or error
      */
     public void getBudgetById(String budgetId, SingleBudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -137,6 +145,8 @@ public class BudgetRepository {
 
     /**
      * Update budget with new values
+     * @param budget the budget to update
+     * @param callback callback to handle success or error
      */
     public void updateBudget(Budget budget, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -152,11 +162,14 @@ public class BudgetRepository {
                 .document(budget.getBudgetId())
                 .set(budget)
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget updated successfully"))
-                .addOnFailureListener(e -> callback.onError("Error updating budget: " + e.getMessage()));
+                .addOnFailureListener(e -> callback.onError("Error updating budget: "
+                        + e.getMessage()));
     }
 
     /**
      * Calculate budget utilization from linked expenses
+     * @param budgetId the ID of the budget to calculate utilization for
+     * @param callback callback to handle updated budget or error
      */
     public void calculateBudgetUtilization(String budgetId, SingleBudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -168,39 +181,40 @@ public class BudgetRepository {
             @Override
             public void onSuccess(Budget budget) {
                 // Get all expenses linked to this budget
-                expenseRepository.getExpensesByBudget(budgetId, new ExpenseRepository.ExpenseCallback() {
-                    @Override
-                    public void onSuccess(List<Expense> expenses) {
-                        // Calculate total spent from linked expenses
-                        double totalSpent = 0;
-                        for (Expense expense : expenses) {
-                            totalSpent += expense.getAmount();
-                        }
-
-                        // Update budget with calculated values
-                        budget.setCurrentSpent(totalSpent);
-                        budget.setRemainingAmount(budget.getTotalAmount() - totalSpent);
-                        budget.updateStatus();
-
-                        // Save updated budget
-                        updateBudget(budget, new OperationCallback() {
+                expenseRepository.getExpensesByBudget(budgetId,
+                        new ExpenseRepository.ExpenseCallback() {
                             @Override
-                            public void onSuccess(String message) {
-                                callback.onSuccess(budget);
+                            public void onSuccess(List<Expense> expenses) {
+                                // Calculate total spent from linked expenses
+                                double totalSpent = 0;
+                                for (Expense expense : expenses) {
+                                    totalSpent += expense.getAmount();
+                                }
+
+                                // Update budget with calculated values
+                                budget.setCurrentSpent(totalSpent);
+                                budget.setRemainingAmount(budget.getTotalAmount() - totalSpent);
+                                budget.updateStatus();
+
+                                // Save updated budget
+                                updateBudget(budget, new OperationCallback() {
+                                    @Override
+                                    public void onSuccess(String message) {
+                                        callback.onSuccess(budget);
+                                    }
+
+                                    @Override
+                                    public void onError(String error) {
+                                        callback.onError("Error updating budget: " + error);
+                                    }
+                                });
                             }
 
                             @Override
                             public void onError(String error) {
-                                callback.onError("Error updating budget: " + error);
+                                callback.onError("Error fetching expenses: " + error);
                             }
                         });
-                    }
-
-                    @Override
-                    public void onError(String error) {
-                        callback.onError("Error fetching expenses: " + error);
-                    }
-                });
             }
 
             @Override
@@ -212,8 +226,13 @@ public class BudgetRepository {
 
     /**
      * Update budget window calculator values
+     * @param budgetId the ID of the budget to update
+     * @param totalBudget the new total budget amount (null to keep current value)
+     * @param spentToDate the new spent amount (null to keep current value)
+     * @param callback callback to handle updated budget list or error
      */
-    public void updateBudgetWindowValues(String budgetId, Double totalBudget, Double spentToDate, BudgetCallback callback) {
+    public void updateBudgetWindowValues(String budgetId, Double totalBudget,
+            Double spentToDate, BudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
             callback.onError("User not authenticated");
             return;
@@ -252,6 +271,8 @@ public class BudgetRepository {
 
     /**
      * Delete a budget by ID
+     * @param budgetId the ID of the budget to delete
+     * @param callback callback to handle success or error
      */
     public void deleteBudget(String budgetId, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -267,7 +288,8 @@ public class BudgetRepository {
                 .document(budgetId)
                 .delete()
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget deleted successfully"))
-                .addOnFailureListener(e -> callback.onError("Error deleting budget: " + e.getMessage()));
+                .addOnFailureListener(e -> callback.onError("Error deleting budget: "
+                        + e.getMessage()));
     }
 
     // Callback interfaces

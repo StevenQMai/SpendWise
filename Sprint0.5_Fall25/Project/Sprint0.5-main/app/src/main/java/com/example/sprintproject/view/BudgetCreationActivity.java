@@ -57,7 +57,8 @@ public class BudgetCreationActivity extends AppCompatActivity {
                     Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
                     if (result.contains("successfully")) {
                         // Navigate back to Budget screen
-                        Intent intent = new Intent(BudgetCreationActivity.this, BudgetActivity.class);
+                        Intent intent = new Intent(BudgetCreationActivity.this,
+                                BudgetActivity.class);
                         startActivity(intent);
                         finish();
                     }
@@ -68,7 +69,8 @@ public class BudgetCreationActivity extends AppCompatActivity {
             createBudgetButton.setOnClickListener(v -> handleCreateBudget());
             cancelButton.setOnClickListener(v -> finish());
         } catch (Exception e) {
-            Toast.makeText(this, "Error initializing budget creation: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Error initializing budget creation: "
+                    + e.getMessage(), Toast.LENGTH_LONG).show();
             e.printStackTrace();
             // Go back to budget screen if there's an error
             finish();
@@ -89,16 +91,16 @@ public class BudgetCreationActivity extends AppCompatActivity {
 
     private void setupCategoryDropdown() {
         String[] categories = {
-                "Food & Dining",
-                "Transportation",
-                "Entertainment",
-                "Shopping",
-                "Bills & Utilities",
-                "Healthcare",
-                "Education",
-                "Travel",
-                "Personal Care",
-                "Other"
+            "Food & Dining",
+            "Transportation",
+            "Entertainment",
+            "Shopping",
+            "Bills & Utilities",
+            "Healthcare",
+            "Education",
+            "Travel",
+            "Personal Care",
+            "Other"
         };
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
@@ -174,12 +176,12 @@ public class BudgetCreationActivity extends AppCompatActivity {
 
     private void handleCreateBudget() {
         // Get input values
-        String title = budgetTitleInput.getText() != null ?
-                budgetTitleInput.getText().toString().trim() : "";
-        String amountStr = budgetAmountInput.getText() != null ?
-                budgetAmountInput.getText().toString().trim() : "";
-        String category = categoryDropdown.getText() != null ?
-                categoryDropdown.getText().toString().trim() : "";
+        String title = budgetTitleInput.getText() != null
+                ? budgetTitleInput.getText().toString().trim() : "";
+        String amountStr = budgetAmountInput.getText() != null
+                ? budgetAmountInput.getText().toString().trim() : "";
+        String category = categoryDropdown.getText() != null
+                ? categoryDropdown.getText().toString().trim() : "";
 
         int selectedFrequencyId = frequencyRadioGroup.getCheckedRadioButtonId();
         String frequency = "";

@@ -15,7 +15,8 @@ public class ExpenseViewModel extends ViewModel {
     private final ExpenseRepository repository;
 
     private final MutableLiveData<String> operationResult = new MutableLiveData<>();
-    private final MutableLiveData<List<Expense>> expensesList = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<Expense>> expensesList =
+            new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
 
     public ExpenseViewModel() {
@@ -37,6 +38,7 @@ public class ExpenseViewModel extends ViewModel {
 
     /**
      * Create a new expense in Firestore
+     * @param expense the expense to create
      */
     public void createExpense(Expense expense) {
         isLoading.setValue(true);
@@ -80,6 +82,7 @@ public class ExpenseViewModel extends ViewModel {
 
     /**
      * Fetch expenses linked to a specific budget
+     * @param budgetId the ID of the budget to fetch expenses for
      */
     public void fetchExpensesByBudget(String budgetId) {
         isLoading.setValue(true);
@@ -102,6 +105,8 @@ public class ExpenseViewModel extends ViewModel {
 
     /**
      * Get a specific expense by ID (for expense details screen)
+     * @param expenseId the ID of the expense to retrieve
+     * @param callback the callback to handle the result
      */
     public void getExpenseById(String expenseId, ExpenseCallback callback) {
         repository.getExpenseById(expenseId, new ExpenseRepository.SingleExpenseCallback() {
@@ -141,6 +146,7 @@ public class ExpenseViewModel extends ViewModel {
 
     /**
      * Delete an expense by ID
+     * @param expenseId the ID of the expense to delete
      */
     public void deleteExpense(String expenseId) {
         isLoading.setValue(true);

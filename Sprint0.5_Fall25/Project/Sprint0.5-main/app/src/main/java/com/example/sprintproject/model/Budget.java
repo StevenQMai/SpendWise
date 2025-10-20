@@ -108,30 +108,6 @@ public class Budget {
         this.remainingAmount = this.totalAmount - this.currentSpent;
     }
 
-    // Budget Window Calculator methods (2-of-3 calculation)
-    public static class BudgetCalculator {
-        public static Double calculateTotal(Double spent, Double remaining) {
-            if (spent != null && remaining != null) {
-                return spent + remaining;
-            }
-            return null;
-        }
-
-        public static Double calculateSpent(Double total, Double remaining) {
-            if (total != null && remaining != null) {
-                return total - remaining;
-            }
-            return null;
-        }
-
-        public static Double calculateRemaining(Double total, Double spent) {
-            if (total != null && spent != null) {
-                return total - spent;
-            }
-            return null;
-        }
-    }
-
     // Getters and Setters
     public String getBudgetId() {
         return budgetId;
@@ -228,5 +204,29 @@ public class Budget {
 
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+
+    // Budget Window Calculator methods (2-of-3 calculation)
+    public static class BudgetCalculator {
+        public static Double calculateTotal(Double spent, Double remaining) {
+            if (spent != null && remaining != null) {
+                return spent + remaining;
+            }
+            return null;
+        }
+
+        public static Double calculateSpent(Double total, Double remaining) {
+            if (total != null && remaining != null) {
+                return total - remaining;
+            }
+            return null;
+        }
+
+        public static Double calculateRemaining(Double total, Double spent) {
+            if (total != null && spent != null) {
+                return total - spent;
+            }
+            return null;
+        }
     }
 }

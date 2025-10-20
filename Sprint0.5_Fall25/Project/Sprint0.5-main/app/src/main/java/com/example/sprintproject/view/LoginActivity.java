@@ -8,24 +8,20 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.viewmodel.LoginViewModel;
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
 //import com.google.firebase.Firebase;
 import com.google.firebase.FirebaseApp;
-import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private final String TAG = "LoginActivity";
+    private final String tag = "LoginActivity";
 
     private TextInputEditText emailText;
     private TextInputEditText passwordText;
@@ -52,11 +48,13 @@ public class LoginActivity extends AppCompatActivity {
         loginViewModel.getAuthResult().observe(this, authResult -> {
             if (authResult.isSuccess()) {
                 ensureUserDocumentExists();  // ADD THIS LINE
-                Toast.makeText(LoginActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(LoginActivity.this, authResult.getMessage(),
+                        Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(LoginActivity.this, MainActivity.class));
                 finish();
             } else {
-                Toast.makeText(LoginActivity.this, authResult.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(LoginActivity.this, authResult.getMessage(),
+                        Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -142,7 +140,8 @@ public class LoginActivity extends AppCompatActivity {
 
         // Check password minimum length
         if (password.length() < 6) {
-            Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Password must be at least 6 characters",
+                    Toast.LENGTH_SHORT).show();
             passwordText.requestFocus();
             return false;
         }
@@ -176,11 +175,12 @@ public class LoginActivity extends AppCompatActivity {
                             String username = email != null ? email.split("@")[0] : "user";
 
                             // Create user object using 3-parameter constructor
-                            com.example.sprintproject.model.User user = new com.example.sprintproject.model.User(
-                                    userId,
-                                    email,
-                                    username
-                            );
+                            com.example.sprintproject.model.User user =
+                                    new com.example.sprintproject.model.User(
+                                            userId,
+                                            email,
+                                            username
+                                    );
 
                             // Set username separately since constructor doesn't have it
                             user.setUsername(username);
@@ -189,13 +189,13 @@ public class LoginActivity extends AppCompatActivity {
                                     .document(userId)
                                     .set(user)
                                     .addOnSuccessListener(aVoid ->
-                                            Log.d(TAG, "User document created for existing user"))
+                                            Log.d(tag, "User document created for existing user"))
                                     .addOnFailureListener(e ->
-                                            Log.e(TAG, "Error creating user document", e));
+                                            Log.e(tag, "Error creating user document", e));
                         }
                     })
                     .addOnFailureListener(e ->
-                            Log.e(TAG, "Error checking user document", e));
+                            Log.e(tag, "Error checking user document", e));
         }
     }
 }

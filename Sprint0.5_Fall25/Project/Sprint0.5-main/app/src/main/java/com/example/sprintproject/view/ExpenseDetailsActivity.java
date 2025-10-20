@@ -86,7 +86,7 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
         btnBack.setOnClickListener(v -> finish());
 
         btnEditExpense.setOnClickListener(v -> {
-            // TODO: Navigate to Edit Expense screen
+            // Edit expense feature will be implemented in future sprint
             Toast.makeText(this, "Edit expense coming soon!", Toast.LENGTH_SHORT).show();
         });
 
@@ -129,7 +129,8 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
         totalAmountText.setText(currencyFormat.format(expense.getAmount()));
 
         // Set payment method
-        String paymentMethod = expense.getPaymentMethod() != null ? expense.getPaymentMethod() : "Cash";
+        String paymentMethod = expense.getPaymentMethod() != null
+                ? expense.getPaymentMethod() : "Cash";
         paymentMethodText.setText("Paid via " + paymentMethod);
 
         // Set description/notes
@@ -144,7 +145,8 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
     private void showDeleteConfirmationDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Delete Expense")
-                .setMessage("Are you sure you want to delete this expense? This action cannot be undone.")
+                .setMessage("Are you sure you want to delete this expense? "
+                        + "This action cannot be undone.")
                 .setPositiveButton("Delete", (dialog, which) -> {
                     deleteExpense();
                 })
@@ -165,7 +167,8 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
         expenseViewModel.getOperationResult().observe(this, result -> {
             if (result != null) {
                 if (result.contains("successfully")) {
-                    Toast.makeText(this, "Expense deleted successfully!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Expense deleted successfully!",
+                            Toast.LENGTH_SHORT).show();
                     finish(); // Close the activity and return to expense list
                 } else if (result.contains("Error")) {
                     Toast.makeText(this, result, Toast.LENGTH_SHORT).show();

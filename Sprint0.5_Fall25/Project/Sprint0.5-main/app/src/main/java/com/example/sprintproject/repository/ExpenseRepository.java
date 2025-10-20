@@ -25,6 +25,8 @@ public class ExpenseRepository {
 
     /**
      * Get the singleton instance of ExpenseRepository
+     *
+     * @return the singleton instance of ExpenseRepository
      */
     public static synchronized ExpenseRepository getInstance() {
         if (instance == null) {
@@ -35,6 +37,7 @@ public class ExpenseRepository {
 
     /**
      * Fetch all expenses for the current user, sorted by date descending
+     * @param callback callback to handle expense list or error
      */
     public void getExpensesSorted(ExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -67,11 +70,14 @@ public class ExpenseRepository {
 
                     callback.onSuccess(expenses);
                 })
-                .addOnFailureListener(e -> callback.onError("Error fetching expenses: " + e.getMessage()));
+                .addOnFailureListener(e ->
+                        callback.onError("Error fetching expenses: " + e.getMessage()));
     }
 
     /**
      * Get expenses linked to a specific budget
+     * @param budgetId the ID of the budget to get expenses for
+     * @param callback callback to handle expense list or error
      */
     public void getExpensesByBudget(String budgetId, ExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -104,11 +110,14 @@ public class ExpenseRepository {
 
                     callback.onSuccess(expenses);
                 })
-                .addOnFailureListener(e -> callback.onError("Error fetching budget expenses: " + e.getMessage()));
+                .addOnFailureListener(e ->
+                        callback.onError("Error fetching budget expenses: " + e.getMessage()));
     }
 
     /**
      * Get a specific expense by ID
+     * @param expenseId the ID of the expense to retrieve
+     * @param callback callback to handle expense or error
      */
     public void getExpenseById(String expenseId, SingleExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -136,11 +145,14 @@ public class ExpenseRepository {
                         callback.onError("Expense not found");
                     }
                 })
-                .addOnFailureListener(e -> callback.onError("Error fetching expense: " + e.getMessage()));
+                .addOnFailureListener(e ->
+                        callback.onError("Error fetching expense: " + e.getMessage()));
     }
 
     /**
      * Create a new expense
+     * @param expense the expense to create
+     * @param callback callback to handle success or error
      */
     public void createExpense(Expense expense, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -165,12 +177,16 @@ public class ExpenseRepository {
                 .collection("expenses")
                 .document(expenseId)
                 .set(expense)
-                .addOnSuccessListener(aVoid -> callback.onSuccess("Expense created successfully"))
-                .addOnFailureListener(e -> callback.onError("Error creating expense: " + e.getMessage()));
+                .addOnSuccessListener(aVoid ->
+                        callback.onSuccess("Expense created successfully"))
+                .addOnFailureListener(e ->
+                        callback.onError("Error creating expense: " + e.getMessage()));
     }
 
     /**
      * Update an existing expense
+     * @param expense the expense to update
+     * @param callback callback to handle success or error
      */
     public void updateExpense(Expense expense, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -185,12 +201,16 @@ public class ExpenseRepository {
                 .collection("expenses")
                 .document(expense.getId())
                 .set(expense)
-                .addOnSuccessListener(aVoid -> callback.onSuccess("Expense updated successfully"))
-                .addOnFailureListener(e -> callback.onError("Error updating expense: " + e.getMessage()));
+                .addOnSuccessListener(aVoid ->
+                        callback.onSuccess("Expense updated successfully"))
+                .addOnFailureListener(e ->
+                        callback.onError("Error updating expense: " + e.getMessage()));
     }
 
     /**
-     * Delete an expense
+     * Delete an expense by ID
+     * @param expenseId the ID of the expense to delete
+     * @param callback callback to handle success or error
      */
     public void deleteExpense(String expenseId, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -205,12 +225,15 @@ public class ExpenseRepository {
                 .collection("expenses")
                 .document(expenseId)
                 .delete()
-                .addOnSuccessListener(aVoid -> callback.onSuccess("Expense deleted successfully"))
-                .addOnFailureListener(e -> callback.onError("Error deleting expense: " + e.getMessage()));
+                .addOnSuccessListener(aVoid ->
+                        callback.onSuccess("Expense deleted successfully"))
+                .addOnFailureListener(e ->
+                        callback.onError("Error deleting expense: " + e.getMessage()));
     }
 
     /**
      * Check if expenses exist for the current user
+     * @param callback callback to handle existence result
      */
     public void checkExpensesExist(ExistenceCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -233,6 +256,7 @@ public class ExpenseRepository {
 
     /**
      * Add sample expenses (for seeding)
+     * @param callback callback to handle success or error
      */
     public void addSampleExpenses(OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -244,7 +268,8 @@ public class ExpenseRepository {
 
         // Sample Expense 1
         Expense expense1 = new Expense();
-        expense1.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense1.setId(db.collection("users").document(userId)
+                .collection("expenses").document().getId());
         expense1.setName("Grocery Shopping");
         expense1.setAmount(85.50);
         expense1.setCategory("Food & Dining");
@@ -257,7 +282,8 @@ public class ExpenseRepository {
 
         // Sample Expense 2
         Expense expense2 = new Expense();
-        expense2.setId(db.collection("users").document(userId).collection("expenses").document().getId());
+        expense2.setId(db.collection("users").document(userId)
+                .collection("expenses").document().getId());
         expense2.setName("Gas Station");
         expense2.setAmount(45.00);
         expense2.setCategory("Transportation");
@@ -269,10 +295,13 @@ public class ExpenseRepository {
         expense2.setTimestamp(System.currentTimeMillis() - 86400000); // 1 day ago
 
         // Add to Firestore
-        db.collection("users").document(userId).collection("expenses").document(expense1.getId()).set(expense1);
-        db.collection("users").document(userId).collection("expenses").document(expense2.getId()).set(expense2)
+        db.collection("users").document(userId).collection("expenses")
+                .document(expense1.getId()).set(expense1);
+        db.collection("users").document(userId).collection("expenses")
+                .document(expense2.getId()).set(expense2)
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Sample expenses added"))
-                .addOnFailureListener(e -> callback.onError("Error adding samples: " + e.getMessage()));
+                .addOnFailureListener(e -> callback.onError("Error adding samples: "
+                        + e.getMessage()));
     }
 
     // Callback interfaces

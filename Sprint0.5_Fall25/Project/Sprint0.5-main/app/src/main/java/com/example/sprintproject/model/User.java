@@ -69,23 +69,29 @@ public class User {
 
     @Override
     public String toString() {
-        return "User{" +
-                "uid='" + uid + '\'' +
-                ", username='" + username + '\'' +
-                ", email='" + email + '\'' +
-                ", displayName='" + displayName + '\'' +
-                ", createdAt=" + createdAt +
-                '}';
+        return "User{"
+                + "uid='" + uid + '\''
+                + ", username='" + username + '\''
+                + ", email='" + email + '\''
+                + ", displayName='" + displayName + '\''
+                + ", createdAt=" + createdAt
+                + '}';
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
 
         User user = (User) o;
 
-        if (uid != null ? !uid.equals(user.uid) : user.uid != null) return false;
+        if (uid != null ? !uid.equals(user.uid) : user.uid != null) {
+            return false;
+        }
         return email != null ? email.equals(user.email) : user.email == null;
     }
 
