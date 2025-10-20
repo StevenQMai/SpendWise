@@ -29,17 +29,17 @@ public class ChatbotActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chatbot);
 
-        // Initialize views
+        // Initializes views
         bottomNavigation = findViewById(R.id.bottomNavigation);
         inputMessage = findViewById(R.id.inputMessage);
         sendButton = findViewById(R.id.sendButton);
         chatMessagesContainer = findViewById(R.id.chatMessagesContainer);
         chatScrollView = findViewById(R.id.chatScrollView);
 
-        // Setup bottom navigation
+        // Setups bottom navigation
         setupBottomNavigation();
 
-        // Setup send button
+        // Setups send button
         setupSendButton();
     }
     
@@ -48,10 +48,10 @@ public class ChatbotActivity extends AppCompatActivity {
         sendButton.setOnClickListener(v -> {
             String message = inputMessage.getText().toString().trim();
             if (!TextUtils.isEmpty(message)) {
-                // Add user message to chat
+                // Adds user message to chat
                 addUserMessage(message);
 
-                // Clear input field
+                // Clears input field
                 inputMessage.setText("");
             } else {
                 Toast.makeText(this, "Please enter a message", Toast.LENGTH_SHORT).show();
@@ -59,9 +59,9 @@ public class ChatbotActivity extends AppCompatActivity {
         });
     }
 
-    //Creating user message
+    //Creates user message
     private void addUserMessage(String message) {
-        // Create user message text view
+        // Creates user message text view
         TextView messageText = new TextView(this);
         messageText.setText("You: " + message);
         messageText.setTextSize(14);
@@ -75,15 +75,15 @@ public class ChatbotActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        // Add margin to separate messages
+        // Adds margin to separate messages
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) messageText.getLayoutParams();
         params.setMargins(0, 0, 0, 8);
         messageText.setLayoutParams(params);
 
-        // Add to chat container
+        // Adds to chat container
         chatMessagesContainer.addView(messageText);
 
-        // Scroll to bottom
+        // Scrolling to bottom
         scrollToBottom();
     }
     
