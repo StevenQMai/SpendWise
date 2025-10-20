@@ -227,4 +227,15 @@ public class InputValidationTest {
         
         assertFalse("Invalid email should fail account creation validation", isValid);
     }
+
+    /**
+     * Test 19: Reject Invalid Username
+     */
+    @Test
+    public void testValidUsernameRejected() {
+        String username = ";.;.;.;.;.;..;.";
+        assertFalse("Invalid Username Should not be accepted", isValidUsername(username));
+    }
+
+
 }

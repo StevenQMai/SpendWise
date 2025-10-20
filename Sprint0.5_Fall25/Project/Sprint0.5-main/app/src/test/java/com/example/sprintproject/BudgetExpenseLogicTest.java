@@ -312,6 +312,14 @@ public class BudgetExpenseLogicTest {
         assertEquals("Status should be 'incomplete' when over budget after end date", 
                      "incomplete", testBudget.getStatus());
     }
+    /**
+     * Test 19: When the expenses are too large, there is an error message.
+     */
+    @Test
+    public void testTooLargeAmount() {
+        Expense expense = new Expense("6", "Laptop", "2025-10-19", 2000000, "Electronics", "Work laptop");
+        assertFalse(expense.isValidAmount());
+    }
 
     /**
      * Helper method to validate expense date
