@@ -330,6 +330,36 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
+     * Test 19: Prevent negative expense amounts from affecting total spent
+     */
+    @Test
+    public void testNegativeExpenseAmount_Ignored() {
+        testBudget.updateSpentAmount(200.0);
+        double before = testBudget.getCurrentSpent();
+
+        // Try to add a negative expense
+        testBudget.updateSpentAmount(-50.0);
+        double after = testBudget.getCurrentSpent();
+
+        assertEquals("Negative expense should not reduce total spent", before, after, 0.01);
+    }
+
+    /**
+     * Test 20: Ensure calculateProgress never returns a negative percentage
+     * even if currentSpent is mistakenly negative.
+     */
+    @Test
+    public void testCalculateProgress_NeverNegative() {
+        // Simulate a corrupted state with negative spending
+        testBudget.setCurrentSpent(-100.0);
+
+        double progress = testBudget.calculateProgress();
+
+        // It should never go below 0%
+        assertTrue("Progress should never be negative", progress >= 0.0);
+    }
+
+    /**
      * Helper method to validate expense date
      */
     private boolean isValidExpenseDate(Date expenseDate) {
