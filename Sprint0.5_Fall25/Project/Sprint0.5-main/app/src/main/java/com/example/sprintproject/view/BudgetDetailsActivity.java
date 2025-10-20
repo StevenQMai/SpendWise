@@ -69,11 +69,11 @@ public class BudgetDetailsActivity extends AppCompatActivity {
     private ExpenseAdapter linkedExpensesAdapter;
     private boolean isExpensesExpanded = false;
 
-    // ViewModel
+    // ViewModels
     private BudgetViewModel budgetViewModel;
     private ExpenseRepository expenseRepository;
 
-    // Budget data
+    // Budgets datas
     private String budgetId;
     private Budget currentBudget;
 
@@ -82,7 +82,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_budget_details);
 
-        // Get budget ID from intent
+        // Gets budget ID from intent
         budgetId = getIntent().getStringExtra("BUDGET_ID");
         if (budgetId == null) {
             Toast.makeText(this, "Error: Budget not found", Toast.LENGTH_SHORT).show();
@@ -90,16 +90,16 @@ public class BudgetDetailsActivity extends AppCompatActivity {
             return;
         }
 
-        // Initialize views
+        // Initializes viewsin
         initializeViews();
 
-        // Initialize ViewModel
+        // Initializes ViewModels
         budgetViewModel = new ViewModelProvider(this).get(BudgetViewModel.class);
 
-        // Setup click listeners
+        // Setup clicks listeners
         setupClickListeners();
 
-        // Load budget data
+        // Load budgets data
         loadBudgetDetails();
     }
 
