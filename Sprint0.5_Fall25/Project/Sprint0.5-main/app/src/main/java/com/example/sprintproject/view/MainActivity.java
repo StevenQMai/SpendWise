@@ -10,6 +10,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
+import com.example.sprintproject.util.DateManager;
 
 import android.app.DatePickerDialog;
 import android.widget.ImageButton;
@@ -25,6 +26,8 @@ import java.util.Locale;
 public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
+    private TextView tvCurrentDate;
+    private SimpleDateFormat dateFormat;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,32 +43,61 @@ public class MainActivity extends AppCompatActivity {
         btnLogout.setOnClickListener(v -> {
             AppUtils.logoutAndRestart(this);
         });
+
         ImageButton btnCalendar = findViewById(R.id.btnCalendar);
-        TextView tvCurrentDate = findViewById(R.id.tvCurrentDate);
+        tvCurrentDate = findViewById(R.id.tvCurrentDate);
+        dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
-        Calendar today = Calendar.getInstance();
-        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
-        tvCurrentDate.setText(dateFormat.format(today.getTime()));
+        // Get DateManager instance
+        DateManager dateManager = DateManager.getInstance(this);
 
+        // Display current date (custom if set, otherwise system date)
+        updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
 
+        // Calendar button click listener
         btnCalendar.setOnClickListener(v -> {
-            Calendar init = Calendar.getInstance();
+            Calendar currentDate = dateManager.getCurrentDate();
             new DatePickerDialog(
                     MainActivity.this,
                     (view, y, m, d) -> {
-                        Calendar picked = Calendar.getInstance();
-                        picked.set(y, m, d, 0, 0, 0);
-                        String formatted = dateFormat.format(picked.getTime());
-                        tvCurrentDate.setText(formatted);
-                        Toast.makeText(MainActivity.this, "Date set to " + formatted,
-                                Toast.LENGTH_SHORT).show();
+                        // Set custom date in DateManager
+                        dateManager.setCustomDate(y, m, d);
+
+                        // Update display
+                        updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
+
+                        String formatted = dateFormat.format(dateManager.getCurrentDate()
+                                .getTime());
+                        Toast.makeText(MainActivity.this,
+                                "App-wide date set to " + formatted,
+                                Toast.LENGTH_LONG).show();
                     },
-                    init.get(Calendar.YEAR),
-                    init.get(Calendar.MONTH),
-                    init.get(Calendar.DAY_OF_MONTH)
+                    currentDate.get(Calendar.YEAR),
+                    currentDate.get(Calendar.MONTH),
+                    currentDate.get(Calendar.DAY_OF_MONTH)
             ).show();
         });
 
+        // Long-press to reset to system date
+        btnCalendar.setOnLongClickListener(v -> {
+            dateManager.resetToSystemDate();
+            updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
+            Toast.makeText(MainActivity.this,
+                    "Date reset to system date",
+                    Toast.LENGTH_SHORT).show();
+            return true;
+        });
+
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Update date display when returning to this activity
+        if (tvCurrentDate != null && dateFormat != null) {
+            DateManager dateManager = DateManager.getInstance(this);
+            updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
+        }
     }
 
     private void setupBottomNavigation() {
@@ -96,5 +128,22 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
+    }
+
+    /**
+     * Update the date display TextView
+     * @param tvCurrentDate TextView to update
+     * @param dateFormat formatter for the date
+     * @param dateManager DateManager instance
+     */
+    private void updateDateDisplay(TextView tvCurrentDate, SimpleDateFormat dateFormat,
+                                    DateManager dateManager) {
+        Calendar currentDate = dateManager.getCurrentDate();
+        String formatted = dateFormat.format(currentDate.getTime());
+        if (dateManager.isCustomDateSet()) {
+            tvCurrentDate.setText(formatted + " (Custom)");
+        } else {
+            tvCurrentDate.setText(formatted);
+        }
     }
 }

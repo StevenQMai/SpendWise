@@ -163,16 +163,16 @@ public class LoginActivity extends AppCompatActivity {
 
             UserRepository.getInstance().checkAndCreateUserDocument(userId, email,
                     new UserRepository.OperationCallback() {
-                @Override
-                public void onSuccess(String message) {
-                    Log.d(tag, "User document check/create successful: " + message);
-                }
+                        @Override
+                        public void onSuccess(String message) {
+                            Log.d(tag, "User document check/create successful: " + message);
+                        }
 
-                @Override
-                public void onError(String error) {
-                    Log.e(tag, "Error checking/creating user document: " + error);
-                }
-            });
+                        @Override
+                        public void onError(String error) {
+                            Log.e(tag, "Error checking/creating user document: " + error);
+                        }
+                    });
         }
     }
 }
