@@ -38,7 +38,7 @@ public class ExampleUnitTest {
     // Expense Validation Tests
     @Test
     public void testExpenseCreation_ValidExpense_ReturnTrue() {
-        // A valid expense with all required fields
+        // A valid expense with all required fields 
         Expense expense = new Expense(
                 "expense123",
                 "Coffee",
@@ -50,7 +50,7 @@ public class ExampleUnitTest {
 
         boolean isValid = expense.isValidExpense();
 
-        // Should return true since its a valid expense
+        // Should return true since its a valid expense 
         assertTrue("Valid expense should return true", isValid);
     }
 
@@ -72,7 +72,8 @@ public class ExampleUnitTest {
     }
 
     /**
-     * Negative amount validation tests
+     * Negative amount validation tests for testing 
+     * Ensures additional unit test coverage
      */
     @Test
     public void testExpenseAmount_NegativeAmount_ReturnFalse() {
@@ -92,7 +93,8 @@ public class ExampleUnitTest {
     }
 
     /**
-     * Test that expense with empty/null title is invalid
+     * Test that expense with empty/null title is invalid for testing 
+     * Ensures additional unit test coverage
      */
     @Test
     public void testExpenseCreation_EmptyTitle_ReturnFalse() {
