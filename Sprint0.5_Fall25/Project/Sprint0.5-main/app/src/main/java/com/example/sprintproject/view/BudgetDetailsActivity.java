@@ -19,14 +19,21 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.model.Expense;
+import com.example.sprintproject.repository.ExpenseRepository;
+import com.example.sprintproject.util.ExpenseAdapter;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 
+import android.content.Intent;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class BudgetDetailsActivity extends AppCompatActivity {
@@ -51,8 +58,20 @@ public class BudgetDetailsActivity extends AppCompatActivity {
     private Button btnEditBudget;
     private Button btnDeleteBudget;
 
+    // Linked Expenses Components
+    private CardView linkedExpensesCard;
+    private View linkedExpensesHeader;
+    private TextView linkedExpensesCount;
+    private android.widget.ImageView linkedExpensesDropdownIcon;
+    private View linkedExpensesDivider;
+    private RecyclerView linkedExpensesRecyclerView;
+    private TextView linkedExpensesEmptyText;
+    private ExpenseAdapter linkedExpensesAdapter;
+    private boolean isExpensesExpanded = false;
+
     // ViewModel
     private BudgetViewModel budgetViewModel;
+    private ExpenseRepository expenseRepository;
 
     // Budget data
     private String budgetId;
@@ -101,6 +120,28 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         surplusAmountText = findViewById(R.id.surplusAmountText);
         btnEditBudget = findViewById(R.id.btnEditBudget);
         btnDeleteBudget = findViewById(R.id.btnDeleteBudget);
+
+        // Initialize linked expenses components
+        linkedExpensesCard = findViewById(R.id.linkedExpensesCard);
+        linkedExpensesHeader = findViewById(R.id.linkedExpensesHeader);
+        linkedExpensesCount = findViewById(R.id.linkedExpensesCount);
+        linkedExpensesDropdownIcon = findViewById(R.id.linkedExpensesDropdownIcon);
+        linkedExpensesDivider = findViewById(R.id.linkedExpensesDivider);
+        linkedExpensesRecyclerView = findViewById(R.id.linkedExpensesRecyclerView);
+        linkedExpensesEmptyText = findViewById(R.id.linkedExpensesEmptyText);
+
+        // Initialize expense repository using singleton instance
+        expenseRepository = ExpenseRepository.getInstance();
+
+        // Setup RecyclerView for linked expenses
+        linkedExpensesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        linkedExpensesAdapter = new ExpenseAdapter(expense -> {
+            // Navigate to expense details
+            Intent intent = new Intent(BudgetDetailsActivity.this, ExpenseDetailsActivity.class);
+            intent.putExtra("EXPENSE_ID", expense.getId());
+            startActivity(intent);
+        });
+        linkedExpensesRecyclerView.setAdapter(linkedExpensesAdapter);
     }
 
     private void setupClickListeners() {
@@ -109,9 +150,27 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         btnEditBudget.setOnClickListener(v -> showBudgetCalculatorDialog());
 
         btnDeleteBudget.setOnClickListener(v -> showDeleteConfirmationDialog());
+
+        // Setup dropdown click listener for linked expenses
+        linkedExpensesHeader.setOnClickListener(v -> toggleLinkedExpensesDropdown());
     }
 
-    //Showing Budget Calculator
+    private void toggleLinkedExpensesDropdown() {
+        isExpensesExpanded = !isExpensesExpanded;
+
+        if (isExpensesExpanded) {
+            linkedExpensesRecyclerView.setVisibility(View.VISIBLE);
+            linkedExpensesDivider.setVisibility(View.VISIBLE);
+            linkedExpensesEmptyText.setVisibility(View.GONE);
+            linkedExpensesDropdownIcon.setRotation(180);
+        } else {
+            linkedExpensesRecyclerView.setVisibility(View.GONE);
+            linkedExpensesDivider.setVisibility(View.GONE);
+            linkedExpensesEmptyText.setVisibility(View.GONE);
+            linkedExpensesDropdownIcon.setRotation(0);
+        }
+    }
+
     private void showBudgetCalculatorDialog() {
         if (currentBudget == null) {
             Toast.makeText(this, "Budget data not loaded", Toast.LENGTH_SHORT).show();
@@ -245,6 +304,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
             public void onSuccess(Budget budget) {
                 currentBudget = budget;
                 displayBudgetDetails(budget);
+                loadLinkedExpenses();
             }
 
             @Override
@@ -258,7 +318,38 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         });
     }
 
-    //Displaying Budget details
+    private void loadLinkedExpenses() {
+        if (budgetId == null) {
+            return;
+        }
+
+        expenseRepository.getExpensesByBudget(budgetId,
+                new ExpenseRepository.ExpenseCallback() {
+                    @Override
+                    public void onSuccess(List<Expense> expenses) {
+                        linkedExpensesCount.setText(String.valueOf(expenses.size()));
+
+                        if (expenses.isEmpty()) {
+                            linkedExpensesEmptyText.setVisibility(View.VISIBLE);
+                            linkedExpensesRecyclerView.setVisibility(View.GONE);
+                        } else {
+                            linkedExpensesAdapter.setExpenses(expenses);
+                            if (isExpensesExpanded) {
+                                linkedExpensesRecyclerView.setVisibility(View.VISIBLE);
+                                linkedExpensesEmptyText.setVisibility(View.GONE);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        Log.e(TAG, "Error loading linked expenses: " + error);
+                        linkedExpensesCount.setText("0");
+                        linkedExpensesEmptyText.setVisibility(View.VISIBLE);
+                    }
+                });
+    }
+
     private void displayBudgetDetails(Budget budget) {
         // Set title
         budgetTitleText.setText(budget.getBudgetTitle());

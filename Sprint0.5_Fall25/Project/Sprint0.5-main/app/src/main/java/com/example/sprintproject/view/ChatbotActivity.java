@@ -76,7 +76,8 @@ public class ChatbotActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // Adds margin to separate messages
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) messageText.getLayoutParams();
+        LinearLayout.LayoutParams params =
+                (LinearLayout.LayoutParams) messageText.getLayoutParams();
         params.setMargins(0, 0, 0, 8);
         messageText.setLayoutParams(params);
 

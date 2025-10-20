@@ -11,6 +11,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Expense;
+import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.repository.BudgetRepository;
 import com.example.sprintproject.util.AppUtils;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
@@ -31,11 +33,15 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     private TextInputEditText etDate;
     private TextInputEditText etNotes;
     private AutoCompleteTextView etCategory;
+    private AutoCompleteTextView etBudget;
     private Button btnSave;
     private Button btnCancel;
     private List<String> expenseCategories;
+    private List<Budget> availableBudgets;
+    private Budget selectedBudget;
     private Calendar selectedDate;
     private ExpenseViewModel expenseViewModel;
+    private BudgetRepository budgetRepository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +49,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         setContentView(R.layout.activity_expense_creation);
 
         expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);
+        budgetRepository = BudgetRepository.getInstance();
+        availableBudgets = new ArrayList<>();
 
         expenseViewModel.getOperationResult().observe(this, result -> {
             if (result != null) {
@@ -62,6 +70,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
 
         initializeViews();
         setupCategories();
+        setupBudgets();
         setupClickListeners();
         setupBottomNavigation();
 
@@ -75,6 +84,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         etCategory = findViewById(R.id.etCategory);
         etDate = findViewById(R.id.etDate);
         etNotes = findViewById(R.id.etNotes);
+        etBudget = findViewById(R.id.etBudget);
         btnSave = findViewById(R.id.btnSave);
         btnCancel = findViewById(R.id.btnCancel);
 
@@ -103,7 +113,51 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         etCategory.setAdapter(adapter);
     }
 
-    //Setup click listener
+    private void setupBudgets() {
+        // Fetch all active budgets for the user
+        budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
+            @Override
+            public void onSuccess(List<Budget> budgets) {
+                availableBudgets.clear();
+                availableBudgets.addAll(budgets);
+
+                // Create budget display names (Budget Title - Category)
+                List<String> budgetNames = new ArrayList<>();
+                budgetNames.add("None"); // Option to not link to any budget
+                for (Budget budget : budgets) {
+                    String displayName = budget.getBudgetTitle() + " - " + budget.getCategory();
+                    budgetNames.add(displayName);
+                }
+
+                // Setup dropdown adapter
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                        ExpenseCreationActivity.this,
+                        android.R.layout.simple_dropdown_item_1line,
+                        budgetNames);
+                etBudget.setAdapter(adapter);
+
+                // Set default to "None"
+                etBudget.setText("None", false);
+
+                // Handle budget selection
+                etBudget.setOnItemClickListener((parent, view, position, id) -> {
+                    if (position == 0) {
+                        selectedBudget = null; // "None" selected
+                    } else {
+                        selectedBudget = availableBudgets.get(position - 1);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String error) {
+                // If budgets can't be loaded, just disable the field
+                etBudget.setEnabled(false);
+                etBudget.setText("No budgets available", false);
+            }
+        });
+    }
+
     private void setupClickListeners() {
         btnSave.setOnClickListener(v -> saveExpense());
         btnCancel.setOnClickListener(v -> finish());
@@ -148,8 +202,27 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Create expense object
         Expense expense = createExpenseFromInputs();
 
-        // Link expense to budgets by category
-        AppUtils.linkExpenseToBudgets(expense);
+        // Link to selected budget if one was chosen
+        if (selectedBudget != null) {
+            expense.setBudgetRef(selectedBudget.getBudgetId());
+            // Update budget's spent amount
+            selectedBudget.updateSpentAmount(expense.getAmount());
+            // Update the budget in Firestore
+            budgetRepository.updateBudget(selectedBudget, new BudgetRepository.OperationCallback() {
+                @Override
+                public void onSuccess(String message) {
+                    // Budget updated successfully
+                }
+
+                @Override
+                public void onError(String error) {
+                    // Log error but don't prevent expense creation
+                }
+            });
+        } else {
+            // Link expense to budgets by category if no specific budget selected
+            AppUtils.linkExpenseToBudgets(expense);
+        }
 
         // Save to Firebase using ViewModel
         expenseViewModel.createExpense(expense);

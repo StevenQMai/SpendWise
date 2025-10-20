@@ -1,6 +1,5 @@
 package com.example.sprintproject.util;
 
-import android.text.TextUtils;
 import android.util.Patterns;
 
 public class InputValidator {

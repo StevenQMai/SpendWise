@@ -1,9 +1,11 @@
 package com.example.sprintproject.view;
 
+import android.app.ProgressDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -13,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.BudgetAdapter;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -25,6 +28,7 @@ public class BudgetActivity extends AppCompatActivity {
     private TextView emptyStateText;
     private RecyclerView budgetsRecyclerView;
     private FloatingActionButton fabCreateBudget;
+    private ImageButton btnRefreshLinks;
     private BottomNavigationView bottomNavigation;
 
     private BudgetViewModel budgetViewModel;
@@ -45,6 +49,7 @@ public class BudgetActivity extends AppCompatActivity {
             emptyStateText = findViewById(R.id.emptyStateText);
             budgetsRecyclerView = findViewById(R.id.budgetsRecyclerView);
             fabCreateBudget = findViewById(R.id.fabCreateBudget);
+            btnRefreshLinks = findViewById(R.id.btnRefreshLinks);
             bottomNavigation = findViewById(R.id.bottomNavigation);
 
             // Check for null views
@@ -120,6 +125,11 @@ public class BudgetActivity extends AppCompatActivity {
                                 Toast.LENGTH_SHORT).show();
                     }
                 });
+            }
+
+            // Setup refresh button
+            if (btnRefreshLinks != null) {
+                btnRefreshLinks.setOnClickListener(v -> relinkExpensesToBudgets());
             }
 
             // Setup bottom navigation
@@ -242,6 +252,62 @@ public class BudgetActivity extends AppCompatActivity {
         } catch (Exception e) {
             Log.e(TAG, "Error in setupBottomNavigation: " + e.getMessage(), e);
         }
+    }
+
+    private void relinkExpensesToBudgets() {
+        // Show confirmation dialog
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Refresh Budget Totals")
+                .setMessage("This will recalculate all budget spent amounts based on "
+                        + "linked expenses. Continue?")
+                .setPositiveButton("Yes", (dialog, which) -> {
+                    // Show progress dialog
+                    ProgressDialog progressDialog = new ProgressDialog(this);
+                    progressDialog.setMessage("Recalculating budgets...");
+                    progressDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+                    progressDialog.setCancelable(false);
+                    progressDialog.show();
+
+                    // Run the recalculation
+                    AppUtils.recalculateBudgetTotals(new AppUtils.RelinkCallback() {
+                        @Override
+                        public void onProgress(int processed, int total) {
+                            runOnUiThread(() -> {
+                                progressDialog.setMax(total);
+                                progressDialog.setProgress(processed);
+                                progressDialog.setMessage("Processing: " + processed
+                                        + " of " + total);
+                            });
+                        }
+
+                        @Override
+                        public void onComplete(int linked, int total) {
+                            runOnUiThread(() -> {
+                                progressDialog.dismiss();
+                                Toast.makeText(BudgetActivity.this,
+                                        "Successfully recalculated totals for " + linked 
+                                                + " linked expenses!",
+                                        Toast.LENGTH_LONG).show();
+                                // Refresh the budget list to show updated amounts
+                                if (budgetViewModel != null) {
+                                    budgetViewModel.fetchBudgets();
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onError(String error) {
+                            runOnUiThread(() -> {
+                                progressDialog.dismiss();
+                                Toast.makeText(BudgetActivity.this,
+                                        "Error: " + error,
+                                        Toast.LENGTH_LONG).show();
+                            });
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 }
 
