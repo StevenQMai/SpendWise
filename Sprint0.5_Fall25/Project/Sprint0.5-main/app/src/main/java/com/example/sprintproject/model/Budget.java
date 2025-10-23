@@ -84,11 +84,17 @@ public class Budget {
         if (totalAmount <= 0) {
             return 0.0;
         }
-        return (currentSpent / totalAmount) * 100.0;
+        double progress = (currentSpent / totalAmount) * 100.0;
+        // Ensure progress is never negative
+        return Math.max(0.0, progress);
     }
 
     // Update spent amount when expenses added
     public void updateSpentAmount(double amount) {
+        // Ignore negative amounts (invalid expenses)
+        if (amount < 0) {
+            return;
+        }
         this.currentSpent += amount;
         updateStatus();
     }

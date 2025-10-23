@@ -29,6 +29,20 @@ public class InputValidator {
     }
 
     /**
+     * Validates if the username is valid
+     * @param username Username string to validate
+     * @return true if valid, false otherwise
+     */
+    public static boolean isValidUsername(String username) {
+        if (isNullOrEmpty(username)) {
+            return false;
+        }
+        // Username must contain at least one alphanumeric character
+        // and not consist only of special characters
+        return username.matches(".*[A-Za-z0-9].*");
+    }
+
+    /**
      * Checks if a string is null, empty, or contains only whitespace
      * @param input String to check
      * @return true if null or empty, false otherwise
@@ -76,6 +90,21 @@ public class InputValidator {
         }
         if (password.length() < 6) {
             return "Password must be at least 6 characters";
+        }
+        return null;
+    }
+
+    /**
+     * Validates username with detailed error message
+     * @param username Username to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateUsernameWithMessage(String username) {
+        if (isNullOrEmpty(username)) {
+            return "Username cannot be empty";
+        }
+        if (!isValidUsername(username)) {
+            return "Username must contain at least one letter or number";
         }
         return null;
     }

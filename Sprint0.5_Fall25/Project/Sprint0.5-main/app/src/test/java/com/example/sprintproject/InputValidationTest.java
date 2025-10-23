@@ -42,8 +42,9 @@ public class InputValidationTest {
         if (username == null || username.trim().isEmpty()) {
             return false;
         }
-        // Username must not be whitespace only
-        return !username.trim().isEmpty();
+        // Username must contain at least one alphanumeric character
+        // and not consist only of special characters
+        return username.matches(".*[A-Za-z0-9].*");
     }
 
     /**
