@@ -5,6 +5,7 @@ import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.Source;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +37,29 @@ public class BudgetRepository {
             instance = new BudgetRepository();
         }
         return instance;
+    }
+
+    /**
+     * Clear Firestore cache to force fresh data fetch
+     * Call this before refreshing to ensure new data is loaded
+     */
+    public void clearCache(OperationCallback callback) {
+        android.util.Log.w("BudgetRepository", "Clearing Firestore cache...");
+        db.clearPersistence()
+                .addOnSuccessListener(aVoid -> {
+                    android.util.Log.i("BudgetRepository", "Cache cleared successfully");
+                    if (callback != null) {
+                        callback.onSuccess("Cache cleared");
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    android.util.Log.w("BudgetRepository", 
+                            "Failed to clear cache (might be active): " + e.getMessage());
+                    // Not a critical error - continue anyway
+                    if (callback != null) {
+                        callback.onSuccess("Cache clear skipped");
+                    }
+                });
     }
 
     /**
@@ -72,41 +96,112 @@ public class BudgetRepository {
 
     /**
      * Get all budgets for the current user, sorted by creation date
+     * Tries to fetch from server first, falls back to cache if server fails
      * @param callback callback to handle budget list or error
      */
     public void getBudgetsSorted(BudgetCallback callback) {
+        android.util.Log.w("BudgetRepository", "========================================");
+        android.util.Log.w("BudgetRepository", "getBudgetsSorted() CALLED");
+        android.util.Log.w("BudgetRepository", "========================================");
+        
         if (auth.getCurrentUser() == null) {
+            android.util.Log.e("BudgetRepository", "User not authenticated!");
             callback.onError("User not authenticated");
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
+        android.util.Log.i("BudgetRepository", "Fetching budgets for user: " + userId);
+        
+        // Enable network first, then fetch from server
+        db.enableNetwork()
+                .addOnSuccessListener(aVoid -> {
+                    android.util.Log.i("BudgetRepository", 
+                            "Network enabled, attempting SERVER fetch...");
+                    
+                    // Now fetch from server with network enabled
+                    db.collection("users")
+                            .document(userId)
+                            .collection("budgets")
+                            .get(Source.SERVER)
+                            .addOnSuccessListener(queryDocumentSnapshots -> {
+                                android.util.Log.i("BudgetRepository", "SERVER fetch SUCCESS");
+                                processBudgetSnapshot(queryDocumentSnapshots, callback, "server");
+                            })
+                            .addOnFailureListener(serverError -> {
+                                android.util.Log.w("BudgetRepository", 
+                                        "Server fetch FAILED: " + serverError.getMessage());
+                                fallbackToCache(userId, callback);
+                            });
+                })
+                .addOnFailureListener(networkError -> {
+                    android.util.Log.w("BudgetRepository", 
+                            "Network enable FAILED: " + networkError.getMessage());
+                    fallbackToCache(userId, callback);
+                });
+    }
 
+    /**
+     * Fallback to cache when server fetch fails
+     */
+    private void fallbackToCache(String userId, BudgetCallback callback) {
+        android.util.Log.w("BudgetRepository", "Falling back to CACHE...");
+        
         db.collection("users")
                 .document(userId)
                 .collection("budgets")
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    List<Budget> budgets = new ArrayList<>();
-                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
-                        try {
-                            Budget budget = doc.toObject(Budget.class);
-                            if (budget != null) {
-                                budget.updateStatus();
-                                budgets.add(budget);
-                            }
-                        } catch (Exception e) {
-                            // Log error but continue processing other budgets
-                        }
-                    }
-
-                    // Sort by createdAt in descending order (newest first)
-                    budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
-
-                    callback.onSuccess(budgets);
+                    android.util.Log.i("BudgetRepository", "CACHE fetch SUCCESS");
+                    processBudgetSnapshot(queryDocumentSnapshots, callback, "cache");
                 })
-                .addOnFailureListener(e -> callback.onError("Error fetching budgets: "
-                        + e.getMessage()));
+                .addOnFailureListener(cacheError -> {
+                    android.util.Log.e("BudgetRepository", 
+                            "Both server and cache fetch FAILED: " 
+                            + cacheError.getMessage());
+                    callback.onError("Error fetching budgets: " 
+                            + cacheError.getMessage());
+                });
+    }
+
+    /**
+     * Helper method to process budget snapshots
+     * @param queryDocumentSnapshots the snapshot from Firestore
+     * @param callback the callback to invoke
+     * @param source source description for logging
+     */
+    private void processBudgetSnapshot(
+            com.google.firebase.firestore.QuerySnapshot queryDocumentSnapshots,
+            BudgetCallback callback,
+            String source) {
+        android.util.Log.i("BudgetRepository", "Processing budgets from: " + source);
+        android.util.Log.i("BudgetRepository", "Documents found: " 
+                + queryDocumentSnapshots.size());
+        
+        List<Budget> budgets = new ArrayList<>();
+        for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+            try {
+                Budget budget = doc.toObject(Budget.class);
+                if (budget != null) {
+                    budget.updateStatus();
+                    budgets.add(budget);
+                    android.util.Log.d("BudgetRepository", "  Parsed: " 
+                            + budget.getBudgetTitle() + " [" + budget.getCategory() + "]");
+                }
+            } catch (Exception e) {
+                android.util.Log.e("BudgetRepository", 
+                        "Error parsing budget: " + e.getMessage());
+            }
+        }
+
+        android.util.Log.d("BudgetRepository", 
+                "Fetched " + budgets.size() + " budgets from " + source);
+        android.util.Log.i("BudgetRepository", "Sorting budgets and invoking callback...");
+
+        // Sort by createdAt in descending order (newest first)
+        budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+
+        callback.onSuccess(budgets);
     }
 
     /**

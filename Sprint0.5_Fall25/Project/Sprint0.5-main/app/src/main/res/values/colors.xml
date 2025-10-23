@@ -7,4 +7,8 @@
 
     <!-- Material 3 Surface Colors - Light Mode -->
     <color name="surface_background">#FEF7FF</color>
+    
+    <!-- Budget Status Colors -->
+    <color name="budget_remaining_positive">#4CAF50</color> <!-- Material Green - matches BudgetAdapter -->
+    <color name="budget_over_limit">#F44336</color> <!-- Material Red - matches BudgetAdapter -->
 </resources>
