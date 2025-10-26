@@ -14,7 +14,9 @@ public class InputValidationTest {
     // Test data constants
     private static final String VALID_EMAIL = "user@example.com";
     private static final String INVALID_EMAIL = "invalid-email";
+    @SuppressWarnings("squid:S2068") // Test constant, not a real password
     private static final String VALID_PASSWORD = "ValidPass123";
+    @SuppressWarnings("squid:S2068") // Test constant, not a real password
     private static final String SHORT_PASSWORD = "12345";
     private static final String VALID_USERNAME = "JohnDoe";
     private static final String SPECIAL_CHARS_ONLY = ";.;.;.;.;.;..;.";
@@ -37,8 +39,17 @@ public class InputValidationTest {
     }
 
     private boolean isValidUsername(String username) {
-        return username != null && !username.trim().isEmpty() 
-                && username.matches(".*[A-Za-z0-9].*");
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        // Check for at least one alphanumeric character without ReDoS vulnerability
+        for (int i = 0; i < username.length(); i++) {
+            char c = username.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Test
