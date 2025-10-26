@@ -47,7 +47,6 @@ public class MainActivity extends AppCompatActivity {
     private TextView categoryEmptyText;
     private RecyclerView categoryRecyclerView;
     private CategoryBudgetAdapter categoryAdapter;
-    private LinearLayout categoryBreakdownHeader;
     private ImageView categoryDropdownIcon;
     private View categoryDivider;
     private SimpleDateFormat dateFormat;
@@ -57,9 +56,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        android.util.Log.w("MainActivity", "****************************************");
-        android.util.Log.w("MainActivity", "*** MainActivity onCreate() STARTED ***");
-        android.util.Log.w("MainActivity", "****************************************");
         
         setContentView(R.layout.activity_main);
 
@@ -69,14 +65,11 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNavigation();
 
         Button btnLogout = findViewById(R.id.btnLogout);
-        btnLogout.setOnClickListener(v -> {
-            AppUtils.logoutAndRestart(this);
-        });
+        btnLogout.setOnClickListener(v -> AppUtils.logoutAndRestart(this));
 
         // Initialize SwipeRefreshLayout
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         swipeRefreshLayout.setOnRefreshListener(() -> {
-            android.util.Log.i("MainActivity", "PULL-TO-REFRESH triggered by user");
             Toast.makeText(this, "Refreshing budget data...", Toast.LENGTH_SHORT).show();
             // Refresh budget data when user swipes down - force fresh fetch
             forceRefreshBudgets();
@@ -91,7 +84,7 @@ public class MainActivity extends AppCompatActivity {
         categoryCount = findViewById(R.id.categoryCount);
         categoryEmptyText = findViewById(R.id.categoryEmptyText);
         categoryRecyclerView = findViewById(R.id.categoryRecyclerView);
-        categoryBreakdownHeader = findViewById(R.id.categoryBreakdownHeader);
+        LinearLayout categoryBreakdownHeader = findViewById(R.id.categoryBreakdownHeader);
         categoryDropdownIcon = findViewById(R.id.categoryDropdownIcon);
         categoryDivider = findViewById(R.id.categoryDivider);
         
@@ -153,29 +146,21 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
 
-        android.util.Log.i("MainActivity", "UI initialization complete, scheduling budget load");
-        
         // Load initial budget totals with a small delay to avoid blocking UI
         // Use background thread for better performance
         new Thread(() -> {
             try {
                 Thread.sleep(150); // Small delay to let UI render
-                runOnUiThread(() -> {
-                    android.util.Log.i("MainActivity", "Calling loadBudgetTotals() now");
-                    loadBudgetTotals();
-                });
+                runOnUiThread(this::loadBudgetTotals);
             } catch (InterruptedException e) {
-                android.util.Log.e("MainActivity", "Interrupted during delayed load", e);
+                Thread.currentThread().interrupt();
             }
         }).start();
-        
-        android.util.Log.i("MainActivity", "onCreate() completed");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        android.util.Log.i("MainActivity", "onResume() called - forcing refresh");
         
         // Update date display when returning to this activity
         if (tvCurrentDate != null && dateFormat != null) {
@@ -183,7 +168,6 @@ public class MainActivity extends AppCompatActivity {
             updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
         }
         // Force refresh budget totals when returning to ensure new budgets show
-        android.util.Log.i("MainActivity", "Forcing budget refresh in onResume()");
         forceRefreshBudgets();
     }
 
@@ -262,53 +246,24 @@ public class MainActivity extends AppCompatActivity {
      * Forces a fresh fetch from Firestore to ensure new budgets/categories are included
      */
     private void loadBudgetTotals() {
-        android.util.Log.w("MainActivity", "========================================");
-        android.util.Log.w("MainActivity", "loadBudgetTotals() CALLED");
-        android.util.Log.w("MainActivity", "========================================");
-        
         // Show loading state
         tvTotalSpent.setText("Total Spent: Loading...");
         tvRemaining.setText("Remaining: Loading...");
         categoryCount.setText("...");
         
-        android.util.Log.i("MainActivity", "Calling budgetRepository.getBudgetsSorted()");
-        
         budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
             @Override
             public void onSuccess(List<Budget> budgets) {
-                android.util.Log.w("MainActivity", "========================================");
-                android.util.Log.w("MainActivity", "=== FIRESTORE CALLBACK SUCCESS ===");
-                android.util.Log.w("MainActivity", "========================================");
-                
                 // Stop refresh animation
                 if (swipeRefreshLayout != null) {
                     swipeRefreshLayout.setRefreshing(false);
                 }
-                
-                // Log for debugging
-                android.util.Log.d("MainActivity", "=== LOADED FROM FIRESTORE ===");
-                android.util.Log.d("MainActivity", "Total budgets fetched: " + budgets.size());
-                
-                // Extract ALL categories from Firestore (before filtering)
-                java.util.Set<String> allCategories = new java.util.HashSet<>();
-                for (Budget b : budgets) {
-                    allCategories.add(b.getCategory());
-                    android.util.Log.d("MainActivity", "  - " + b.getBudgetTitle() 
-                            + " [" + b.getCategory() + "]");
-                }
-                android.util.Log.d("MainActivity", "ALL categories in Firestore: " 
-                        + allCategories);
                 
                 calculateAndDisplayTotals(budgets);
             }
 
             @Override
             public void onError(String error) {
-                android.util.Log.e("MainActivity", "========================================");
-                android.util.Log.e("MainActivity", "=== FIRESTORE CALLBACK ERROR ===");
-                android.util.Log.e("MainActivity", "========================================");
-                android.util.Log.e("MainActivity", "Error loading budgets: " + error);
-                
                 // Stop refresh animation
                 if (swipeRefreshLayout != null) {
                     swipeRefreshLayout.setRefreshing(false);
@@ -338,10 +293,6 @@ public class MainActivity extends AppCompatActivity {
      * Use this when you need to ensure fresh data (e.g., after creating new budgets)
      */
     private void forceRefreshBudgets() {
-        android.util.Log.w("MainActivity", "========================================");
-        android.util.Log.w("MainActivity", "FORCE REFRESH - Clearing cache first");
-        android.util.Log.w("MainActivity", "========================================");
-        
         // Show loading state immediately
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setRefreshing(true);
@@ -358,12 +309,9 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             try {
                 Thread.sleep(300);
-                runOnUiThread(() -> {
-                    android.util.Log.i("MainActivity", "Cache wait complete, loading budgets");
-                    loadBudgetTotals();
-                });
+                runOnUiThread(this::loadBudgetTotals);
             } catch (InterruptedException e) {
-                android.util.Log.e("MainActivity", "Interrupted during refresh delay", e);
+                Thread.currentThread().interrupt();
                 runOnUiThread(this::loadBudgetTotals);
             }
         }).start();
@@ -385,24 +333,10 @@ public class MainActivity extends AppCompatActivity {
         int activeBudgetCount = 0;
         int totalBudgetCount = 0;
         
-        android.util.Log.d("MainActivity", "=== CALCULATING TOTALS ===");
-        android.util.Log.d("MainActivity", "Current time: " + currentTime 
-                + " (" + new java.util.Date(currentTime) + ")");
-        
         // Filter budgets that are active in the current period
         for (Budget budget : budgets) {
             totalBudgetCount++;
             boolean isActive = isInCurrentPeriod(budget, currentTime);
-            
-            android.util.Log.d("MainActivity", "Budget #" + totalBudgetCount + ": " 
-                    + budget.getBudgetTitle() 
-                    + "\n  Category: " + budget.getCategory() 
-                    + "\n  Active: " + isActive
-                    + "\n  Start: " + new java.util.Date(budget.getStartDate())
-                    + "\n  End: " + new java.util.Date(budget.getEndDate())
-                    + "\n  Frequency: " + budget.getFrequency()
-                    + "\n  Spent: $" + budget.getCurrentSpent()
-                    + "\n  Total: $" + budget.getTotalAmount());
             
             if (isActive) {
                 activeBudgetCount++;
@@ -423,11 +357,6 @@ public class MainActivity extends AppCompatActivity {
                                 + budget.getTotalAmount());
             }
         }
-
-        android.util.Log.d("MainActivity", "Total budgets: " + totalBudgetCount 
-                + ", Active: " + activeBudgetCount);
-        android.util.Log.d("MainActivity", "Active categories: " 
-                + spentByCategory.keySet());
 
         double totalRemaining = totalBudgeted - totalSpent;
 
@@ -450,24 +379,15 @@ public class MainActivity extends AppCompatActivity {
                                          Map<String, Double> budgetByCategory) {
         List<CategoryBudgetAdapter.CategoryBudgetItem> categoryItems = new ArrayList<>();
         
-        android.util.Log.d("MainActivity", "=== UPDATE CATEGORY BREAKDOWN ===");
-        android.util.Log.d("MainActivity", "Spent map size: " + spentByCategory.size());
-        android.util.Log.d("MainActivity", "Budget map size: " + budgetByCategory.size());
-        
         // Build category items from the maps
         for (Map.Entry<String, Double> entry : spentByCategory.entrySet()) {
             String category = entry.getKey();
             double spent = entry.getValue();
             double budgeted = budgetByCategory.getOrDefault(category, 0.0);
             
-            android.util.Log.d("MainActivity", "Adding category: " + category 
-                    + ", Spent: $" + spent + ", Budgeted: $" + budgeted);
-            
             categoryItems.add(new CategoryBudgetAdapter.CategoryBudgetItem(
                     category, spent, budgeted));
         }
-        
-        android.util.Log.d("MainActivity", "Total category items created: " + categoryItems.size());
         
         // Update the adapter
         categoryAdapter.updateCategories(categoryItems);
@@ -508,10 +428,10 @@ public class MainActivity extends AppCompatActivity {
             String frequency = budget.getFrequency();
             if ("weekly".equalsIgnoreCase(frequency)) {
                 // Check if we're in a rolled-over weekly period
-                return isInRolledOverPeriod(startDate, endDate, currentTime, 7);
+                return isInRolledOverPeriod(startDate, currentTime, 7);
             } else if ("monthly".equalsIgnoreCase(frequency)) {
                 // Check if we're in a rolled-over monthly period
-                return isInRolledOverPeriod(startDate, endDate, currentTime, 30);
+                return isInRolledOverPeriod(startDate, currentTime, 30);
             }
         }
 
@@ -522,13 +442,11 @@ public class MainActivity extends AppCompatActivity {
      * Check if current time is in a rolled-over period
      *
      * @param originalStart original start date
-     * @param originalEnd original end date
      * @param currentTime current time
      * @param periodDays number of days in the period (7 for weekly, 30 for monthly)
      * @return true if in a rolled-over period
      */
-    private boolean isInRolledOverPeriod(long originalStart, long originalEnd,
-                                         long currentTime, int periodDays) {
+    private boolean isInRolledOverPeriod(long originalStart, long currentTime, int periodDays) {
         long periodMillis = periodDays * 24L * 60L * 60L * 1000L;
 
         // Calculate how many periods have passed
@@ -568,8 +486,5 @@ public class MainActivity extends AppCompatActivity {
         android.view.ViewGroup.LayoutParams params = recyclerView.getLayoutParams();
         params.height = totalHeightPx;
         recyclerView.setLayoutParams(params);
-        
-        android.util.Log.d("MainActivity", "RecyclerView height set to: " + totalHeightPx 
-                + "px for " + itemCount + " items (" + itemHeightDp + "dp per item)");
     }
 }
