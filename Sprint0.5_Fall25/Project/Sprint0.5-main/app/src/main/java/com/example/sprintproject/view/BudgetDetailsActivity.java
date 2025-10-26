@@ -220,17 +220,27 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                                          EditText etSpentToDate,
                                          EditText etRemaining,
                                          boolean[] isCalculating) {
-        setupTotalBudgetWatcher(etTotalBudget, etSpentToDate, etRemaining, isCalculating);
-        setupSpentWatcher(etTotalBudget, etSpentToDate, etRemaining, isCalculating);
-        setupRemainingWatcher(etTotalBudget, etSpentToDate, etRemaining, isCalculating);
+        etTotalBudget.addTextChangedListener(createBudgetWatcher(
+            etTotalBudget, etSpentToDate, etRemaining, isCalculating, 
+            BudgetField.TOTAL));
+        etSpentToDate.addTextChangedListener(createBudgetWatcher(
+            etTotalBudget, etSpentToDate, etRemaining, isCalculating, 
+            BudgetField.SPENT));
+        etRemaining.addTextChangedListener(createBudgetWatcher(
+            etTotalBudget, etSpentToDate, etRemaining, isCalculating, 
+            BudgetField.REMAINING));
     }
-
-    private void setupTotalBudgetWatcher(EditText etTotalBudget,
-                                         EditText etSpentToDate,
-                                         EditText etRemaining,
-                                         boolean[] isCalculating) {
-        // Watcher for Total Budget field
-        etTotalBudget.addTextChangedListener(new TextWatcher() {
+    
+    private enum BudgetField {
+        TOTAL, SPENT, REMAINING
+    }
+    
+    private TextWatcher createBudgetWatcher(EditText etTotalBudget,
+                                           EditText etSpentToDate,
+                                           EditText etRemaining,
+                                           boolean[] isCalculating,
+                                           BudgetField changedField) {
+        return new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override
@@ -243,147 +253,114 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 }
                 try {
                     isCalculating[0] = true;
-                    
-                    String totalStr = s.toString().trim();
-                    String spentStr = etSpentToDate.getText().toString().trim();
-                    String remainingStr = etRemaining.getText().toString().trim();
-
-                    if (!totalStr.isEmpty() && !spentStr.isEmpty() 
-                            && remainingStr.isEmpty()) {
-                        // Calculate Remaining = Total - Spent
-                        double totalVal = Double.parseDouble(totalStr);
-                        double spentVal = Double.parseDouble(spentStr);
-                        
-                        if (totalVal < spentVal) {
-                            // Enforce minimum: Total cannot be less than Spent
-                            etTotalBudget.setText(String.valueOf(spentVal));
-                            etRemaining.setText("0.0");
-                        } else {
-                            Double remaining = Budget.BudgetCalculator
-                                    .calculateRemaining(totalVal, spentVal);
-                            if (remaining != null) {
-                                etRemaining.setText(String.valueOf(remaining));
-                            }
-                        }
-                    }
+                    handleFieldChange(etTotalBudget, etSpentToDate, etRemaining, changedField);
                 } catch (NumberFormatException e) {
                     // Invalid input, skip
                 } finally {
                     isCalculating[0] = false;
                 }
             }
-        });
+        };
     }
-
-    private void setupSpentWatcher(EditText etTotalBudget,
+    
+    private void handleFieldChange(EditText etTotalBudget,
                                    EditText etSpentToDate,
                                    EditText etRemaining,
-                                   boolean[] isCalculating) {
-        // Watcher for Spent field
-        etSpentToDate.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (isCalculating[0]) {
-                    return;
-                }
-                try {
-                    isCalculating[0] = true;
-                    
-                    String totalStr = etTotalBudget.getText().toString().trim();
-                    String spentStr = s.toString().trim();
-                    String remainingStr = etRemaining.getText().toString().trim();
-
-                    if (!spentStr.isEmpty() && !remainingStr.isEmpty()) {
-                        // If both Spent and Remaining filled, adjust Total
-                        double spentVal = Double.parseDouble(spentStr);
-                        double remainingVal = Double.parseDouble(remainingStr);
-                        Double total = Budget.BudgetCalculator
-                                .calculateTotal(spentVal, remainingVal);
-                        if (total != null) {
-                            etTotalBudget.setText(String.valueOf(total));
-                        }
-                    } else if (!spentStr.isEmpty() && !totalStr.isEmpty() 
-                            && remainingStr.isEmpty()) {
-                        // Calculate Remaining = Total - Spent
-                        double spentVal = Double.parseDouble(spentStr);
-                        double totalVal = Double.parseDouble(totalStr);
-                        
-                        if (totalVal < spentVal) {
-                            // Adjust Total up to match Spent
-                            etTotalBudget.setText(String.valueOf(spentVal));
-                            etRemaining.setText("0.0");
-                        } else {
-                            Double remaining = Budget.BudgetCalculator
-                                    .calculateRemaining(totalVal, spentVal);
-                            if (remaining != null) {
-                                etRemaining.setText(String.valueOf(remaining));
-                            }
-                        }
-                    }
-                } catch (NumberFormatException e) {
-                    // Invalid input, skip
-                } finally {
-                    isCalculating[0] = false;
-                }
-            }
-        });
+                                   BudgetField changedField) {
+        String totalStr = etTotalBudget.getText().toString().trim();
+        String spentStr = etSpentToDate.getText().toString().trim();
+        String remainingStr = etRemaining.getText().toString().trim();
+        
+        switch (changedField) {
+        case TOTAL:
+            handleTotalChange(etTotalBudget, etRemaining, totalStr, spentStr, remainingStr);
+            break;
+        case SPENT:
+            handleSpentChange(etTotalBudget, etRemaining, totalStr, spentStr, remainingStr);
+            break;
+        case REMAINING:
+            handleRemainingChange(etTotalBudget, etSpentToDate, totalStr, spentStr, 
+                                remainingStr);
+            break;
+        default:
+            break;
+        }
     }
-
-    private void setupRemainingWatcher(EditText etTotalBudget,
-                                       EditText etSpentToDate,
-                                       EditText etRemaining,
-                                       boolean[] isCalculating) {
-        // Watcher for Remaining field
-        etRemaining.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+    
+    private void handleTotalChange(EditText etTotalBudget,
+                                   EditText etRemaining,
+                                   String totalStr,
+                                   String spentStr,
+                                   String remainingStr) {
+        if (!totalStr.isEmpty() && !spentStr.isEmpty() && remainingStr.isEmpty()) {
+            double totalVal = Double.parseDouble(totalStr);
+            double spentVal = Double.parseDouble(spentStr);
             
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (isCalculating[0]) {
-                    return;
-                }
-                try {
-                    isCalculating[0] = true;
-                    
-                    String totalStr = etTotalBudget.getText().toString().trim();
-                    String spentStr = etSpentToDate.getText().toString().trim();
-                    String remainingStr = s.toString().trim();
-
-                    if (!spentStr.isEmpty() && !remainingStr.isEmpty()) {
-                        // If both Spent and Remaining filled, adjust Total
-                        double spentVal = Double.parseDouble(spentStr);
-                        double remainingVal = Double.parseDouble(remainingStr);
-                        Double total = Budget.BudgetCalculator
-                                .calculateTotal(spentVal, remainingVal);
-                        if (total != null) {
-                            etTotalBudget.setText(String.valueOf(total));
-                        }
-                    } else if (!remainingStr.isEmpty() && !totalStr.isEmpty() 
-                            && spentStr.isEmpty()) {
-                        // Calculate Spent = Total - Remaining
-                        double totalVal = Double.parseDouble(totalStr);
-                        double remainingVal = Double.parseDouble(remainingStr);
-                        Double spent = Budget.BudgetCalculator
-                                .calculateSpent(totalVal, remainingVal);
-                        if (spent != null) {
-                            etSpentToDate.setText(String.valueOf(spent));
-                        }
-                    }
-                } catch (NumberFormatException e) {
-                    // Invalid input, skip
-                } finally {
-                    isCalculating[0] = false;
+            if (totalVal < spentVal) {
+                etTotalBudget.setText(String.valueOf(spentVal));
+                etRemaining.setText("0.0");
+            } else {
+                Double remaining = Budget.BudgetCalculator
+                        .calculateRemaining(totalVal, spentVal);
+                if (remaining != null) {
+                    etRemaining.setText(String.valueOf(remaining));
                 }
             }
-        });
+        }
+    }
+    
+    private void handleSpentChange(EditText etTotalBudget,
+                                   EditText etRemaining,
+                                   String totalStr,
+                                   String spentStr,
+                                   String remainingStr) {
+        if (!spentStr.isEmpty() && !remainingStr.isEmpty()) {
+            double spentVal = Double.parseDouble(spentStr);
+            double remainingVal = Double.parseDouble(remainingStr);
+            Double total = Budget.BudgetCalculator
+                    .calculateTotal(spentVal, remainingVal);
+            if (total != null) {
+                etTotalBudget.setText(String.valueOf(total));
+            }
+        } else if (!spentStr.isEmpty() && !totalStr.isEmpty() && remainingStr.isEmpty()) {
+            double spentVal = Double.parseDouble(spentStr);
+            double totalVal = Double.parseDouble(totalStr);
+            
+            if (totalVal < spentVal) {
+                etTotalBudget.setText(String.valueOf(spentVal));
+                etRemaining.setText("0.0");
+            } else {
+                Double remaining = Budget.BudgetCalculator
+                        .calculateRemaining(totalVal, spentVal);
+                if (remaining != null) {
+                    etRemaining.setText(String.valueOf(remaining));
+                }
+            }
+        }
+    }
+    
+    private void handleRemainingChange(EditText etTotalBudget,
+                                      EditText etSpentToDate,
+                                      String totalStr,
+                                      String spentStr,
+                                      String remainingStr) {
+        if (!spentStr.isEmpty() && !remainingStr.isEmpty()) {
+            double spentVal = Double.parseDouble(spentStr);
+            double remainingVal = Double.parseDouble(remainingStr);
+            Double total = Budget.BudgetCalculator
+                    .calculateTotal(spentVal, remainingVal);
+            if (total != null) {
+                etTotalBudget.setText(String.valueOf(total));
+            }
+        } else if (!remainingStr.isEmpty() && !totalStr.isEmpty() && spentStr.isEmpty()) {
+            double totalVal = Double.parseDouble(totalStr);
+            double remainingVal = Double.parseDouble(remainingStr);
+            Double spent = Budget.BudgetCalculator
+                    .calculateSpent(totalVal, remainingVal);
+            if (spent != null) {
+                etSpentToDate.setText(String.valueOf(spent));
+            }
+        }
     }
 
     private void setupSaveButton(Button btnSave,
