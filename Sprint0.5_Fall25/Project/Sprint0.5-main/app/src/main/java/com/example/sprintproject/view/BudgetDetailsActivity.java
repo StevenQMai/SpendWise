@@ -425,7 +425,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
 
     private void saveBudgetValues(BudgetValues values, AlertDialog dialog) {
         budgetViewModel.updateBudgetWindowValues(budgetId, 
-                values.totalValue, values.spentValue, values.remainingValue);
+                values.getTotalValue(), values.getSpentValue(), values.getRemainingValue());
         
         observeSaveResult();
         dialog.dismiss();
@@ -438,47 +438,6 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 loadBudgetDetails();
             }
         });
-    }
-
-    // Helper class to encapsulate budget values
-    private static class BudgetValues {
-        Double totalValue;
-        Double spentValue;
-        Double remainingValue;
-
-        BudgetValues(Double totalValue, Double spentValue, Double remainingValue) {
-            this.totalValue = totalValue;
-            this.spentValue = spentValue;
-            this.remainingValue = remainingValue;
-        }
-
-        int countFilledValues() {
-            int count = 0;
-            if (totalValue != null) {
-                count++;
-            }
-            if (spentValue != null) {
-                count++;
-            }
-            if (remainingValue != null) {
-                count++;
-            }
-            return count;
-        }
-
-        BudgetValues calculateMissingValue() {
-            if (totalValue == null) {
-                totalValue = Budget.BudgetCalculator
-                        .calculateTotal(spentValue, remainingValue);
-            } else if (spentValue == null) {
-                spentValue = Budget.BudgetCalculator
-                        .calculateSpent(totalValue, remainingValue);
-            } else if (remainingValue == null) {
-                remainingValue = Budget.BudgetCalculator
-                        .calculateRemaining(totalValue, spentValue);
-            }
-            return this;
-        }
     }
 
     //Loading budget details
@@ -668,5 +627,58 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    // Helper class to encapsulate budget values
+    private static class BudgetValues {
+        private Double totalValue;
+        private Double spentValue;
+        private Double remainingValue;
+
+        BudgetValues(Double totalValue, Double spentValue, Double remainingValue) {
+            this.totalValue = totalValue;
+            this.spentValue = spentValue;
+            this.remainingValue = remainingValue;
+        }
+
+        Double getTotalValue() {
+            return totalValue;
+        }
+
+        Double getSpentValue() {
+            return spentValue;
+        }
+
+        Double getRemainingValue() {
+            return remainingValue;
+        }
+
+        int countFilledValues() {
+            int count = 0;
+            if (totalValue != null) {
+                count++;
+            }
+            if (spentValue != null) {
+                count++;
+            }
+            if (remainingValue != null) {
+                count++;
+            }
+            return count;
+        }
+
+        BudgetValues calculateMissingValue() {
+            if (totalValue == null) {
+                totalValue = Budget.BudgetCalculator
+                        .calculateTotal(spentValue, remainingValue);
+            } else if (spentValue == null) {
+                spentValue = Budget.BudgetCalculator
+                        .calculateSpent(totalValue, remainingValue);
+            } else if (remainingValue == null) {
+                remainingValue = Budget.BudgetCalculator
+                        .calculateRemaining(totalValue, spentValue);
+            }
+            return this;
+        }
     }
 }
