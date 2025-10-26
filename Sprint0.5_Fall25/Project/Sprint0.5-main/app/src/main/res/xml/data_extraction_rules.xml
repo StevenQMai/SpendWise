@@ -1,19 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
+   Data extraction rules file - excludes sensitive data from cloud backup and device transfer
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
    for details.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- Exclude all shared preferences (may contain auth tokens) -->
+        <exclude domain="sharedpref" path="." />
+        
+        <!-- Exclude all database files (contain user budget/expense data) -->
+        <exclude domain="database" path="." />
+        
+        <!-- Exclude all files -->
+        <exclude domain="file" path="." />
     </cloud-backup>
-    <!--
+    
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- Exclude sensitive data from device-to-device transfer -->
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
     </device-transfer>
-    -->
 </data-extraction-rules>

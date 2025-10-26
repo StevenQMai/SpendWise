@@ -22,7 +22,8 @@ public class AppUtilsTest {
         // Create a temporary test directory
         testDir = new File(System.getProperty("java.io.tmpdir"), "test_apputils_" 
                 + System.currentTimeMillis());
-        testDir.mkdir();
+        boolean created = testDir.mkdir();
+        assertTrue("Test directory should be created", created);
     }
     
     @After
@@ -42,7 +43,9 @@ public class AppUtilsTest {
                 }
             }
         }
-        dir.delete();
+        if (!dir.delete()) {
+            dir.deleteOnExit();
+        }
     }
 
     /**
@@ -65,9 +68,9 @@ public class AppUtilsTest {
         File testFile = new File(testDir, "test.txt");
         
         // Create a test file
-        FileWriter writer = new FileWriter(testFile);
-        writer.write("test content");
-        writer.close();
+        try (FileWriter writer = new FileWriter(testFile)) {
+            writer.write("test content");
+        }
         
         assertTrue("Test file should exist", testFile.exists());
         assertTrue("Test file should be a file", testFile.isFile());
@@ -96,9 +99,9 @@ public class AppUtilsTest {
         File level2 = new File(level1, "level2");
         File level3 = new File(level2, "level3");
         
-        level1.mkdir();
-        level2.mkdir();
-        level3.mkdir();
+        assertTrue("Level 1 directory should be created", level1.mkdir());
+        assertTrue("Level 2 directory should be created", level2.mkdir());
+        assertTrue("Level 3 directory should be created", level3.mkdir());
         
         assertTrue("Level 1 directory should exist", level1.exists());
         assertTrue("Level 2 directory should exist", level2.exists());
@@ -109,9 +112,9 @@ public class AppUtilsTest {
         File file2 = new File(level2, "file2.txt");
         File file3 = new File(level3, "file3.txt");
         
-        file1.createNewFile();
-        file2.createNewFile();
-        file3.createNewFile();
+        assertTrue("File 1 should be created", file1.createNewFile());
+        assertTrue("File 2 should be created", file2.createNewFile());
+        assertTrue("File 3 should be created", file3.createNewFile());
         
         assertTrue("File 1 should exist", file1.exists());
         assertTrue("File 2 should exist", file2.exists());
@@ -124,9 +127,13 @@ public class AppUtilsTest {
     @Test
     public void testFileListings() throws IOException {
         // Create multiple files
-        new File(testDir, "file1.txt").createNewFile();
-        new File(testDir, "file2.txt").createNewFile();
-        new File(testDir, "file3.txt").createNewFile();
+        File file1 = new File(testDir, "file1.txt");
+        File file2 = new File(testDir, "file2.txt");
+        File file3 = new File(testDir, "file3.txt");
+        
+        assertTrue("File 1 should be created", file1.createNewFile());
+        assertTrue("File 2 should be created", file2.createNewFile());
+        assertTrue("File 3 should be created", file3.createNewFile());
         
         File[] files = testDir.listFiles();
         
@@ -140,7 +147,7 @@ public class AppUtilsTest {
     @Test
     public void testEmptyDirectory() {
         File emptyDir = new File(testDir, "empty");
-        emptyDir.mkdir();
+        assertTrue("Empty directory should be created", emptyDir.mkdir());
         
         File[] files = emptyDir.listFiles();
         
@@ -188,10 +195,14 @@ public class AppUtilsTest {
     @Test
     public void testMixedContent() throws IOException {
         // Create files and subdirectories
-        new File(testDir, "file1.txt").createNewFile();
+        File file1 = new File(testDir, "file1.txt");
+        assertTrue("File 1 should be created", file1.createNewFile());
+        
         File subdir = new File(testDir, "subdir");
-        subdir.mkdir();
-        new File(subdir, "file2.txt").createNewFile();
+        assertTrue("Subdirectory should be created", subdir.mkdir());
+        
+        File file2 = new File(subdir, "file2.txt");
+        assertTrue("File 2 should be created", file2.createNewFile());
         
         File[] files = testDir.listFiles();
         
@@ -205,7 +216,7 @@ public class AppUtilsTest {
     @Test
     public void testFileProperties() throws IOException {
         File testFile = new File(testDir, "test.txt");
-        testFile.createNewFile();
+        assertTrue("File should be created", testFile.createNewFile());
         
         assertTrue("File should exist", testFile.exists());
         assertTrue("Should be a file", testFile.isFile());
@@ -232,9 +243,9 @@ public class AppUtilsTest {
     @Test
     public void testFileSizeOperations() throws IOException {
         File testFile = new File(testDir, "test.txt");
-        FileWriter writer = new FileWriter(testFile);
-        writer.write("Hello World");
-        writer.close();
+        try (FileWriter writer = new FileWriter(testFile)) {
+            writer.write("Hello World");
+        }
         
         assertTrue("File size should be greater than 0", testFile.length() > 0);
     }
@@ -245,7 +256,7 @@ public class AppUtilsTest {
     @Test
     public void testDeletedFileNotExists() throws IOException {
         File testFile = new File(testDir, "temp.txt");
-        testFile.createNewFile();
+        assertTrue("File should be created", testFile.createNewFile());
         
         assertTrue("File should exist before deletion", testFile.exists());
         
@@ -261,16 +272,18 @@ public class AppUtilsTest {
     public void testMultipleOperations() throws IOException {
         // Create
         File file1 = new File(testDir, "file1.txt");
-        file1.createNewFile();
+        assertTrue("File 1 should be created", file1.createNewFile());
         assertTrue("File 1 should exist", file1.exists());
         
         // Rename
         File file2 = new File(testDir, "file2.txt");
-        file1.renameTo(file2);
+        boolean renamed = file1.renameTo(file2);
+        assertTrue("File should be renamed", renamed);
         assertTrue("File 2 should exist after rename", file2.exists());
         
         // Delete
-        file2.delete();
+        boolean deleted = file2.delete();
+        assertTrue("File 2 should be deleted", deleted);
         assertFalse("File 2 should not exist after deletion", file2.exists());
     }
 
