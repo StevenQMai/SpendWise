@@ -329,18 +329,12 @@ public class MainActivity extends AppCompatActivity {
         double totalSpent = 0.0;
         Map<String, Double> spentByCategory = new HashMap<>();
         Map<String, Double> budgetByCategory = new HashMap<>();
-
-        int activeBudgetCount = 0;
-        int totalBudgetCount = 0;
         
         // Filter budgets that are active in the current period
         for (Budget budget : budgets) {
-            totalBudgetCount++;
             boolean isActive = isInCurrentPeriod(budget, currentTime);
             
             if (isActive) {
-                activeBudgetCount++;
-                
                 // Update budget status based on current time
                 budget.updateStatus();
 

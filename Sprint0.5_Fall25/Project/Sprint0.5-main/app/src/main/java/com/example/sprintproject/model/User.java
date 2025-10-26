@@ -20,7 +20,6 @@ public class User {
     // Full constructor
     public User(String uid, String email, String displayName) {
         this.uid = uid;
-        this.username = username;
         this.email = email;
         this.displayName = displayName;
         this.createdAt = System.currentTimeMillis();
