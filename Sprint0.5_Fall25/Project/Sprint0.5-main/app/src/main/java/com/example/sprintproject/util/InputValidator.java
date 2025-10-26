@@ -193,7 +193,7 @@ public class InputValidator {
         } else {
             currentDate = System.currentTimeMillis();
         }
-        long oneDayInMillis = 24 * 60 * 60 * 1000;
+        long oneDayInMillis = 24L * 60L * 60L * 1000L;
 
         // Allow today or future dates
         if (startDate < (currentDate - oneDayInMillis)) {
@@ -207,7 +207,9 @@ public class InputValidator {
      * Validates start date (backward compatibility)
      * @param startDate Start date in milliseconds
      * @return Error message if invalid, null if valid
-     * @deprecated Use validateStartDate(long, Context) instead for custom date support
+     * @deprecated Use validateStartDate(long, Context) instead for custom date support.
+     *             This method will be removed in a future version.
+     *             Scheduled for removal: Q2 2026
      */
     @Deprecated
     public static String validateStartDate(long startDate) {
