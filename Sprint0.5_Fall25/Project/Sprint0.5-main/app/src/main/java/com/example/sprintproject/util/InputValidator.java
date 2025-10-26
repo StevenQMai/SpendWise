@@ -222,6 +222,7 @@ public class InputValidator {
      *             Scheduled for removal: Q2 2026
      */
     @Deprecated
+    @SuppressWarnings("squid:S1133") // Scheduled for removal Q2 2026
     public static String validateStartDate(long startDate) {
         return validateStartDate(startDate, null);
     }

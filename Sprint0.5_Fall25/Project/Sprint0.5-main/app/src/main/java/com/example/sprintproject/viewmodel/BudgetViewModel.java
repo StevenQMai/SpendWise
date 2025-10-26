@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BudgetViewModel extends ViewModel {
+    private static final String ERROR_PREFIX = "Error: ";
 
     private final BudgetRepository budgetRepository = BudgetRepository.getInstance();
 
@@ -49,7 +50,7 @@ public class BudgetViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
             }
         });
     }
@@ -73,7 +74,7 @@ public class BudgetViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
                 budgetsList.setValue(new ArrayList<>());
             }
         });
@@ -98,14 +99,14 @@ public class BudgetViewModel extends ViewModel {
 
                     @Override
                     public void onError(String error) {
-                        operationResult.setValue("Error: " + error);
+                        operationResult.setValue(ERROR_PREFIX + error);
                     }
                 });
             }
 
             @Override
             public void onError(String error) {
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
             }
         });
     }
@@ -130,7 +131,7 @@ public class BudgetViewModel extends ViewModel {
 
                     @Override
                     public void onError(String error) {
-                        operationResult.setValue("Error: " + error);
+                        operationResult.setValue(ERROR_PREFIX + error);
                     }
                 });
     }
@@ -212,7 +213,7 @@ public class BudgetViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
             }
         });
     }

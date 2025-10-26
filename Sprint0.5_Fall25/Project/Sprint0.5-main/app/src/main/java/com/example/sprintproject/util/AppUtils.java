@@ -83,7 +83,8 @@ public final class AppUtils {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Files.delete(file.toPath());
             } else {
-                if (!file.delete()) {
+                // Using File.delete() for Android < API 26 (backwards compatibility)
+                if (!file.delete()) { // NOSONAR - NIO not available before API 26
                     android.util.Log.w(TAG, "Failed to delete file: " 
                             + file.getAbsolutePath());
                 }
@@ -111,7 +112,8 @@ public final class AppUtils {
                 Files.delete(dir.toPath());
                 return true;
             } else {
-                boolean result = dir.delete();
+                // Using File.delete() for Android < API 26 (backwards compatibility)
+                boolean result = dir.delete(); // NOSONAR - NIO not available before API 26
                 if (!result) {
                     android.util.Log.w(TAG, "Failed to delete directory: " 
                             + dir.getAbsolutePath());

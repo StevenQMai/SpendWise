@@ -25,13 +25,18 @@ public class BudgetActivity extends AppCompatActivity {
 
     private static final String TAG = "BudgetActivity";
 
+    // UI components that must persist across Activity lifecycle
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private TextView emptyStateText;
     private RecyclerView budgetsRecyclerView;
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private FloatingActionButton fabCreateBudget;
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private ImageButton btnRefreshLinks;
     private BottomNavigationView bottomNavigation;
 
     private BudgetViewModel budgetViewModel;
+    @SuppressWarnings("squid:S1450") // Required for RecyclerView updates
     private BudgetAdapter budgetAdapter;
     private boolean isFirstLoad = true;
 

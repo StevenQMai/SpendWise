@@ -16,7 +16,6 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.FirebaseApp;
 
 public class RegisterActivity extends AppCompatActivity {
-    private final String tag = "RegisterActivity";
 
     private TextInputEditText emailText;
     private TextInputEditText passwordText;

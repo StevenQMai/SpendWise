@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ExpenseViewModel extends ViewModel {
+    private static final String ERROR_PREFIX = "Error: ";
 
     private final ExpenseRepository repository;
 
@@ -53,7 +54,7 @@ public class ExpenseViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
             }
         });
     }
@@ -74,7 +75,7 @@ public class ExpenseViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
                 expensesList.setValue(new ArrayList<>());
             }
         });
@@ -97,7 +98,7 @@ public class ExpenseViewModel extends ViewModel {
             @Override
             public void onError(String error) {
                 isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                operationResult.setValue(ERROR_PREFIX + error);
                 expensesList.setValue(new ArrayList<>());
             }
         });

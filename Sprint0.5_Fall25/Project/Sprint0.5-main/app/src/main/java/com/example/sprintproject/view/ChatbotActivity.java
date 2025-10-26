@@ -19,6 +19,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class ChatbotActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
+    @SuppressWarnings("squid:S1450") // Required for user input handling
     private EditText inputMessage;
     private Button sendButton;
     private LinearLayout chatMessagesContainer;

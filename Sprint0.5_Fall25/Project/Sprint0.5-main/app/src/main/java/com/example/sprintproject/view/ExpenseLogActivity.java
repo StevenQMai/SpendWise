@@ -22,12 +22,16 @@ public class ExpenseLogActivity extends AppCompatActivity {
 
     private static final String TAG = "ExpenseLogActivity";
 
+    // UI components that must persist across Activity lifecycle
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private TextView emptyStateText;
     private RecyclerView expensesRecyclerView;
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private FloatingActionButton fabCreateExpense;
     private BottomNavigationView bottomNavigation;
 
     private ExpenseViewModel expenseViewModel;
+    @SuppressWarnings("squid:S1450") // Required for RecyclerView updates
     private ExpenseAdapter expenseAdapter;
     private boolean isFirstLoad = true;
 

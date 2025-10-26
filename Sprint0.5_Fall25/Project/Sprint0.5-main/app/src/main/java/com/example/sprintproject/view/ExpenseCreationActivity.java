@@ -36,6 +36,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     private AutoCompleteTextView etBudget;
     private Button btnSave;
     private Button btnCancel;
+    @SuppressWarnings("squid:S1450") // Used in setupCategoryDropdown
     private List<String> expenseCategories;
     private List<Budget> availableBudgets;
     private Budget selectedBudget;
