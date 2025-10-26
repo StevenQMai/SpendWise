@@ -37,7 +37,6 @@ public class BudgetCreationActivity extends AppCompatActivity {
 
     private BudgetViewModel budgetViewModel;
     private long selectedStartDate = 0;
-    private Calendar calendar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,8 +85,6 @@ public class BudgetCreationActivity extends AppCompatActivity {
         createBudgetButton = findViewById(R.id.createBudgetButton);
         cancelButton = findViewById(R.id.cancelButton);
         bottomNavigation = findViewById(R.id.bottomNavigation);
-        // Use DateManager to get current date (custom or system)
-        calendar = DateManager.getInstance(this).getCurrentDate();
     }
 
     //Category dropdown
@@ -117,7 +114,7 @@ public class BudgetCreationActivity extends AppCompatActivity {
     private void setupDatePicker() {
         startDateInput.setOnClickListener(v -> {
             // Use DateManager to get current date (custom or system)
-            Calendar currentCalendar = DateManager.getInstance(this).getCurrentDate();
+            Calendar calendar = DateManager.getInstance(this).getCurrentDate();
 
             DatePickerDialog datePickerDialog = new DatePickerDialog(
                     this,
@@ -135,9 +132,9 @@ public class BudgetCreationActivity extends AppCompatActivity {
                         SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
                         startDateInput.setText(sdf.format(calendar.getTime()));
                     },
-                    currentCalendar.get(Calendar.YEAR),
-                    currentCalendar.get(Calendar.MONTH),
-                    currentCalendar.get(Calendar.DAY_OF_MONTH)
+                    calendar.get(Calendar.YEAR),
+                    calendar.get(Calendar.MONTH),
+                    calendar.get(Calendar.DAY_OF_MONTH)
             );
 
             // Don't allow past dates

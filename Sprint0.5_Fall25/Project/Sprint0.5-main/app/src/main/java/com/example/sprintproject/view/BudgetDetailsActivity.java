@@ -59,7 +59,6 @@ public class BudgetDetailsActivity extends AppCompatActivity {
     private Button btnDeleteBudget;
 
     // Linked Expenses Components
-    private CardView linkedExpensesCard;
     private View linkedExpensesHeader;
     private TextView linkedExpensesCount;
     private android.widget.ImageView linkedExpensesDropdownIcon;
@@ -122,7 +121,6 @@ public class BudgetDetailsActivity extends AppCompatActivity {
         btnDeleteBudget = findViewById(R.id.btnDeleteBudget);
 
         // Initialize linked expenses components
-        linkedExpensesCard = findViewById(R.id.linkedExpensesCard);
         linkedExpensesHeader = findViewById(R.id.linkedExpensesHeader);
         linkedExpensesCount = findViewById(R.id.linkedExpensesCount);
         linkedExpensesDropdownIcon = findViewById(R.id.linkedExpensesDropdownIcon);
@@ -242,9 +240,13 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                                            BudgetField changedField) {
         return new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                // Not used - only afterTextChanged is needed
+            }
             @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                // Not used - only afterTextChanged is needed
+            }
             
             @Override
             public void afterTextChanged(Editable s) {
@@ -595,9 +597,7 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                 .setTitle("Delete Budget")
                 .setMessage("Are you sure you want to delete this budget? "
                         + "This action cannot be undone.")
-                .setPositiveButton("Delete", (dialog, which) -> {
-                    deleteBudget();
-                })
+                .setPositiveButton("Delete", (dialog, which) -> deleteBudget())
                 .setNegativeButton("Cancel", null)
                 .setIcon(android.R.drawable.ic_dialog_alert)
                 .show();

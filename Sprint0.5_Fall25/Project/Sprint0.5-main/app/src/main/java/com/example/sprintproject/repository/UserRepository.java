@@ -11,6 +11,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
  */
 public class UserRepository {
     private static final String TAG = "UserRepository";
+    private static final String COLLECTION_USERS = "users";
+    
     private static UserRepository instance;
     private final FirebaseFirestore db;
 
@@ -42,7 +44,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -75,7 +77,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(user.getUid())
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
@@ -99,7 +101,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {

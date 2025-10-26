@@ -254,9 +254,8 @@ public class ExpenseRepository {
                 .collection(COLLECTION_EXPENSES)
                 .limit(1)
                 .get()
-                .addOnSuccessListener(queryDocumentSnapshots -> {
-                    callback.onResult(!queryDocumentSnapshots.isEmpty());
-                })
+                .addOnSuccessListener(queryDocumentSnapshots -> 
+                    callback.onResult(!queryDocumentSnapshots.isEmpty()))
                 .addOnFailureListener(e -> callback.onResult(false));
     }
 
