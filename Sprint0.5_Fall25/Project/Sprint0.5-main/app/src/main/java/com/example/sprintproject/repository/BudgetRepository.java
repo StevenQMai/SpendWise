@@ -42,6 +42,8 @@ public class BudgetRepository {
     /**
      * Clear Firestore cache to force fresh data fetch
      * Call this before refreshing to ensure new data is loaded
+     *
+     * @param callback callback to notify when operation completes
      */
     public void clearCache(OperationCallback callback) {
         android.util.Log.w("BudgetRepository", "Clearing Firestore cache...");
@@ -143,6 +145,9 @@ public class BudgetRepository {
 
     /**
      * Fallback to cache when server fetch fails
+     *
+     * @param userId user ID to fetch budgets for
+     * @param callback callback to handle success or failure
      */
     private void fallbackToCache(String userId, BudgetCallback callback) {
         android.util.Log.w("BudgetRepository", "Falling back to CACHE...");
