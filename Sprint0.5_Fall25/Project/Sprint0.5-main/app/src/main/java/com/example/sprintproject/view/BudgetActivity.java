@@ -43,108 +43,136 @@ public class BudgetActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         Log.d(TAG, "onCreate started");
 
         try {
             setContentView(R.layout.activity_budget);
             Log.d(TAG, "Layout set successfully");
 
-            // Initialize views
-            emptyStateText = findViewById(R.id.emptyStateText);
-            budgetsRecyclerView = findViewById(R.id.budgetsRecyclerView);
-            fabCreateBudget = findViewById(R.id.fabCreateBudget);
-            btnRefreshLinks = findViewById(R.id.btnRefreshLinks);
-            bottomNavigation = findViewById(R.id.bottomNavigation);
-
-            // Check for null views
-            if (budgetsRecyclerView == null) {
-                Log.e(TAG, "ERROR: RecyclerView is NULL!");
-                Toast.makeText(this, "Error: RecyclerView not found", Toast.LENGTH_LONG).show();
-                finish();
+            if (!initializeViews()) {
                 return;
             }
 
-            // Initialize ViewModel
-            budgetViewModel = new ViewModelProvider(this).get(BudgetViewModel.class);
-
-            // Setup RecyclerView
+            initializeViewModel();
             setupRecyclerView();
-
-            // Observe budgets list
-            budgetViewModel.getBudgetsList().observe(this, budgets -> {
-                try {
-                    Log.d(TAG, "Budget list observer triggered with "
-                            + (budgets != null ? budgets.size() : "null") + " items");
-                    if (budgets == null || budgets.isEmpty()) {
-                        if (emptyStateText != null) {
-                            emptyStateText.setVisibility(View.VISIBLE);
-                        }
-                        if (budgetsRecyclerView != null) {
-                            budgetsRecyclerView.setVisibility(View.GONE);
-                        }
-                    } else {
-                        if (emptyStateText != null) {
-                            emptyStateText.setVisibility(View.GONE);
-                        }
-                        if (budgetsRecyclerView != null) {
-                            budgetsRecyclerView.setVisibility(View.VISIBLE);
-                        }
-                        if (budgetAdapter != null) {
-                            budgetAdapter.setBudgets(budgets);
-                        }
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Error in budget list observer: " + e.getMessage(), e);
-                }
-            });
-
-            // Observe operation results (errors)
-            budgetViewModel.getOperationResult().observe(this, result -> {
-                try {
-                    if (result != null && result.startsWith("Error")) {
-                        Log.e(TAG, "Operation error: " + result);
-                        Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Error in operation result observer: " + e.getMessage(), e);
-                }
-            });
-
-            // Fetch budgets from Firestore - ONLY in onCreate
-            Log.d(TAG, "Fetching budgets for the first time...");
+            observeViewModelData();
+            setupClickListeners();
             budgetViewModel.fetchBudgets();
-
-            // Setup FAB
-            if (fabCreateBudget != null) {
-                fabCreateBudget.setOnClickListener(v -> {
-                    Log.d(TAG, "FAB clicked - navigating to BudgetCreationActivity");
-                    try {
-                        Intent intent = new Intent(BudgetActivity.this,
-                                BudgetCreationActivity.class);
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        Log.e(TAG, "Error launching BudgetCreationActivity: "
-                                + e.getMessage(), e);
-                        Toast.makeText(this, "Error opening creation screen",
-                                Toast.LENGTH_SHORT).show();
-                    }
-                });
-            }
-
-            // Setup refresh button
-            if (btnRefreshLinks != null) {
-                btnRefreshLinks.setOnClickListener(v -> relinkExpensesToBudgets());
-            }
-
-            // Setup bottom navigation
-            setupBottomNavigation();
 
             Log.d(TAG, "onCreate completed successfully");
         } catch (Exception e) {
             Log.e(TAG, "FATAL ERROR in onCreate: " + e.getMessage(), e);
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
             finish();
+        }
+    }
+
+    private boolean initializeViews() {
+        emptyStateText = findViewById(R.id.emptyStateText);
+        budgetsRecyclerView = findViewById(R.id.budgetsRecyclerView);
+        fabCreateBudget = findViewById(R.id.fabCreateBudget);
+        btnRefreshLinks = findViewById(R.id.btnRefreshLinks);
+        bottomNavigation = findViewById(R.id.bottomNavigation);
+
+        if (budgetsRecyclerView == null) {
+            Log.e(TAG, "ERROR: RecyclerView is NULL!");
+            Toast.makeText(this, "Error: RecyclerView not found", Toast.LENGTH_LONG).show();
+            finish();
+            return false;
+        }
+        return true;
+    }
+
+    private void initializeViewModel() {
+        budgetViewModel = new ViewModelProvider(this).get(BudgetViewModel.class);
+    }
+
+    private void observeViewModelData() {
+        observeBudgetsList();
+        observeOperationResults();
+    }
+
+    private void observeBudgetsList() {
+        budgetViewModel.getBudgetsList().observe(this, budgets -> {
+            try {
+                Log.d(TAG, "Budget list observer triggered with "
+                        + (budgets != null ? budgets.size() : "null") + " items");
+                updateBudgetsVisibility(budgets);
+            } catch (Exception e) {
+                Log.e(TAG, "Error in budget list observer: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    private void updateBudgetsVisibility(List<Budget> budgets) {
+        if (budgets == null || budgets.isEmpty()) {
+            showEmptyState();
+        } else {
+            showBudgetsList(budgets);
+        }
+    }
+
+    private void showEmptyState() {
+        if (emptyStateText != null) {
+            emptyStateText.setVisibility(View.VISIBLE);
+        }
+        if (budgetsRecyclerView != null) {
+            budgetsRecyclerView.setVisibility(View.GONE);
+        }
+    }
+
+    private void showBudgetsList(List<Budget> budgets) {
+        if (emptyStateText != null) {
+            emptyStateText.setVisibility(View.GONE);
+        }
+        if (budgetsRecyclerView != null) {
+            budgetsRecyclerView.setVisibility(View.VISIBLE);
+        }
+        if (budgetAdapter != null) {
+            budgetAdapter.setBudgets(budgets);
+        }
+    }
+
+    private void observeOperationResults() {
+        budgetViewModel.getOperationResult().observe(this, result -> {
+            try {
+                if (result != null && result.startsWith("Error")) {
+                    Log.e(TAG, "Operation error: " + result);
+                    Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error in operation result observer: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    private void setupClickListeners() {
+        setupFabClickListener();
+        setupRefreshButtonClickListener();
+        setupBottomNavigation();
+    }
+
+    private void setupFabClickListener() {
+        if (fabCreateBudget != null) {
+            fabCreateBudget.setOnClickListener(v -> {
+                Log.d(TAG, "FAB clicked - navigating to BudgetCreationActivity");
+                try {
+                    Intent intent = new Intent(BudgetActivity.this,
+                            BudgetCreationActivity.class);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Log.e(TAG, "Error launching BudgetCreationActivity: "
+                            + e.getMessage(), e);
+                    Toast.makeText(this, "Error opening creation screen",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
+    private void setupRefreshButtonClickListener() {
+        if (btnRefreshLinks != null) {
+            btnRefreshLinks.setOnClickListener(v -> relinkExpensesToBudgets());
         }
     }
 

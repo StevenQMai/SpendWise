@@ -370,70 +370,115 @@ public class BudgetDetailsActivity extends AppCompatActivity {
                                   EditText etSpentToDate,
                                   EditText etRemaining,
                                   AlertDialog dialog) {
-        // Save button calculates missing value (if needed) and updates budget
-        btnSave.setOnClickListener(v -> {
-            try {
-                String totalStr = etTotalBudget.getText().toString().trim();
-                String spentStr = etSpentToDate.getText().toString().trim();
-                String remainingStr = etRemaining.getText().toString().trim();
+        btnSave.setOnClickListener(v -> handleSaveButtonClick(
+                etTotalBudget, etSpentToDate, etRemaining, dialog));
+    }
 
-                Double totalValue = totalStr.isEmpty() ? null : Double.parseDouble(totalStr);
-                Double spentValue = spentStr.isEmpty() ? null : Double.parseDouble(spentStr);
-                Double remainingValue = remainingStr.isEmpty() 
-                        ? null : Double.parseDouble(remainingStr);
+    private void handleSaveButtonClick(EditText etTotalBudget, 
+                                        EditText etSpentToDate,
+                                        EditText etRemaining, 
+                                        AlertDialog dialog) {
+        try {
+            BudgetValues values = extractBudgetValues(etTotalBudget, etSpentToDate, etRemaining);
+            
+            if (!validateBudgetValues(values)) {
+                return;
+            }
 
-                // Count how many fields are filled
-                int filledCount = 0;
-                if (totalValue != null) {
-                    filledCount++;
-                }
-                if (spentValue != null) {
-                    filledCount++;
-                }
-                if (remainingValue != null) {
-                    filledCount++;
-                }
-                
-                // Need at least 2 fields to calculate or save
-                if (filledCount < 2) {
-                    Toast.makeText(this, "Please fill in at least 2 fields", 
-                            Toast.LENGTH_SHORT).show();
-                    return;
-                }
+            BudgetValues calculatedValues = calculateMissingValue(values);
+            saveBudgetValues(calculatedValues, dialog);
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Please enter valid numbers", Toast.LENGTH_SHORT).show();
+        }
+    }
 
-                // Calculate the missing value if only 2 fields are filled
-                if (filledCount == 2) {
-                    if (totalValue == null) {
-                        totalValue = Budget.BudgetCalculator
-                                .calculateTotal(spentValue, remainingValue);
-                    } else if (spentValue == null) {
-                        spentValue = Budget.BudgetCalculator
-                                .calculateSpent(totalValue, remainingValue);
-                    } else if (remainingValue == null) {
-                        remainingValue = Budget.BudgetCalculator
-                                .calculateRemaining(totalValue, spentValue);
-                    }
-                }
+    private BudgetValues extractBudgetValues(EditText etTotalBudget, 
+                                             EditText etSpentToDate,
+                                             EditText etRemaining) {
+        String totalStr = etTotalBudget.getText().toString().trim();
+        String spentStr = etSpentToDate.getText().toString().trim();
+        String remainingStr = etRemaining.getText().toString().trim();
 
-                // Save the values to the budget
-                budgetViewModel.updateBudgetWindowValues(budgetId, totalValue, 
-                        spentValue, remainingValue);
-                
-                // Observe the operation result
-                budgetViewModel.getOperationResult().observe(this, result -> {
-                    if (result != null && result.contains("successfully")) {
-                        Toast.makeText(this, "Budget updated successfully!",
-                                Toast.LENGTH_SHORT).show();
-                        loadBudgetDetails(); // Reload to show updated values
-                    }
-                });
+        Double totalValue = totalStr.isEmpty() ? null : Double.parseDouble(totalStr);
+        Double spentValue = spentStr.isEmpty() ? null : Double.parseDouble(spentStr);
+        Double remainingValue = remainingStr.isEmpty() ? null : Double.parseDouble(remainingStr);
 
-                dialog.dismiss();
-            } catch (NumberFormatException e) {
-                Toast.makeText(this, "Please enter valid numbers", 
-                        Toast.LENGTH_SHORT).show();
+        return new BudgetValues(totalValue, spentValue, remainingValue);
+    }
+
+    private boolean validateBudgetValues(BudgetValues values) {
+        int filledCount = values.countFilledValues();
+        
+        if (filledCount < 2) {
+            Toast.makeText(this, "Please fill in at least 2 fields", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        return true;
+    }
+
+    private BudgetValues calculateMissingValue(BudgetValues values) {
+        if (values.countFilledValues() == 2) {
+            return values.calculateMissingValue();
+        }
+        return values;
+    }
+
+    private void saveBudgetValues(BudgetValues values, AlertDialog dialog) {
+        budgetViewModel.updateBudgetWindowValues(budgetId, 
+                values.totalValue, values.spentValue, values.remainingValue);
+        
+        observeSaveResult();
+        dialog.dismiss();
+    }
+
+    private void observeSaveResult() {
+        budgetViewModel.getOperationResult().observe(this, result -> {
+            if (result != null && result.contains("successfully")) {
+                Toast.makeText(this, "Budget updated successfully!", Toast.LENGTH_SHORT).show();
+                loadBudgetDetails();
             }
         });
+    }
+
+    // Helper class to encapsulate budget values
+    private static class BudgetValues {
+        Double totalValue;
+        Double spentValue;
+        Double remainingValue;
+
+        BudgetValues(Double totalValue, Double spentValue, Double remainingValue) {
+            this.totalValue = totalValue;
+            this.spentValue = spentValue;
+            this.remainingValue = remainingValue;
+        }
+
+        int countFilledValues() {
+            int count = 0;
+            if (totalValue != null) {
+                count++;
+            }
+            if (spentValue != null) {
+                count++;
+            }
+            if (remainingValue != null) {
+                count++;
+            }
+            return count;
+        }
+
+        BudgetValues calculateMissingValue() {
+            if (totalValue == null) {
+                totalValue = Budget.BudgetCalculator
+                        .calculateTotal(spentValue, remainingValue);
+            } else if (spentValue == null) {
+                spentValue = Budget.BudgetCalculator
+                        .calculateSpent(totalValue, remainingValue);
+            } else if (remainingValue == null) {
+                remainingValue = Budget.BudgetCalculator
+                        .calculateRemaining(totalValue, spentValue);
+            }
+            return this;
+        }
     }
 
     //Loading budget details

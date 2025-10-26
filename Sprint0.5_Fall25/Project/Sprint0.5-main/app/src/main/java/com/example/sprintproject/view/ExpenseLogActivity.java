@@ -38,103 +38,134 @@ public class ExpenseLogActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         Log.d(TAG, "onCreate started");
 
         try {
             setContentView(R.layout.activity_expense_log);
             Log.d(TAG, "Layout set successfully");
 
-            // Initialize views
-            emptyStateText = findViewById(R.id.emptyStateText);
-            expensesRecyclerView = findViewById(R.id.expensesRecyclerView);
-            fabCreateExpense = findViewById(R.id.fabCreateExpense);
-            bottomNavigation = findViewById(R.id.bottomNavigation);
-
-            // Check for null views
-            if (expensesRecyclerView == null) {
-                Log.e(TAG, "ERROR: RecyclerView is NULL!");
-                Toast.makeText(this, "Error: RecyclerView not found", Toast.LENGTH_LONG).show();
-                finish();
+            if (!initializeViews()) {
                 return;
             }
 
-            // Initialize ViewModel
-            expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);
-
-            // Setup RecyclerView
+            initializeViewModel();
             setupRecyclerView();
-
-            // Observe expenses list
-            expenseViewModel.getExpensesList().observe(this, expenses -> {
-                try {
-                    Log.d(TAG, "Expense list observer triggered with "
-                            + (expenses != null ? expenses.size() : "null") + " items");
-                    if (expenses == null || expenses.isEmpty()) {
-                        if (emptyStateText != null) {
-                            emptyStateText.setVisibility(View.VISIBLE);
-                        }
-                        if (expensesRecyclerView != null) {
-                            expensesRecyclerView.setVisibility(View.GONE);
-                        }
-                    } else {
-                        if (emptyStateText != null) {
-                            emptyStateText.setVisibility(View.GONE);
-                        }
-                        if (expensesRecyclerView != null) {
-                            expensesRecyclerView.setVisibility(View.VISIBLE);
-                        }
-                        if (expenseAdapter != null) {
-                            expenseAdapter.setExpenses(expenses);
-                        }
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Error in expense list observer: " + e.getMessage(), e);
-                }
-            });
-
-            // Observe operation results (errors)
-            expenseViewModel.getOperationResult().observe(this, result -> {
-                try {
-                    if (result != null && result.startsWith("Error")) {
-                        Log.e(TAG, "Operation error: " + result);
-                        Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Exception e) {
-                    Log.e(TAG, "Error in operation result observer: " + e.getMessage(), e);
-                }
-            });
-
-            // Fetch expenses from Firestore - ONLY in onCreate
-            Log.d(TAG, "Fetching expenses for the first time...");
-            expenseViewModel.addSampleExpensesIfNeeded();
-            expenseViewModel.fetchExpenses();
-
-            // Setup FAB
-            if (fabCreateExpense != null) {
-                fabCreateExpense.setOnClickListener(v -> {
-                    Log.d(TAG, "FAB clicked - navigating to ExpenseCreationActivity");
-                    try {
-                        Intent intent = new Intent(ExpenseLogActivity.this,
-                                ExpenseCreationActivity.class);
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        Log.e(TAG, "Error launching ExpenseCreationActivity: "
-                                + e.getMessage(), e);
-                        Toast.makeText(this, "Error opening creation screen",
-                                Toast.LENGTH_SHORT).show();
-                    }
-                });
-            }
-
-            // Setup bottom navigation
-            setupBottomNavigation();
+            observeViewModelData();
+            setupClickListeners();
+            initializeExpensesData();
 
             Log.d(TAG, "onCreate completed successfully");
         } catch (Exception e) {
             Log.e(TAG, "FATAL ERROR in onCreate: " + e.getMessage(), e);
             Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
             finish();
+        }
+    }
+
+    private boolean initializeViews() {
+        emptyStateText = findViewById(R.id.emptyStateText);
+        expensesRecyclerView = findViewById(R.id.expensesRecyclerView);
+        fabCreateExpense = findViewById(R.id.fabCreateExpense);
+        bottomNavigation = findViewById(R.id.bottomNavigation);
+
+        if (expensesRecyclerView == null) {
+            Log.e(TAG, "ERROR: RecyclerView is NULL!");
+            Toast.makeText(this, "Error: RecyclerView not found", Toast.LENGTH_LONG).show();
+            finish();
+            return false;
+        }
+        return true;
+    }
+
+    private void initializeViewModel() {
+        expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);
+    }
+
+    private void observeViewModelData() {
+        observeExpensesList();
+        observeOperationResults();
+    }
+
+    private void observeExpensesList() {
+        expenseViewModel.getExpensesList().observe(this, expenses -> {
+            try {
+                Log.d(TAG, "Expense list observer triggered with "
+                        + (expenses != null ? expenses.size() : "null") + " items");
+                updateExpensesVisibility(expenses);
+            } catch (Exception e) {
+                Log.e(TAG, "Error in expense list observer: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    private void updateExpensesVisibility(List<Expense> expenses) {
+        if (expenses == null || expenses.isEmpty()) {
+            showEmptyState();
+        } else {
+            showExpensesList(expenses);
+        }
+    }
+
+    private void showEmptyState() {
+        if (emptyStateText != null) {
+            emptyStateText.setVisibility(View.VISIBLE);
+        }
+        if (expensesRecyclerView != null) {
+            expensesRecyclerView.setVisibility(View.GONE);
+        }
+    }
+
+    private void showExpensesList(List<Expense> expenses) {
+        if (emptyStateText != null) {
+            emptyStateText.setVisibility(View.GONE);
+        }
+        if (expensesRecyclerView != null) {
+            expensesRecyclerView.setVisibility(View.VISIBLE);
+        }
+        if (expenseAdapter != null) {
+            expenseAdapter.setExpenses(expenses);
+        }
+    }
+
+    private void observeOperationResults() {
+        expenseViewModel.getOperationResult().observe(this, result -> {
+            try {
+                if (result != null && result.startsWith("Error")) {
+                    Log.e(TAG, "Operation error: " + result);
+                    Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error in operation result observer: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    private void initializeExpensesData() {
+        Log.d(TAG, "Fetching expenses for the first time...");
+        expenseViewModel.addSampleExpensesIfNeeded();
+        expenseViewModel.fetchExpenses();
+    }
+
+    private void setupClickListeners() {
+        setupFabClickListener();
+        setupBottomNavigation();
+    }
+
+    private void setupFabClickListener() {
+        if (fabCreateExpense != null) {
+            fabCreateExpense.setOnClickListener(v -> {
+                Log.d(TAG, "FAB clicked - navigating to ExpenseCreationActivity");
+                try {
+                    Intent intent = new Intent(ExpenseLogActivity.this,
+                            ExpenseCreationActivity.class);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Log.e(TAG, "Error launching ExpenseCreationActivity: "
+                            + e.getMessage(), e);
+                    Toast.makeText(this, "Error opening creation screen",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
         }
     }
 
