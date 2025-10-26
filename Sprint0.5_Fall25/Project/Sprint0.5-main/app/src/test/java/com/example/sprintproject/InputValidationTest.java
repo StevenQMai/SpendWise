@@ -1,5 +1,7 @@
 package com.example.sprintproject;
 
+import com.example.sprintproject.util.InputValidator;
+
 import org.junit.Before;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -238,6 +240,164 @@ public class InputValidationTest {
         assertFalse("Invalid Username Should not be accepted", isValidUsername(username));
     }
 
+    /**
+     * Test 20: Test validateStartDate with null context (uses System.currentTimeMillis)
+     */
+    @Test
+    public void testValidateStartDateWithNullContext() {
+        long currentTime = System.currentTimeMillis();
+        long futureDate = currentTime + (2L * 24L * 60L * 60L * 1000L); // 2 days in future
+        
+        String result = InputValidator.validateStartDate(futureDate, null);
+        
+        assertNull("Future date should be valid", result);
+    }
+
+    /**
+     * Test 21: Test validateStartDate with date in the past
+     */
+    @Test
+    public void testValidateStartDateInPast() {
+        long currentTime = System.currentTimeMillis();
+        long pastDate = currentTime - (2L * 24L * 60L * 60L * 1000L); // 2 days in past
+        
+        String result = InputValidator.validateStartDate(pastDate, null);
+        
+        assertNotNull("Past date should be invalid", result);
+        assertTrue("Error message should mention past", 
+                result.contains("past") || result.contains("cannot"));
+    }
+
+    /**
+     * Test 22: Test validateStartDate with today's date
+     */
+    @Test
+    public void testValidateStartDateToday() {
+        long currentTime = System.currentTimeMillis();
+        
+        String result = InputValidator.validateStartDate(currentTime, null);
+        
+        assertNull("Today's date should be valid", result);
+    }
+
+    /**
+     * Test 23: Test validateStartDate with zero timestamp
+     */
+    @Test
+    public void testValidateStartDateZero() {
+        String result = InputValidator.validateStartDate(0, null);
+        
+        assertNotNull("Zero timestamp should be invalid", result);
+        assertTrue("Error message should mention selection", result.contains("select"));
+    }
+
+    /**
+     * Test 24: Test deprecated validateStartDate method (backward compatibility)
+     */
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testDeprecatedValidateStartDate() {
+        long currentTime = System.currentTimeMillis();
+        long futureDate = currentTime + (1L * 24L * 60L * 60L * 1000L); // 1 day in future
+        
+        String result = InputValidator.validateStartDate(futureDate);
+        
+        assertNull("Future date should be valid using deprecated method", result);
+    }
+
+    /**
+     * Test 25: Test validateStartDate exactly one day in the past (edge case)
+     */
+    @Test
+    public void testValidateStartDateEdgeCase() {
+        long currentTime = System.currentTimeMillis();
+        long exactlyOneDayAgo = currentTime - (24L * 60L * 60L * 1000L) - 1L;
+        
+        String result = InputValidator.validateStartDate(exactlyOneDayAgo, null);
+        
+        assertNotNull("Date more than one day ago should be invalid", result);
+    }
+
+    /**
+     * Test 26: Test validateBudgetTitle with valid input
+     */
+    @Test
+    public void testValidateBudgetTitleValid() {
+        String result = InputValidator.validateBudgetTitle("Monthly Groceries");
+        
+        assertNull("Valid budget title should return null", result);
+    }
+
+    /**
+     * Test 27: Test validateBudgetTitle with empty input
+     */
+    @Test
+    public void testValidateBudgetTitleEmpty() {
+        String result = InputValidator.validateBudgetTitle("");
+        
+        assertNotNull("Empty budget title should be invalid", result);
+    }
+
+    /**
+     * Test 28: Test validateBudgetAmount with valid input
+     */
+    @Test
+    public void testValidateBudgetAmountValid() {
+        String result = InputValidator.validateBudgetAmount("500.50");
+        
+        assertNull("Valid budget amount should return null", result);
+    }
+
+    /**
+     * Test 29: Test validateBudgetAmount with negative value
+     */
+    @Test
+    public void testValidateBudgetAmountNegative() {
+        String result = InputValidator.validateBudgetAmount("-100");
+        
+        assertNotNull("Negative budget amount should be invalid", result);
+    }
+
+    /**
+     * Test 30: Test validateCategory with valid input
+     */
+    @Test
+    public void testValidateCategoryValid() {
+        String result = InputValidator.validateCategory("Food");
+        
+        assertNull("Valid category should return null", result);
+    }
+
+    /**
+     * Test 31: Test validateCategory with placeholder
+     */
+    @Test
+    public void testValidateCategoryPlaceholder() {
+        String result = InputValidator.validateCategory("Select Category");
+        
+        assertNotNull("Placeholder category should be invalid", result);
+    }
+
+    /**
+     * Test 32: Test validateFrequency with valid input
+     */
+    @Test
+    public void testValidateFrequencyValid() {
+        String result = InputValidator.validateFrequency("weekly");
+        
+        assertNull("Valid frequency should return null", result);
+    }
+
+    /**
+     * Test 33: Test validateFrequency with invalid input
+     */
+    @Test
+    public void testValidateFrequencyInvalid() {
+        String result = InputValidator.validateFrequency("daily");
+        
+        assertNotNull("Invalid frequency should return error", result);
+    }
 
 
 }
+
