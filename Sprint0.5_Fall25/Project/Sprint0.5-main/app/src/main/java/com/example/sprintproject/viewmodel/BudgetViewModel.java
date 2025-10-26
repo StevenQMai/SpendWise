@@ -32,6 +32,31 @@ public class BudgetViewModel extends ViewModel {
         return isLoading;
     }
 
+    // Helper methods to reduce duplication
+    private void handleSuccess(String message) {
+        isLoading.setValue(false);
+        operationResult.setValue(message);
+    }
+
+    private void handleError(String error) {
+        isLoading.setValue(false);
+        operationResult.setValue(ERROR_PREFIX + error);
+    }
+
+    private void handleListSuccess(List<Budget> budgets, String successMessage) {
+        isLoading.setValue(false);
+        budgetsList.setValue(budgets);
+        if (!budgets.isEmpty() && successMessage != null) {
+            operationResult.setValue(successMessage);
+        }
+    }
+
+    private void handleListError(String error) {
+        isLoading.setValue(false);
+        operationResult.setValue(ERROR_PREFIX + error);
+        budgetsList.setValue(new ArrayList<>());
+    }
+
     /**
      * Create a new budget in Firestore
      * @param budget the budget to create
@@ -42,15 +67,13 @@ public class BudgetViewModel extends ViewModel {
         budgetRepository.createBudget(budget, new BudgetRepository.OperationCallback() {
             @Override
             public void onSuccess(String message) {
-                isLoading.setValue(false);
-                operationResult.setValue(message);
+                handleSuccess(message);
                 fetchBudgets(); // Refresh the list
             }
 
             @Override
             public void onError(String error) {
-                isLoading.setValue(false);
-                operationResult.setValue(ERROR_PREFIX + error);
+                handleError(error);
             }
         });
     }
@@ -64,18 +87,12 @@ public class BudgetViewModel extends ViewModel {
         budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
             @Override
             public void onSuccess(List<Budget> budgets) {
-                isLoading.setValue(false);
-                budgetsList.setValue(budgets);
-                if (!budgets.isEmpty()) {
-                    operationResult.setValue("Budgets loaded successfully");
-                }
+                handleListSuccess(budgets, "Budgets loaded successfully");
             }
 
             @Override
             public void onError(String error) {
-                isLoading.setValue(false);
-                operationResult.setValue(ERROR_PREFIX + error);
-                budgetsList.setValue(new ArrayList<>());
+                handleListError(error);
             }
         });
     }
@@ -205,15 +222,13 @@ public class BudgetViewModel extends ViewModel {
         budgetRepository.deleteBudget(budgetId, new BudgetRepository.OperationCallback() {
             @Override
             public void onSuccess(String message) {
-                isLoading.setValue(false);
-                operationResult.setValue(message);
+                handleSuccess(message);
                 fetchBudgets(); // Refresh the list
             }
 
             @Override
             public void onError(String error) {
-                isLoading.setValue(false);
-                operationResult.setValue(ERROR_PREFIX + error);
+                handleError(error);
             }
         });
     }
