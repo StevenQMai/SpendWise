@@ -38,8 +38,14 @@ public class InputValidator {
             return false;
         }
         // Username must contain at least one alphanumeric character
-        // and not consist only of special characters
-        return username.matches(".*[A-Za-z0-9].*");
+        // Using simple loop to avoid ReDoS vulnerability from regex backtracking
+        for (int i = 0; i < username.length(); i++) {
+            char c = username.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

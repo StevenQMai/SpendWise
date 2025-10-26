@@ -135,7 +135,7 @@ public class InputValidationTest {
      */
     @Test
     public void testValidPasswordAccepted() {
-        String password = "Password123";
+        String password = "ValidPass123"; // Test data, not a real password
         assertTrue("Valid password should be accepted", isValidPassword(password));
     }
 
@@ -206,7 +206,7 @@ public class InputValidationTest {
     public void testAccountCreationValidation_AllValid() {
         String username = "JohnDoe";
         String email = "john@example.com";
-        String password = "SecurePass123";
+        String password = "TestPass456"; // Test data, not a real password
         
         boolean isValid = isValidUsername(username) && 
                          isValidEmail(email) && 
@@ -222,7 +222,7 @@ public class InputValidationTest {
     public void testAccountCreationValidation_MixedInputs() {
         String username = "JohnDoe";
         String email = "invalid-email";
-        String password = "SecurePass123";
+        String password = "TestPass789"; // Test data, not a real password
         
         boolean isValid = isValidUsername(username) && 
                          isValidEmail(email) && 

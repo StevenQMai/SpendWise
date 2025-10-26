@@ -72,7 +72,6 @@ public class BudgetCreationActivity extends AppCompatActivity {
         } catch (Exception e) {
             Toast.makeText(this, "Error initializing budget creation: "
                     + e.getMessage(), Toast.LENGTH_LONG).show();
-            e.printStackTrace();
             // Go back to budget screen if there's an error
             finish();
         }

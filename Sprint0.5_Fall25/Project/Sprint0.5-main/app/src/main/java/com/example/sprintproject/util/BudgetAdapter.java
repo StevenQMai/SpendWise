@@ -147,9 +147,8 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
                     }
                 });
             } catch (Exception e) {
-                // Log error but don't crash
+                // Silently handle error, don't crash
                 budgetTitle.setText("Error loading budget");
-                e.printStackTrace();
             }
         }
 
