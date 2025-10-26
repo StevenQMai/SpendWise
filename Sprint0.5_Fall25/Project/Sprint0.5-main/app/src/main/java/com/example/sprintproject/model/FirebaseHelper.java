@@ -4,15 +4,10 @@ package com.example.sprintproject.model;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class FirebaseHelper {
     private static FirebaseHelper instance;
     private final FirebaseAuth auth;
     private final FirebaseFirestore firestore;
-
-    private final List<Budget> cachedBudgets = new ArrayList<>();
 
 
     private FirebaseHelper() {

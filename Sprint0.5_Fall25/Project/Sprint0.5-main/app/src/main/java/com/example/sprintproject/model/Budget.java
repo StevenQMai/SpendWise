@@ -66,7 +66,7 @@ public class Budget {
                 status = "incomplete";
                 extraSavings = 0.0;
             }
-        } else if (currentTime >= startDate && currentTime <= endDate) {
+        } else if (currentTime >= startDate) {
             // Budget is active
             status = "in_progress";
             extraSavings = 0.0;
@@ -214,6 +214,11 @@ public class Budget {
 
     // Budget Window Calculator methods (2-of-3 calculation)
     public static class BudgetCalculator {
+        
+        private BudgetCalculator() {
+            // Private constructor to hide implicit public one
+        }
+        
         public static Double calculateTotal(Double spent, Double remaining) {
             if (spent != null && remaining != null) {
                 return spent + remaining;

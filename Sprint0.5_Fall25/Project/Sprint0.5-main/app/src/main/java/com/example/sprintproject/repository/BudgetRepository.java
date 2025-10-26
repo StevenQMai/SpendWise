@@ -15,6 +15,12 @@ import java.util.List;
  * Mediates all Firestore operations for budgets.
  */
 public class BudgetRepository {
+    private static final String TAG = "BudgetRepository";
+    private static final String ERROR_USER_NOT_AUTHENTICATED = "User not authenticated";
+    private static final String COLLECTION_USERS = "users";
+    private static final String COLLECTION_BUDGETS = "budgets";
+    private static final String ERROR_UPDATE_BUDGET = "Error updating budget: ";
+    
     private static BudgetRepository instance;
     private final FirebaseFirestore db;
     private final FirebaseAuth auth;
@@ -46,16 +52,16 @@ public class BudgetRepository {
      * @param callback callback to notify when operation completes
      */
     public void clearCache(OperationCallback callback) {
-        android.util.Log.w("BudgetRepository", "Clearing Firestore cache...");
+        android.util.Log.w(TAG, "Clearing Firestore cache...");
         db.clearPersistence()
                 .addOnSuccessListener(aVoid -> {
-                    android.util.Log.i("BudgetRepository", "Cache cleared successfully");
+                    android.util.Log.i(TAG, "Cache cleared successfully");
                     if (callback != null) {
                         callback.onSuccess("Cache cleared");
                     }
                 })
                 .addOnFailureListener(e -> {
-                    android.util.Log.w("BudgetRepository", 
+                    android.util.Log.w(TAG, 
                             "Failed to clear cache (might be active): " + e.getMessage());
                     // Not a critical error - continue anyway
                     if (callback != null) {
@@ -71,7 +77,7 @@ public class BudgetRepository {
      */
     public void createBudget(Budget budget, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -79,17 +85,17 @@ public class BudgetRepository {
         budget.setUserId(userId);
 
         // Generate a unique ID for the budget
-        String budgetId = db.collection("users")
+        String budgetId = db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document()
                 .getId();
 
         budget.setBudgetId(budgetId);
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .set(budget)
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget created successfully!"))
@@ -102,42 +108,42 @@ public class BudgetRepository {
      * @param callback callback to handle budget list or error
      */
     public void getBudgetsSorted(BudgetCallback callback) {
-        android.util.Log.w("BudgetRepository", "========================================");
-        android.util.Log.w("BudgetRepository", "getBudgetsSorted() CALLED");
-        android.util.Log.w("BudgetRepository", "========================================");
+        android.util.Log.w(TAG, "========================================");
+        android.util.Log.w(TAG, "getBudgetsSorted() CALLED");
+        android.util.Log.w(TAG, "========================================");
         
         if (auth.getCurrentUser() == null) {
-            android.util.Log.e("BudgetRepository", "User not authenticated!");
-            callback.onError("User not authenticated");
+            android.util.Log.e(TAG, "User not authenticated!");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
-        android.util.Log.i("BudgetRepository", "Fetching budgets for user: " + userId);
+        android.util.Log.i(TAG, "Fetching budgets for user: " + userId);
         
         // Enable network first, then fetch from server
         db.enableNetwork()
                 .addOnSuccessListener(aVoid -> {
-                    android.util.Log.i("BudgetRepository", 
+                    android.util.Log.i(TAG, 
                             "Network enabled, attempting SERVER fetch...");
                     
                     // Now fetch from server with network enabled
-                    db.collection("users")
+                    db.collection(COLLECTION_USERS)
                             .document(userId)
-                            .collection("budgets")
+                            .collection(COLLECTION_BUDGETS)
                             .get(Source.SERVER)
                             .addOnSuccessListener(queryDocumentSnapshots -> {
-                                android.util.Log.i("BudgetRepository", "SERVER fetch SUCCESS");
+                                android.util.Log.i(TAG, "SERVER fetch SUCCESS");
                                 processBudgetSnapshot(queryDocumentSnapshots, callback, "server");
                             })
                             .addOnFailureListener(serverError -> {
-                                android.util.Log.w("BudgetRepository", 
+                                android.util.Log.w(TAG, 
                                         "Server fetch FAILED: " + serverError.getMessage());
                                 fallbackToCache(userId, callback);
                             });
                 })
                 .addOnFailureListener(networkError -> {
-                    android.util.Log.w("BudgetRepository", 
+                    android.util.Log.w(TAG, 
                             "Network enable FAILED: " + networkError.getMessage());
                     fallbackToCache(userId, callback);
                 });
@@ -150,18 +156,18 @@ public class BudgetRepository {
      * @param callback callback to handle success or failure
      */
     private void fallbackToCache(String userId, BudgetCallback callback) {
-        android.util.Log.w("BudgetRepository", "Falling back to CACHE...");
+        android.util.Log.w(TAG, "Falling back to CACHE...");
         
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    android.util.Log.i("BudgetRepository", "CACHE fetch SUCCESS");
+                    android.util.Log.i(TAG, "CACHE fetch SUCCESS");
                     processBudgetSnapshot(queryDocumentSnapshots, callback, "cache");
                 })
                 .addOnFailureListener(cacheError -> {
-                    android.util.Log.e("BudgetRepository", 
+                    android.util.Log.e(TAG, 
                             "Both server and cache fetch FAILED: " 
                             + cacheError.getMessage());
                     callback.onError("Error fetching budgets: " 
@@ -179,8 +185,8 @@ public class BudgetRepository {
             com.google.firebase.firestore.QuerySnapshot queryDocumentSnapshots,
             BudgetCallback callback,
             String source) {
-        android.util.Log.i("BudgetRepository", "Processing budgets from: " + source);
-        android.util.Log.i("BudgetRepository", "Documents found: " 
+        android.util.Log.i(TAG, "Processing budgets from: " + source);
+        android.util.Log.i(TAG, "Documents found: " 
                 + queryDocumentSnapshots.size());
         
         List<Budget> budgets = new ArrayList<>();
@@ -190,18 +196,18 @@ public class BudgetRepository {
                 if (budget != null) {
                     budget.updateStatus();
                     budgets.add(budget);
-                    android.util.Log.d("BudgetRepository", "  Parsed: " 
+                    android.util.Log.d(TAG, "  Parsed: " 
                             + budget.getBudgetTitle() + " [" + budget.getCategory() + "]");
                 }
             } catch (Exception e) {
-                android.util.Log.e("BudgetRepository", 
+                android.util.Log.e(TAG, 
                         "Error parsing budget: " + e.getMessage());
             }
         }
 
-        android.util.Log.d("BudgetRepository", 
+        android.util.Log.d(TAG, 
                 "Fetched " + budgets.size() + " budgets from " + source);
-        android.util.Log.i("BudgetRepository", "Sorting budgets and invoking callback...");
+        android.util.Log.i(TAG, "Sorting budgets and invoking callback...");
 
         // Sort by createdAt in descending order (newest first)
         budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
@@ -216,15 +222,15 @@ public class BudgetRepository {
      */
     public void getBudgetById(String budgetId, SingleBudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -250,19 +256,19 @@ public class BudgetRepository {
      */
     public void updateBudget(Budget budget, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budget.getBudgetId())
                 .set(budget)
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget updated successfully"))
-                .addOnFailureListener(e -> callback.onError("Error updating budget: "
+                .addOnFailureListener(e -> callback.onError(ERROR_UPDATE_BUDGET
                         + e.getMessage()));
     }
 
@@ -273,7 +279,7 @@ public class BudgetRepository {
      */
     public void calculateBudgetUtilization(String budgetId, SingleBudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -305,7 +311,7 @@ public class BudgetRepository {
 
                                     @Override
                                     public void onError(String error) {
-                                        callback.onError("Error updating budget: " + error);
+                                        callback.onError(ERROR_UPDATE_BUDGET + error);
                                     }
                                 });
                             }
@@ -334,7 +340,7 @@ public class BudgetRepository {
     public void updateBudgetWindowValues(String budgetId, Double totalBudget,
             Double spentToDate, BudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -357,7 +363,7 @@ public class BudgetRepository {
 
                     @Override
                     public void onError(String error) {
-                        callback.onError("Error updating budget: " + error);
+                        callback.onError(ERROR_UPDATE_BUDGET + error);
                     }
                 });
             }
@@ -376,15 +382,15 @@ public class BudgetRepository {
      */
     public void deleteBudget(String budgetId, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .delete()
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget deleted successfully"))

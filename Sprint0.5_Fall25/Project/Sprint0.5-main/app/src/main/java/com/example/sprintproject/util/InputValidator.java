@@ -4,6 +4,10 @@ import android.util.Patterns;
 
 public class InputValidator {
 
+    private InputValidator() {
+        // Private constructor to hide implicit public one
+    }
+
     /**
      * Validates if the email is in correct format
      * @param email Email string to validate
