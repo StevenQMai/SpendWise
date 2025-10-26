@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.sprintproject.R;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.BudgetAdapter;
+import com.example.sprintproject.util.ViewUtils;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -106,28 +107,14 @@ public class BudgetActivity extends AppCompatActivity {
 
     private void updateBudgetsVisibility(List<Budget> budgets) {
         if (budgets == null || budgets.isEmpty()) {
-            showEmptyState();
+            ViewUtils.showEmptyState(emptyStateText, budgetsRecyclerView);
         } else {
             showBudgetsList(budgets);
         }
     }
 
-    private void showEmptyState() {
-        if (emptyStateText != null) {
-            emptyStateText.setVisibility(View.VISIBLE);
-        }
-        if (budgetsRecyclerView != null) {
-            budgetsRecyclerView.setVisibility(View.GONE);
-        }
-    }
-
     private void showBudgetsList(List<Budget> budgets) {
-        if (emptyStateText != null) {
-            emptyStateText.setVisibility(View.GONE);
-        }
-        if (budgetsRecyclerView != null) {
-            budgetsRecyclerView.setVisibility(View.VISIBLE);
-        }
+        ViewUtils.showListView(emptyStateText, budgetsRecyclerView);
         if (budgetAdapter != null) {
             budgetAdapter.setBudgets(budgets);
         }

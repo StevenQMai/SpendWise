@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.util.ExpenseAdapter;
+import com.example.sprintproject.util.ViewUtils;
 import com.example.sprintproject.viewmodel.ExpenseViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -100,28 +101,14 @@ public class ExpenseLogActivity extends AppCompatActivity {
 
     private void updateExpensesVisibility(List<Expense> expenses) {
         if (expenses == null || expenses.isEmpty()) {
-            showEmptyState();
+            ViewUtils.showEmptyState(emptyStateText, expensesRecyclerView);
         } else {
             showExpensesList(expenses);
         }
     }
 
-    private void showEmptyState() {
-        if (emptyStateText != null) {
-            emptyStateText.setVisibility(View.VISIBLE);
-        }
-        if (expensesRecyclerView != null) {
-            expensesRecyclerView.setVisibility(View.GONE);
-        }
-    }
-
     private void showExpensesList(List<Expense> expenses) {
-        if (emptyStateText != null) {
-            emptyStateText.setVisibility(View.GONE);
-        }
-        if (expensesRecyclerView != null) {
-            expensesRecyclerView.setVisibility(View.VISIBLE);
-        }
+        ViewUtils.showListView(emptyStateText, expensesRecyclerView);
         if (expenseAdapter != null) {
             expenseAdapter.setExpenses(expenses);
         }
