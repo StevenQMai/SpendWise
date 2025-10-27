@@ -17,6 +17,7 @@ import java.nio.file.Files;
 
 public final class AppUtils {
     
+    private static final String TAG = "AppUtils";
     private static final String COLLECTION_USERS = "users";
     private static final String COLLECTION_BUDGETS = "budgets";
     private static final String COLLECTION_EXPENSES = "expenses";
@@ -35,7 +36,7 @@ public final class AppUtils {
             FirebaseAuth.getInstance().signOut();
         } catch (Exception e) {
             // Silently ignore signout errors as they're not critical
-            android.util.Log.w("AppUtils", "Signout warning: " + e.getMessage());
+            android.util.Log.w(TAG, "Signout warning: " + e.getMessage());
         }
 
         // 2) Clear caches
@@ -58,7 +59,7 @@ public final class AppUtils {
             }
         } catch (Exception e) {
             // Silently ignore shared prefs deletion errors
-            android.util.Log.w("AppUtils", "Error clearing preferences: " + e.getMessage());
+            android.util.Log.w(TAG, "Error clearing preferences: " + e.getMessage());
         }
 
         // 4) Relaunch LoginActivity with a cleared task
@@ -82,13 +83,14 @@ public final class AppUtils {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Files.delete(file.toPath());
             } else {
-                if (!file.delete()) {
-                    android.util.Log.w("AppUtils", "Failed to delete file: " 
+                // Using File.delete() for Android < API 26 (backwards compatibility)
+                if (!file.delete()) { // NOSONAR - NIO not available before API 26
+                    android.util.Log.w(TAG, "Failed to delete file: " 
                             + file.getAbsolutePath());
                 }
             }
         } catch (IOException e) {
-            android.util.Log.w("AppUtils", "Error deleting file: " + e.getMessage());
+            android.util.Log.w(TAG, "Error deleting file: " + e.getMessage());
         }
     }
 
@@ -110,15 +112,16 @@ public final class AppUtils {
                 Files.delete(dir.toPath());
                 return true;
             } else {
-                boolean result = dir.delete();
+                // Using File.delete() for Android < API 26 (backwards compatibility)
+                boolean result = dir.delete(); // NOSONAR - NIO not available before API 26
                 if (!result) {
-                    android.util.Log.w("AppUtils", "Failed to delete directory: " 
+                    android.util.Log.w(TAG, "Failed to delete directory: " 
                             + dir.getAbsolutePath());
                 }
                 return result;
             }
         } catch (IOException e) {
-            android.util.Log.w("AppUtils", "Error deleting directory: " + e.getMessage());
+            android.util.Log.w(TAG, "Error deleting directory: " + e.getMessage());
             return false;
         }
     }

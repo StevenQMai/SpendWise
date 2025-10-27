@@ -16,12 +16,11 @@ import com.example.sprintproject.repository.AuthRepository;
 import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.material.textfield.TextInputEditText;
-//import com.google.firebase.Firebase;
 import com.google.firebase.FirebaseApp;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private final String tag = "LoginActivity";
+    private static final String TAG = "LoginActivity";
 
     private TextInputEditText emailText;
     private TextInputEditText passwordText;
@@ -165,12 +164,12 @@ public class LoginActivity extends AppCompatActivity {
                     new UserRepository.OperationCallback() {
                         @Override
                         public void onSuccess(String message) {
-                            Log.d(tag, "User document check/create successful: " + message);
+                            Log.d(TAG, "User document check/create successful: " + message);
                         }
 
                         @Override
                         public void onError(String error) {
-                            Log.e(tag, "Error checking/creating user document: " + error);
+                            Log.e(TAG, "Error checking/creating user document: " + error);
                         }
                     });
         }

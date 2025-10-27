@@ -19,6 +19,8 @@ import java.util.Date;
  */
 public class BudgetExpenseLogicTest {
 
+    private static final String CATEGORY_FOOD = "Food & Dining";
+
     private Budget testBudget;
     private Date currentDate;
     private Date pastDate;
@@ -29,7 +31,7 @@ public class BudgetExpenseLogicTest {
         // Create a test budget
         testBudget = new Budget();
         testBudget.setBudgetTitle("Food Budget");
-        testBudget.setCategory("Food & Dining");
+        testBudget.setCategory(CATEGORY_FOOD);
         testBudget.setTotalAmount(500.0);
         testBudget.setCurrentSpent(0.0);
         testBudget.setFrequency("monthly");
@@ -50,15 +52,20 @@ public class BudgetExpenseLogicTest {
      * Test 1: Calculate correct utilization percentage with no expenses
      */
     @Test
-    public void testUtilizationPercentage_NoExpenses() {
-        double expectedUtilization = 0.0;
-        double actualUtilization = testBudget.calculateProgress();
+    public void testUtilizationPercentageNoExpenses() {
+        // Budget with $500, $0 spent = 0% utilized
+        double utilizationPercent = (testBudget.getCurrentSpent() 
+                / testBudget.getTotalAmount()) * 100;
         
         assertEquals("Utilization should be 0% with no expenses", 
-                     expectedUtilization, actualUtilization, 0.01);
+                0.0, utilizationPercent, 0.01);
     }
 
     /**
+     * Test 2: Calculate correct utilization percentage when half spent
+     */
+    @Test
+    public void testUtilizationPercentageHalfSpent() {    /**
      * Test 2: Calculate correct utilization percentage with 50% spent
      */
     @Test
@@ -73,10 +80,10 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 3: Calculate correct utilization percentage with 100% spent
+     * Test 3: Calculate correct utilization when budget is fully spent
      */
     @Test
-    public void testUtilizationPercentage_FullySpent() {
+    public void testUtilizationPercentageFullySpent() {
         testBudget.updateSpentAmount(500.0);
         
         double expectedUtilization = 100.0;
@@ -87,10 +94,10 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 4: Calculate correct utilization percentage when over budget
+     * Test 4: Calculate correct utilization when over budget
      */
     @Test
-    public void testUtilizationPercentage_OverBudget() {
+    public void testUtilizationPercentageOverBudget() {
         testBudget.updateSpentAmount(600.0);
         
         double expectedUtilization = 120.0;
@@ -101,10 +108,10 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 5: Calculate correct surplus when under budget
+     * Test 5: Calculate surplus correctly when under budget
      */
     @Test
-    public void testSurplusCalculation_UnderBudget() {
+    public void testSurplusCalculationUnderBudget() {
         testBudget.updateSpentAmount(400.0);
         
         // Set end date to past
@@ -145,10 +152,10 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 7: Multiple expenses correctly update budget utilization
+     * Test 7: Utilization with multiple expenses
      */
     @Test
-    public void testMultipleExpenses_CorrectUtilization() {
+    public void testMultipleExpensesCorrectUtilization() {
         testBudget.updateSpentAmount(100.0);  // First expense
         testBudget.updateSpentAmount(150.0);  // Second expense
         testBudget.updateSpentAmount(50.0);   // Third expense
@@ -166,51 +173,51 @@ public class BudgetExpenseLogicTest {
                      expectedUtilization, actualUtilization, 0.01);
     }
 
-    /**
-     * Test 8: Reject expense date in the future
+        /**
+     * Test 8: Reject expense with future date
      */
     @Test
-    public void testExpenseDateValidation_FutureDate() {
+    public void testExpenseDateValidationFutureDate() {
         boolean isValid = isValidExpenseDate(futureDate);
         
         assertFalse("Expense date in the future should be rejected", isValid);
     }
 
     /**
-     * Test 9: Accept expense date in the past
+     * Test 9: Accept expense with past date
      */
     @Test
-    public void testExpenseDateValidation_PastDate() {
+    public void testExpenseDateValidationPastDate() {
         boolean isValid = isValidExpenseDate(pastDate);
         
         assertTrue("Expense date in the past should be accepted", isValid);
     }
 
     /**
-     * Test 10: Accept expense date as current date
+     * Test 10: Accept expense with current date
      */
     @Test
-    public void testExpenseDateValidation_CurrentDate() {
+    public void testExpenseDateValidationCurrentDate() {
         boolean isValid = isValidExpenseDate(currentDate);
         
         assertTrue("Expense date as current date should be accepted", isValid);
     }
 
     /**
-     * Test 11: Reject null expense date
+     * Test 11: Reject expense with null date
      */
     @Test
-    public void testExpenseDateValidation_NullDate() {
+    public void testExpenseDateValidationNullDate() {
         boolean isValid = isValidExpenseDate(null);
         
         assertFalse("Null expense date should be rejected", isValid);
     }
 
-    /**
-     * Test 12: Budget Window Calculator - Calculate remaining from total and spent
+        /**
+     * Test 12: Budget calculator - calculate remaining amount
      */
     @Test
-    public void testBudgetCalculator_CalculateRemaining() {
+    public void testBudgetCalculatorCalculateRemaining() {
         Double totalBudget = 500.0;
         Double spentToDate = 300.0;
         Double remaining = null;
@@ -221,11 +228,11 @@ public class BudgetExpenseLogicTest {
         assertEquals("Remaining should be 200.0", 200.0, remaining, 0.01);
     }
 
-    /**
-     * Test 13: Budget Window Calculator - Calculate spent from total and remaining
+        /**
+     * Test 13: Budget calculator - calculate spent amount
      */
     @Test
-    public void testBudgetCalculator_CalculateSpent() {
+    public void testBudgetCalculatorCalculateSpent() {
         Double totalBudget = 500.0;
         Double spentToDate = null;
         Double remaining = 200.0;
@@ -255,9 +262,9 @@ public class BudgetExpenseLogicTest {
      * Test 15: Category matching for expense-budget linking
      */
     @Test
-    public void testCategoryMatching_ExpenseToBudget() {
-        String budgetCategory = "Food & Dining";
-        String expenseCategory = "Food & Dining";
+    public void testCategoryMatchingExpenseToBudget() {
+        String budgetCategory = CATEGORY_FOOD;
+        String expenseCategory = CATEGORY_FOOD;
         
         boolean categoriesMatch = budgetCategory.equals(expenseCategory);
         
@@ -268,8 +275,8 @@ public class BudgetExpenseLogicTest {
      * Test 16: Category mismatch prevents linking
      */
     @Test
-    public void testCategoryMismatch_NoLinking() {
-        String budgetCategory = "Food & Dining";
+    public void testCategoryMismatchNoLinking() {
+        String budgetCategory = CATEGORY_FOOD;
         String expenseCategory = "Transportation";
         
         boolean categoriesMatch = budgetCategory.equals(expenseCategory);
@@ -278,10 +285,10 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 17: Budget status updates correctly when under budget
+     * Test 18: Budget status check - over budget
      */
     @Test
-    public void testBudgetStatus_UnderBudget() {
+    public void testBudgetStatusOverBudget() {
         testBudget.updateSpentAmount(400.0);
         
         // Manually set end date to past

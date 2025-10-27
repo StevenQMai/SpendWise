@@ -22,6 +22,7 @@ import java.util.Locale;
 public class CategoryBudgetAdapter extends RecyclerView.Adapter<CategoryBudgetAdapter
         .CategoryViewHolder> {
 
+    private static final String TAG = "CategoryBudgetAdapter";
     private List<CategoryBudgetItem> categories;
 
     /**
@@ -36,21 +37,21 @@ public class CategoryBudgetAdapter extends RecyclerView.Adapter<CategoryBudgetAd
      * @param newCategories new list of category budget items
      */
     public void updateCategories(List<CategoryBudgetItem> newCategories) {
-        android.util.Log.d("CategoryBudgetAdapter", "updateCategories called with " 
+        android.util.Log.d(TAG, "updateCategories called with " 
                 + newCategories.size() + " items");
         
         int oldSize = this.categories.size();
         this.categories.clear();
         this.categories.addAll(newCategories);
         
-        android.util.Log.d("CategoryBudgetAdapter", "Adapter now has " 
+        android.util.Log.d(TAG, "Adapter now has " 
                 + this.categories.size() + " items");
         
         // Notify about the specific changes for better RecyclerView updates
         if (oldSize > 0) {
             notifyItemRangeRemoved(0, oldSize);
         }
-        if (newCategories.size() > 0) {
+        if (!newCategories.isEmpty()) {
             notifyItemRangeInserted(0, newCategories.size());
         }
     }
@@ -65,7 +66,7 @@ public class CategoryBudgetAdapter extends RecyclerView.Adapter<CategoryBudgetAd
 
     @Override
     public void onBindViewHolder(@NonNull CategoryViewHolder holder, int position) {
-        android.util.Log.d("CategoryBudgetAdapter", "onBindViewHolder called for position " 
+        android.util.Log.d(TAG, "onBindViewHolder called for position " 
                 + position + " of " + categories.size());
         CategoryBudgetItem item = categories.get(position);
         holder.bind(item);
@@ -74,7 +75,7 @@ public class CategoryBudgetAdapter extends RecyclerView.Adapter<CategoryBudgetAd
     @Override
     public int getItemCount() {
         int count = categories.size();
-        android.util.Log.d("CategoryBudgetAdapter", "getItemCount() returning " + count);
+        android.util.Log.d(TAG, "getItemCount() returning " + count);
         return count;
     }
 
@@ -106,7 +107,7 @@ public class CategoryBudgetAdapter extends RecyclerView.Adapter<CategoryBudgetAd
          * @param item the category budget item to display
          */
         void bind(CategoryBudgetItem item) {
-            android.util.Log.d("CategoryBudgetAdapter", "Binding category: " 
+            android.util.Log.d(TAG, "Binding category: " 
                     + item.getCategoryName() + " - Spent: $" + item.getSpent() 
                     + ", Budgeted: $" + item.getBudgeted());
             

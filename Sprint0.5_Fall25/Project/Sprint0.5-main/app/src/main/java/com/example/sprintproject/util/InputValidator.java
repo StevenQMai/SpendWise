@@ -4,6 +4,10 @@ import android.util.Patterns;
 
 public class InputValidator {
 
+    private InputValidator() {
+        // Private constructor to hide implicit public one
+    }
+
     /**
      * Validates if the email is in correct format
      * @param email Email string to validate
@@ -38,8 +42,14 @@ public class InputValidator {
             return false;
         }
         // Username must contain at least one alphanumeric character
-        // and not consist only of special characters
-        return username.matches(".*[A-Za-z0-9].*");
+        // Using simple loop to avoid ReDoS vulnerability from regex backtracking
+        for (int i = 0; i < username.length(); i++) {
+            char c = username.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -212,6 +222,7 @@ public class InputValidator {
      *             Scheduled for removal: Q2 2026
      */
     @Deprecated
+    @SuppressWarnings("squid:S1133") // Scheduled for removal Q2 2026
     public static String validateStartDate(long startDate) {
         return validateStartDate(startDate, null);
     }

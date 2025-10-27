@@ -45,11 +45,13 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
     private Button btnDeleteExpense;
 
     // Linked Budget Components
+    @SuppressWarnings("squid:S1450") // Used in multiple budget-related methods
     private CardView linkedBudgetCard;
     private LinearLayout currentBudgetLayout;
     private TextView linkedBudgetText;
     private TextView linkedBudgetDetailsText;
     private TextView noBudgetText;
+    @SuppressWarnings("squid:S1450") // Used in budget linking UI updates
     private TextInputLayout budgetDropdownLayout;
     private AutoCompleteTextView budgetDropdown;
     private Button btnSaveBudgetLink;
@@ -61,7 +63,6 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
     // Expense data
     private String expenseId;
     private Expense currentExpense;
-    private Budget currentLinkedBudget;
     private List<Budget> availableBudgets;
     private Budget selectedBudget;
 
@@ -121,10 +122,8 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
     private void setupClickListeners() {
         btnBack.setOnClickListener(v -> finish());
 
-        btnEditExpense.setOnClickListener(v -> {
-            // Edit expense feature will be implemented in future sprint
-            Toast.makeText(this, "Edit expense coming soon!", Toast.LENGTH_SHORT).show();
-        });
+        btnEditExpense.setOnClickListener(v ->
+            Toast.makeText(this, "Edit expense coming soon!", Toast.LENGTH_SHORT).show());
 
         btnDeleteExpense.setOnClickListener(v -> showDeleteConfirmationDialog());
 
@@ -205,7 +204,6 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
             // No budget linked
             currentBudgetLayout.setVisibility(View.GONE);
             noBudgetText.setVisibility(View.VISIBLE);
-            currentLinkedBudget = null;
             return;
         }
 
@@ -213,7 +211,6 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
                 new BudgetRepository.SingleBudgetCallback() {
                     @Override
                     public void onSuccess(Budget budget) {
-                        currentLinkedBudget = budget;
                         currentBudgetLayout.setVisibility(View.VISIBLE);
                         noBudgetText.setVisibility(View.GONE);
                         linkedBudgetText.setText(budget.getBudgetTitle());
@@ -227,7 +224,6 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
                         Log.e(TAG, "Error loading linked budget: " + error);
                         currentBudgetLayout.setVisibility(View.GONE);
                         noBudgetText.setVisibility(View.VISIBLE);
-                        currentLinkedBudget = null;
                     }
                 });
     }
@@ -322,9 +318,7 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
                 .setTitle("Delete Expense")
                 .setMessage("Are you sure you want to delete this expense? "
                         + "This action cannot be undone.")
-                .setPositiveButton("Delete", (dialog, which) -> {
-                    deleteExpense();
-                })
+                .setPositiveButton("Delete", (dialog, which) -> deleteExpense())
                 .setNegativeButton("Cancel", null)
                 .setIcon(android.R.drawable.ic_dialog_alert)
                 .show();

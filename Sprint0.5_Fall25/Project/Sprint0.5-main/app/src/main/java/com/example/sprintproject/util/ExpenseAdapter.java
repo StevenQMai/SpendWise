@@ -88,8 +88,8 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.ExpenseV
                     }
                 });
             } catch (Exception e) {
+                // Silently handle error, don't crash
                 tvExpenseName.setText("Error loading expense");
-                e.printStackTrace();
             }
         }
     }

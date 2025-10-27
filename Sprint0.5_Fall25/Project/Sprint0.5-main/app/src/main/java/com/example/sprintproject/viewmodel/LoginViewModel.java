@@ -18,28 +18,39 @@ public class LoginViewModel extends ViewModel {
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
 
     /**
+     * Helper method to validate email and password
+     * @param email User's email
+     * @param password User's password
+     * @return true if valid, false if validation fails (and sets error messages)
+     */
+    private boolean validateCredentials(String email, String password) {
+        String emailError = InputValidator.validateEmailWithMessage(email);
+        if (emailError != null) {
+            errorMessage.setValue(emailError);
+            authResult.setValue(new AuthResult(false, emailError));
+            return false;
+        }
+
+        String passwordError = InputValidator.validatePasswordWithMessage(password);
+        if (passwordError != null) {
+            errorMessage.setValue(passwordError);
+            authResult.setValue(new AuthResult(false, passwordError));
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Attempts to login with email and password
      * @param email User's email
      * @param password User's password
      */
     public void login(String email, String password) {
-        // Validate email
-        String emailError = InputValidator.validateEmailWithMessage(email);
-        if (emailError != null) {
-            errorMessage.setValue(emailError);
-            authResult.setValue(new AuthResult(false, emailError));
+        if (!validateCredentials(email, password)) {
             return;
         }
 
-        // Validate password
-        String passwordError = InputValidator.validatePasswordWithMessage(password);
-        if (passwordError != null) {
-            errorMessage.setValue(passwordError);
-            authResult.setValue(new AuthResult(false, passwordError));
-            return;
-        }
-
-        // Set loading state
         isLoading.setValue(true);
 
         authRepository.signInWithEmailAndPassword(email, password,
@@ -64,22 +75,10 @@ public class LoginViewModel extends ViewModel {
      * @param password the user's password
      */
     public void createAccount(String email, String password) {
-        String emailError = InputValidator.validateEmailWithMessage(email);
-        if (emailError != null) {
-            errorMessage.setValue(emailError);
-            authResult.setValue(new AuthResult(false, emailError));
+        if (!validateCredentials(email, password)) {
             return;
         }
 
-        // Validate password
-        String passwordError = InputValidator.validatePasswordWithMessage(password);
-        if (passwordError != null) {
-            errorMessage.setValue(passwordError);
-            authResult.setValue(new AuthResult(false, passwordError));
-            return;
-        }
-
-        // Set loading state
         isLoading.setValue(true);
 
         authRepository.createUserWithEmailAndPassword(email, password,
