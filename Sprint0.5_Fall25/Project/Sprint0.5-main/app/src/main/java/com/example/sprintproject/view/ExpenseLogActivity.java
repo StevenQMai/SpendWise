@@ -18,6 +18,9 @@ import com.example.sprintproject.viewmodel.ExpenseViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import java.util.List;
+import com.example.sprintproject.model.Expense;
+
 public class ExpenseLogActivity extends AppCompatActivity {
 
     private static final String TAG = "ExpenseLogActivity";
