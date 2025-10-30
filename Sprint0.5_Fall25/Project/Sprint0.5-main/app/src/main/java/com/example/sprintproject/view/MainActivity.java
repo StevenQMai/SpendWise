@@ -269,6 +269,8 @@ public class MainActivity extends AppCompatActivity {
                 if (swipeRefreshLayout != null) {
                     swipeRefreshLayout.setRefreshing(false);
                 }
+
+                calculateAndDisplayTotals(budgets);
             }
 
             @Override
