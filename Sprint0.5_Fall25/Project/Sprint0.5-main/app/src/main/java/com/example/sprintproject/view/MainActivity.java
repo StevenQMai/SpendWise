@@ -34,6 +34,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.github.mikephil.charting.charts.PieChart;
+import com.github.mikephil.charting.charts.BarChart;
+
 
 
 public class MainActivity extends AppCompatActivity {
@@ -52,12 +55,20 @@ public class MainActivity extends AppCompatActivity {
     private SimpleDateFormat dateFormat;
     private BudgetRepository budgetRepository;
     private boolean isCategoryExpanded = false;
+    private com.github.mikephil.charting.charts.PieChart pieChart;
+    private com.github.mikephil.charting.charts.BarChart barChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         
         setContentView(R.layout.activity_main);
+
+        PieChart pieChart;
+        BarChart barChart;
+
+        pieChart = findViewById(R.id.pieChart);
+        barChart = findViewById(R.id.barChart);
 
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_home);
@@ -258,8 +269,6 @@ public class MainActivity extends AppCompatActivity {
                 if (swipeRefreshLayout != null) {
                     swipeRefreshLayout.setRefreshing(false);
                 }
-                
-                calculateAndDisplayTotals(budgets);
             }
 
             @Override
@@ -350,9 +359,14 @@ public class MainActivity extends AppCompatActivity {
                         budgetByCategory.getOrDefault(category, 0.0)
                                 + budget.getTotalAmount());
             }
+            renderCategoryPie(spentByCategory);
+            renderBudgetBar(spentByCategory);
         }
 
         double totalRemaining = totalBudgeted - totalSpent;
+
+        renderCategoryPie(spentByCategory);
+        renderBudgetBar(spentByCategory);
 
         // Update summary UI
         tvTotalSpent.setText(String.format(Locale.getDefault(),
@@ -480,5 +494,40 @@ public class MainActivity extends AppCompatActivity {
         android.view.ViewGroup.LayoutParams params = recyclerView.getLayoutParams();
         params.height = totalHeightPx;
         recyclerView.setLayoutParams(params);
+    }
+
+    private void renderCategoryPie(Map<String, Double> spentByCategory) {
+        if (pieChart == null) {
+            return;
+        }
+        java.util.ArrayList<com.github.mikephil.charting.data.PieEntry> es = new java.util.ArrayList<>();
+        for (Map.Entry<String, Double> e : spentByCategory.entrySet()) {
+            float v = e.getValue() == null ? 0f : e.getValue().floatValue();
+            if (v > 0f) {
+                es.add(new com.github.mikephil.charting.data.PieEntry(v, e.getKey()));
+            }
+        }
+        pieChart.setData(new com.github.mikephil.charting.data.PieData(
+                new com.github.mikephil.charting.data.PieDataSet(es, "Spent by Category")));
+        pieChart.getDescription().setEnabled(false);
+        pieChart.invalidate();
+    }
+
+    private void renderBudgetBar(Map<String, Double> spentByCategory) {
+        if (barChart == null) {
+            return;
+        }
+        java.util.ArrayList<com.github.mikephil.charting.data.BarEntry> es = new java.util.ArrayList<>();
+        int i = 0;
+        for (String k : spentByCategory.keySet()) {
+            Float v = spentByCategory.get(k) == null ? 0f : spentByCategory.get(k).floatValue();
+            if (v > 0f) {
+                es.add(new com.github.mikephil.charting.data.BarEntry(i++, v));
+            }
+        }
+        barChart.setData(new com.github.mikephil.charting.data.BarData(
+                new com.github.mikephil.charting.data.BarDataSet(es, "Spent")));
+        barChart.getDescription().setEnabled(false);
+        barChart.invalidate();
     }
 }
