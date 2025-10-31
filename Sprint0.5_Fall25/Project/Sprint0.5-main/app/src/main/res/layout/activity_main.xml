@@ -132,6 +132,18 @@
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
+                <com.github.mikephil.charting.charts.PieChart
+                    android:id="@+id/pieChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp"
+                    android:layout_marginTop="16dp" />
+
+                <com.github.mikephil.charting.charts.BarChart
+                    android:id="@+id/barChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp"
+                    android:layout_marginTop="12dp" />
+
                 <!-- Category Breakdown Card (Collapsible) -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/categoryBreakdownCard"
