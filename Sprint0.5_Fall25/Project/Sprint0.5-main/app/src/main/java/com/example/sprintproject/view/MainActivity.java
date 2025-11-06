@@ -1,6 +1,7 @@
 package com.example.sprintproject.view;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -10,7 +11,9 @@ import android.os.Bundle;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.repository.BudgetRepository;
+import com.example.sprintproject.viewmodel.ExpenseViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import android.widget.Button;
@@ -54,9 +57,10 @@ public class MainActivity extends AppCompatActivity {
     private View categoryDivider;
     private SimpleDateFormat dateFormat;
     private BudgetRepository budgetRepository;
+    private ExpenseViewModel expenseViewModel;
     private boolean isCategoryExpanded = false;
-    private com.github.mikephil.charting.charts.PieChart pieChart;
-    private com.github.mikephil.charting.charts.BarChart barChart;
+    private PieChart pieChart;
+    private BarChart barChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,9 +68,7 @@ public class MainActivity extends AppCompatActivity {
         
         setContentView(R.layout.activity_main);
 
-        PieChart pieChart;
-        BarChart barChart;
-
+        // Initialize chart views
         pieChart = findViewById(R.id.pieChart);
         barChart = findViewById(R.id.barChart);
 
@@ -113,6 +115,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Get repository and DateManager instances
         budgetRepository = BudgetRepository.getInstance();
+        expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);
         DateManager dateManager = DateManager.getInstance(this);
 
         // Display current date (custom if set, otherwise system date)
@@ -167,6 +170,45 @@ public class MainActivity extends AppCompatActivity {
                 Thread.currentThread().interrupt();
             }
         }).start();
+
+        // Set up expense data observation for pie chart
+        setupExpenseObservation();
+    }
+
+
+    private void setupExpenseObservation() {
+        expenseViewModel.getExpensesList().observe(this, expenses -> {
+            if (expenses != null && !expenses.isEmpty()) {
+                // Calculate expense totals grouped by category
+                Map<String, Double> expensesByCategory = calculateExpensesByCategory(expenses);
+                renderCategoryPie(expensesByCategory);
+            } else {
+                // If no expenses exist, show dummy data as per requirements
+                renderCategoryPie(new HashMap<>());
+            }
+        });
+
+        // Fetch expenses from Firestore
+        expenseViewModel.fetchExpenses();
+    }
+
+    private Map<String, Double> calculateExpensesByCategory(List<Expense> expenses) {
+        Map<String, Double> expensesByCategory = new HashMap<>();
+
+        for (Expense expense : expenses) {
+            if (expense == null || expense.getCategory() == null || expense.getAmount() <= 0) {
+                continue; // Skip invalid expenses
+            }
+
+            String category = expense.getCategory();
+            double amount = expense.getAmount();
+
+            // Add to existing total or start new total for this category
+            expensesByCategory.put(category,
+                expensesByCategory.getOrDefault(category, 0.0) + amount);
+        }
+
+        return expensesByCategory;
     }
 
     @Override
@@ -178,8 +220,14 @@ public class MainActivity extends AppCompatActivity {
             DateManager dateManager = DateManager.getInstance(this);
             updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
         }
+        
         // Force refresh budget totals when returning to ensure new budgets show
         forceRefreshBudgets();
+        
+        // Refresh expense data to update pie chart with latest expenses
+        if (expenseViewModel != null) {
+            expenseViewModel.fetchExpenses();
+        }
     }
 
     private void setupBottomNavigation() {
@@ -361,13 +409,11 @@ public class MainActivity extends AppCompatActivity {
                         budgetByCategory.getOrDefault(category, 0.0)
                                 + budget.getTotalAmount());
             }
-            renderCategoryPie(spentByCategory);
-            renderBudgetBar(spentByCategory);
         }
 
         double totalRemaining = totalBudgeted - totalSpent;
 
-        renderCategoryPie(spentByCategory);
+        // Update bar chart with budget spending data
         renderBudgetBar(spentByCategory);
 
         // Update summary UI
@@ -498,21 +544,128 @@ public class MainActivity extends AppCompatActivity {
         recyclerView.setLayoutParams(params);
     }
 
-    private void renderCategoryPie(Map<String, Double> spentByCategory) {
+    private void renderCategoryPie(Map<String, Double> expensesByCategory) {
         if (pieChart == null) {
             return;
         }
-        java.util.ArrayList<com.github.mikephil.charting.data.PieEntry> es = new java.util.ArrayList<>();
-        for (Map.Entry<String, Double> e : spentByCategory.entrySet()) {
-            float v = e.getValue() == null ? 0f : e.getValue().floatValue();
-            if (v > 0f) {
-                es.add(new com.github.mikephil.charting.data.PieEntry(v, e.getKey()));
+
+        if (expensesByCategory == null || expensesByCategory.isEmpty()) {
+            expensesByCategory = createDummyExpenseData();
+        }
+
+        // Build the list of pie chart entries from category data
+        List<com.github.mikephil.charting.data.PieEntry> pieEntries = new ArrayList<>();
+        for (Map.Entry<String, Double> categoryEntry : expensesByCategory.entrySet()) {
+            String categoryName = categoryEntry.getKey();
+            Double amountSpent = categoryEntry.getValue();
+
+            // Only add entries with actual spending
+            if (amountSpent != null && amountSpent > 0) {
+                float amount = amountSpent.floatValue();
+                pieEntries.add(new com.github.mikephil.charting.data.PieEntry(amount, categoryName));
             }
         }
-        pieChart.setData(new com.github.mikephil.charting.data.PieData(
-                new com.github.mikephil.charting.data.PieDataSet(es, "Spent by Category")));
+
+        // Show empty state if no entries after processing
+        if (pieEntries.isEmpty()) {
+            pieChart.setNoDataText("No expense data available");
+            pieChart.setNoDataTextColor(android.graphics.Color.GRAY);
+            pieChart.invalidate();
+            return;
+        }
+
+        // Create the data set with our entries
+        com.github.mikephil.charting.data.PieDataSet dataSet = new com.github.mikephil.charting.data.PieDataSet(
+                pieEntries,"Expenses by Category"
+        );
+
+        int[] categoryColors = new int[]{
+            android.graphics.Color.parseColor("#4CAF50"),  // Green
+            android.graphics.Color.parseColor("#2196F3"),  // Blue
+            android.graphics.Color.parseColor("#FFC107"),  // Amber
+            android.graphics.Color.parseColor("#F44336"),  // Red
+            android.graphics.Color.parseColor("#9C27B0"),  // Purple
+            android.graphics.Color.parseColor("#009688"),  // Teal
+            android.graphics.Color.parseColor("#FF9800"),  // Orange
+            android.graphics.Color.parseColor("#607D8B")  // Blue Grey
+        };
+        dataSet.setColors(categoryColors);
+
+        // Add some spacing between slices so they're easier to see
+        dataSet.setSliceSpace(3f);
+
+        // Make slices pop out a bit when selected
+        dataSet.setSelectionShift(5f);
+
+        // Format values as currency
+        dataSet.setValueFormatter(new com.github.mikephil.charting.formatter.ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return String.format(Locale.getDefault(), "$%.2f", value);
+            }
+        });
+
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(android.graphics.Color.WHITE);
+
+        com.github.mikephil.charting.data.PieData pieData = new com.github.mikephil.charting.data.PieData(dataSet);
+        pieData.setValueTextSize(12f);
+
+        // Apply the data to the chart
+        pieChart.setData(pieData);
+
+        // Hide the default description
         pieChart.getDescription().setEnabled(false);
+
+        // Make it a donut chart
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleRadius(40f);  // Inner circle size
+        pieChart.setTransparentCircleRadius(45f);
+        pieChart.setTransparentCircleAlpha(110);
+
+        // Add center text
+        pieChart.setDrawCenterText(true);
+        pieChart.setCenterText("Expenses");
+        pieChart.setCenterTextSize(16f);
+        pieChart.setCenterTextColor(android.graphics.Color.parseColor("#333333"));
+
+        // Legend details
+        com.github.mikephil.charting.components.Legend legend = pieChart.getLegend();
+        legend.setEnabled(true);
+        legend.setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+        legend.setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
+        legend.setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        legend.setDrawInside(false);
+        legend.setWordWrapEnabled(true);  // Wrap long category names
+        legend.setTextSize(12f);
+        legend.setFormSize(10f);
+        legend.setXEntrySpace(10f);
+        legend.setYEntrySpace(5f);
+
+        // Allow user to rotate the chart
+        pieChart.setRotationEnabled(true);
+
+        // Highlight slices when tapped
+        pieChart.setHighlightPerTapEnabled(true);
+
+        // Show dollar amounts, not percentages
+        pieChart.setUsePercentValues(false);
+
+        // Animate the chart when it first appears
+        pieChart.animateY(1400, com.github.mikephil.charting.animation.Easing.EaseInOutQuad);
+
+        // Refresh the chart to show changes
         pieChart.invalidate();
+    }
+
+    // Creates dummy expense data if no data is available
+    private Map<String, Double> createDummyExpenseData() {
+        Map<String, Double> dummyData = new HashMap<>();
+        dummyData.put("Food", 150.0);
+        dummyData.put("Transportation", 80.0);
+        dummyData.put("Entertainment", 50.0);
+        dummyData.put("Shopping", 120.0);
+        return dummyData;
     }
 
     private void renderBudgetBar(Map<String, Double> spentByCategory) {
