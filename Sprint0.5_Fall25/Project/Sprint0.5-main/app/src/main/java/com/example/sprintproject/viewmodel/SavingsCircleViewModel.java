@@ -64,6 +64,12 @@ public class SavingsCircleViewModel extends ViewModel {
     
     /**
      * Create a new savings circle
+     * @param groupName Name of the group
+     * @param creatorEmail Email of circle creator
+     * @param challengeTitle Title of the savings challenge
+     * @param goalAmount Target amount to save
+     * @param frequency Savings frequency (weekly/monthly)
+     * @param notes Optional notes for the circle
      */
     public void createCircle(String groupName, String creatorEmail, 
                            String challengeTitle, double goalAmount,
@@ -135,6 +141,8 @@ public class SavingsCircleViewModel extends ViewModel {
     
     /**
      * Send invitation to join circle
+     * @param circleId ID of the savings circle
+     * @param inviteeEmail Email of person to invite
      */
     public void sendInvitation(String circleId, String inviteeEmail) {
         isLoading.setValue(true);
@@ -156,6 +164,8 @@ public class SavingsCircleViewModel extends ViewModel {
     
     /**
      * Accept an invitation
+     * @param circleId ID of the savings circle
+     * @param invitationId ID of the invitation to accept
      */
     public void acceptInvitation(String circleId, String invitationId) {
         isLoading.setValue(true);
@@ -179,6 +189,8 @@ public class SavingsCircleViewModel extends ViewModel {
     
     /**
      * Decline an invitation
+     * @param circleId ID of the savings circle
+     * @param invitationId ID of the invitation to decline
      */
     public void declineInvitation(String circleId, String invitationId) {
         isLoading.setValue(true);
@@ -201,6 +213,7 @@ public class SavingsCircleViewModel extends ViewModel {
     
     /**
      * Delete a circle (creator only)
+     * @param circleId ID of the circle to delete
      */
     public void deleteCircle(String circleId) {
         isLoading.setValue(true);
@@ -223,6 +236,7 @@ public class SavingsCircleViewModel extends ViewModel {
     
     /**
      * Subscribe to real-time updates for a circle
+     * @param circleId ID of the circle to monitor
      */
     public void subscribeToCircleUpdates(String circleId) {
         // Remove existing listener if any (resource management)

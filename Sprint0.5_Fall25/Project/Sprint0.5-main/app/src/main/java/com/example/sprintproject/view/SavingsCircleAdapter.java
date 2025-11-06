@@ -20,14 +20,11 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class SavingsCircleAdapter extends RecyclerView.Adapter<SavingsCircleAdapter.CircleViewHolder> {
+public class SavingsCircleAdapter
+        extends RecyclerView.Adapter<SavingsCircleAdapter.CircleViewHolder> {
     
     private List<SavingsCircle> circles;
     private final OnCircleClickListener listener;
-    
-    public interface OnCircleClickListener {
-        void onCircleClick(SavingsCircle circle);
-    }
     
     public SavingsCircleAdapter(List<SavingsCircle> circles, OnCircleClickListener listener) {
         this.circles = circles;
@@ -60,6 +57,10 @@ public class SavingsCircleAdapter extends RecyclerView.Adapter<SavingsCircleAdap
     @Override
     public int getItemCount() {
         return circles.size();
+    }
+    
+    public interface OnCircleClickListener {
+        void onCircleClick(SavingsCircle circle);
     }
     
     static class CircleViewHolder extends RecyclerView.ViewHolder {
