@@ -226,4 +226,141 @@ public class InputValidator {
     public static String validateStartDate(long startDate) {
         return validateStartDate(startDate, null);
     }
+
+    // Constants for savings circle validation (SonarQube: avoid magic numbers/strings)
+    private static final int MAX_GROUP_NAME_LENGTH = 50;
+    private static final int MAX_CHALLENGE_TITLE_LENGTH = 100;
+    private static final int MAX_NOTES_LENGTH = 500;
+    private static final double MAX_GOAL_AMOUNT = 10000000.0;
+    private static final String ERROR_EMPTY_FIELD = " cannot be empty";
+    private static final String ERROR_INVALID_NUMBER = "Please enter a valid number";
+    private static final String ERROR_TOO_LARGE = " is too large";
+    private static final String ERROR_CHARACTERS_OR_LESS = " characters or less";
+
+    /**
+     * Validates group name for savings circle
+     * @param name Group name to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateGroupName(String name) {
+        if (isNullOrEmpty(name)) {
+            return "Group name" + ERROR_EMPTY_FIELD;
+        }
+        if (name.length() > MAX_GROUP_NAME_LENGTH) {
+            return "Group name must be " + MAX_GROUP_NAME_LENGTH + ERROR_CHARACTERS_OR_LESS;
+        }
+        return null;
+    }
+
+    /**
+     * Validates challenge title for savings circle
+     * @param title Challenge title to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateChallengeTitle(String title) {
+        if (isNullOrEmpty(title)) {
+            return "Challenge title" + ERROR_EMPTY_FIELD;
+        }
+        if (title.length() > MAX_CHALLENGE_TITLE_LENGTH) {
+            return "Challenge title must be " + MAX_CHALLENGE_TITLE_LENGTH 
+                   + ERROR_CHARACTERS_OR_LESS;
+        }
+        return null;
+    }
+
+    /**
+     * Validates goal amount for savings circle
+     * @param amountStr Amount string to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateGoalAmount(String amountStr) {
+        if (isNullOrEmpty(amountStr)) {
+            return "Goal amount" + ERROR_EMPTY_FIELD;
+        }
+        
+        try {
+            double amount = Double.parseDouble(amountStr);
+            if (amount <= 0) {
+                return "Goal amount must be greater than 0";
+            }
+            if (amount > MAX_GOAL_AMOUNT) {
+                return "Goal amount" + ERROR_TOO_LARGE;
+            }
+            return null;
+        } catch (NumberFormatException e) {
+            return ERROR_INVALID_NUMBER;
+        }
+    }
+
+    /**
+     * Validates frequency for savings circle
+     * @param frequency Frequency to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateCircleFrequency(String frequency) {
+        if (isNullOrEmpty(frequency)) {
+            return "Please select a frequency";
+        }
+        if (!"weekly".equalsIgnoreCase(frequency) 
+            && !"monthly".equalsIgnoreCase(frequency)) {
+            return "Frequency must be Weekly or Monthly";
+        }
+        return null;
+    }
+
+    /**
+     * Validates optional notes field
+     * @param notes Notes to validate
+     * @return Error message if invalid, null if valid
+     */
+    public static String validateCircleNotes(String notes) {
+        // Notes are optional, null/empty is valid
+        if (notes == null) {
+            return null;
+        }
+        if (notes.length() > MAX_NOTES_LENGTH) {
+            return "Notes must be " + MAX_NOTES_LENGTH + ERROR_CHARACTERS_OR_LESS;
+        }
+        return null;
+    }
+
+    /**
+     * Validates all circle creation inputs at once
+     * @param groupName Group name
+     * @param challengeTitle Challenge title
+     * @param goalAmountStr Goal amount as string
+     * @param frequency Frequency (weekly/monthly)
+     * @param notes Optional notes
+     * @return Error message if any field invalid, null if all valid
+     */
+    public static String validateCircleCreation(String groupName, String challengeTitle,
+                                               String goalAmountStr, String frequency, 
+                                               String notes) {
+        String error = validateGroupName(groupName);
+        if (error != null) {
+            return error;
+        }
+        
+        error = validateChallengeTitle(challengeTitle);
+        if (error != null) {
+            return error;
+        }
+        
+        error = validateGoalAmount(goalAmountStr);
+        if (error != null) {
+            return error;
+        }
+        
+        error = validateCircleFrequency(frequency);
+        if (error != null) {
+            return error;
+        }
+        
+        error = validateCircleNotes(notes);
+        if (error != null) {
+            return error;
+        }
+        
+        return null;
+    }
 }
