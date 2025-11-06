@@ -121,57 +121,19 @@ public class BudgetRepository {
         String userId = auth.getCurrentUser().getUid();
         android.util.Log.i(TAG, "Fetching budgets for user: " + userId);
         
-        // Enable network first, then fetch from server
-        db.enableNetwork()
-                .addOnSuccessListener(aVoid -> {
-                    android.util.Log.i(TAG, 
-                            "Network enabled, attempting SERVER fetch...");
-                    
-                    // Now fetch from server with network enabled
-                    db.collection(COLLECTION_USERS)
-                            .document(userId)
-                            .collection(COLLECTION_BUDGETS)
-                            .get(Source.SERVER)
-                            .addOnSuccessListener(queryDocumentSnapshots -> {
-                                android.util.Log.i(TAG, "SERVER fetch SUCCESS");
-                                processBudgetSnapshot(queryDocumentSnapshots, callback, "server");
-                            })
-                            .addOnFailureListener(serverError -> {
-                                android.util.Log.w(TAG, 
-                                        "Server fetch FAILED: " + serverError.getMessage());
-                                fallbackToCache(userId, callback);
-                            });
-                })
-                .addOnFailureListener(networkError -> {
-                    android.util.Log.w(TAG, 
-                            "Network enable FAILED: " + networkError.getMessage());
-                    fallbackToCache(userId, callback);
-                });
-    }
-
-    /**
-     * Fallback to cache when server fetch fails
-     *
-     * @param userId user ID to fetch budgets for
-     * @param callback callback to handle success or failure
-     */
-    private void fallbackToCache(String userId, BudgetCallback callback) {
-        android.util.Log.w(TAG, "Falling back to CACHE...");
-        
+        // Fetch from default source (cache then server) to avoid ANR
+        // Firestore will automatically use cache and sync with server
         db.collection(COLLECTION_USERS)
                 .document(userId)
                 .collection(COLLECTION_BUDGETS)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    android.util.Log.i(TAG, "CACHE fetch SUCCESS");
-                    processBudgetSnapshot(queryDocumentSnapshots, callback, "cache");
+                    android.util.Log.i(TAG, "Fetch SUCCESS");
+                    processBudgetSnapshot(queryDocumentSnapshots, callback, "default");
                 })
-                .addOnFailureListener(cacheError -> {
-                    android.util.Log.e(TAG, 
-                            "Both server and cache fetch FAILED: " 
-                            + cacheError.getMessage());
-                    callback.onError("Error fetching budgets: " 
-                            + cacheError.getMessage());
+                .addOnFailureListener(error -> {
+                    android.util.Log.e(TAG, "Fetch FAILED: " + error.getMessage());
+                    callback.onError("Error fetching budgets: " + error.getMessage());
                 });
     }
 
