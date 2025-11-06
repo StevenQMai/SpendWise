@@ -674,8 +674,8 @@ public class MainActivity extends AppCompatActivity {
         }
         java.util.ArrayList<com.github.mikephil.charting.data.BarEntry> es = new java.util.ArrayList<>();
         int i = 0;
-        for (String k : spentByCategory.keySet()) {
-            Float v = spentByCategory.get(k) == null ? 0f : spentByCategory.get(k).floatValue();
+        for (Map.Entry<String, Double> entry : spentByCategory.entrySet()) {
+            Float v = entry.getValue() == null ? 0f : entry.getValue().floatValue();
             if (v > 0f) {
                 es.add(new com.github.mikephil.charting.data.BarEntry(i++, v));
             }

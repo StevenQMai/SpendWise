@@ -1,11 +1,12 @@
+package com.example.week9;
+
+import java.util.ArrayList;
+import java.util.List;
+
 public class TeamMember {
-    private String name;
-    private String email;
     private List<Project> assignedProjects;
 
-    public TeamMember(String name, String email) {
-        this.name = name;
-        this.email = email;
+    public TeamMember() {
         this.assignedProjects = new ArrayList<>();
     }
 
