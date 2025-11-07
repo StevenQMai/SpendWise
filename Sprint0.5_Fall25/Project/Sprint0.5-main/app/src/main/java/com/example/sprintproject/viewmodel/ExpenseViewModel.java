@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ExpenseViewModel extends ViewModel {
+    private static final String ERROR_PREFIX = "Error: ";
 
     private final ExpenseRepository repository;
 
@@ -36,6 +37,28 @@ public class ExpenseViewModel extends ViewModel {
         return isLoading;
     }
 
+    // Helper methods to reduce duplication
+    private void handleSuccess(String message) {
+        isLoading.setValue(false);
+        operationResult.setValue(message);
+    }
+
+    private void handleError(String error) {
+        isLoading.setValue(false);
+        operationResult.setValue(ERROR_PREFIX + error);
+    }
+
+    private void handleListSuccess(List<Expense> expenses) {
+        isLoading.setValue(false);
+        expensesList.setValue(expenses);
+    }
+
+    private void handleListError(String error) {
+        isLoading.setValue(false);
+        operationResult.setValue(ERROR_PREFIX + error);
+        expensesList.setValue(new ArrayList<>());
+    }
+
     /**
      * Create a new expense in Firestore
      * @param expense the expense to create
@@ -46,14 +69,12 @@ public class ExpenseViewModel extends ViewModel {
         repository.createExpense(expense, new ExpenseRepository.OperationCallback() {
             @Override
             public void onSuccess(String message) {
-                isLoading.setValue(false);
-                operationResult.setValue(message);
+                handleSuccess(message);
             }
 
             @Override
             public void onError(String error) {
-                isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
+                handleError(error);
             }
         });
     }
@@ -67,15 +88,12 @@ public class ExpenseViewModel extends ViewModel {
         repository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
             @Override
             public void onSuccess(List<Expense> expenses) {
-                isLoading.setValue(false);
-                expensesList.setValue(expenses);
+                handleListSuccess(expenses);
             }
 
             @Override
             public void onError(String error) {
-                isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
-                expensesList.setValue(new ArrayList<>());
+                handleListError(error);
             }
         });
     }
@@ -90,15 +108,12 @@ public class ExpenseViewModel extends ViewModel {
         repository.getExpensesByBudget(budgetId, new ExpenseRepository.ExpenseCallback() {
             @Override
             public void onSuccess(List<Expense> expenses) {
-                isLoading.setValue(false);
-                expensesList.setValue(expenses);
+                handleListSuccess(expenses);
             }
 
             @Override
             public void onError(String error) {
-                isLoading.setValue(false);
-                operationResult.setValue("Error: " + error);
-                expensesList.setValue(new ArrayList<>());
+                handleListError(error);
             }
         });
     }
@@ -154,8 +169,7 @@ public class ExpenseViewModel extends ViewModel {
         repository.deleteExpense(expenseId, new ExpenseRepository.OperationCallback() {
             @Override
             public void onSuccess(String message) {
-                isLoading.setValue(false);
-                operationResult.setValue("Expense deleted successfully!");
+                handleSuccess("Expense deleted successfully!");
                 fetchExpenses(); // Refresh the list
             }
 
@@ -168,10 +182,37 @@ public class ExpenseViewModel extends ViewModel {
     }
 
     /**
+     * Update an existing expense in Firestore
+     * @param expense the expense to update
+     * @param callback the callback to handle the result
+     */
+    public void updateExpense(Expense expense, OperationCallback callback) {
+        repository.updateExpense(expense, new ExpenseRepository.OperationCallback() {
+            @Override
+            public void onSuccess(String message) {
+                callback.onSuccess();
+            }
+
+            @Override
+            public void onError(String error) {
+                callback.onFailure(error);
+            }
+        });
+    }
+
+    /**
      * Callback interface for fetching individual expense
      */
     public interface ExpenseCallback {
         void onSuccess(Expense expense);
+        void onFailure(String error);
+    }
+
+    /**
+     * Callback interface for update operations
+     */
+    public interface OperationCallback {
+        void onSuccess();
         void onFailure(String error);
     }
 }

@@ -19,6 +19,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class ChatbotActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
+    @SuppressWarnings("squid:S1450") // Required for user input handling
     private EditText inputMessage;
     private Button sendButton;
     private LinearLayout chatMessagesContainer;
@@ -76,7 +77,8 @@ public class ChatbotActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // Adds margin to separate messages
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) messageText.getLayoutParams();
+        LinearLayout.LayoutParams params =
+                (LinearLayout.LayoutParams) messageText.getLayoutParams();
         params.setMargins(0, 0, 0, 8);
         messageText.setLayoutParams(params);
 

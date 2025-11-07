@@ -13,13 +13,16 @@ import com.example.sprintproject.model.Expense;
  * @see <a href="http://d.android.com/tools/testing">Testing documentation</a>
  */
 public class ExampleUnitTest {
+    private static final String TEST_DATE = "2024-10-18";
+    private static final String CATEGORY_FOOD = "Food & Dining";
+
     @Test
-    public void addition_isCorrect() {
+    public void additionIsCorrect() {
         assertEquals(4, 2 + 2);
     }
 
     @Test
-    public void testEmail_NullInput() {
+    public void testEmailNullInput() {
         String result = InputValidator.validateEmailWithMessage(null);
         assertEquals("Email cannot be empty", result);
         String result2 = InputValidator.validateEmailWithMessage("");
@@ -27,7 +30,7 @@ public class ExampleUnitTest {
     }
 
     @Test
-    public void testPassword_NullInput() {
+    public void testPasswordNullInput() {
         String result = InputValidator.validatePasswordWithMessage(null);
         assertEquals("Password cannot be empty", result);
         String result2 = InputValidator.validatePasswordWithMessage("");
@@ -37,14 +40,14 @@ public class ExampleUnitTest {
 
     // Expense Validation Tests
     @Test
-    public void testExpenseCreation_ValidExpense_ReturnTrue() {
+    public void testExpenseCreationValidExpenseReturnTrue() {
         // A valid expense with all required fields 
         Expense expense = new Expense(
                 "expense123",
                 "Coffee",
-                "2024-10-18",
+                TEST_DATE,
                 5.50,
-                "Food & Dining",
+                CATEGORY_FOOD,
                 "Morning coffee"
         );
 
@@ -55,14 +58,14 @@ public class ExampleUnitTest {
     }
 
     @Test
-    public void testExpenseAmount_InvalidAmount_ReturnFalse() {
+    public void testExpenseAmountInvalidAmountReturnFalse() {
         // Testing an expense with 0 amount
         Expense expense = new Expense(
                 "expense123",
                 "Coffee",
-                "2024-10-18",
+                TEST_DATE,
                 0.0,  // Expense with amount = 0 -> should be invalid
-                "Food & Dining",
+                CATEGORY_FOOD,
                 "Morning coffee"
         );
         boolean isValid = expense.isValidAmount();
@@ -76,14 +79,14 @@ public class ExampleUnitTest {
      * Ensures additional unit test coverage
      */
     @Test
-    public void testExpenseAmount_NegativeAmount_ReturnFalse() {
+    public void testExpenseAmountNegativeAmountReturnFalse() {
         // Arrange
         Expense expense = new Expense(
                 "expense456",
                 "Refund",
-                "2024-10-18",
+                TEST_DATE,
                 -10.0,  // Negative amount should be invalid
-                "Food & Dining",
+                CATEGORY_FOOD,
                 "Incorrect charge"
         );
 
@@ -97,12 +100,12 @@ public class ExampleUnitTest {
      * Ensures additional unit test coverage
      */
     @Test
-    public void testExpenseCreation_EmptyTitle_ReturnFalse() {
+    public void testExpenseCreationEmptyTitleReturnFalse() {
         // Arrange - Test with null title
         Expense expenseNull = new Expense(
                 "expense789",
                 null,  // Null title should be invalid
-                "2024-10-18",
+                TEST_DATE,
                 15.99,
                 "Transportation",
                 "Bus fare"
@@ -111,7 +114,7 @@ public class ExampleUnitTest {
         Expense expenseEmpty = new Expense(
                 "expense790",
                 "",  
-                "2024-10-18",
+                TEST_DATE,
                 15.99,
                 "Transportation",
                 "Bus fare"

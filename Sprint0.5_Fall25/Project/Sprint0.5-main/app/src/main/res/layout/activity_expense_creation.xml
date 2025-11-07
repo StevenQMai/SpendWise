@@ -113,7 +113,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="16dp"
                 android:hint="Notes (Optional)"
                 app:boxStrokeColor="#4CAF50"
                 app:hintTextColor="#4CAF50">
@@ -124,6 +124,24 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine"
                     android:maxLines="3" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Budget Dropdown (Optional) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:hint="Link to Budget (Optional)"
+                app:boxStrokeColor="#4CAF50"
+                app:hintTextColor="#4CAF50"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+
+                <AutoCompleteTextView
+                    android:id="@+id/etBudget"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none"
+                    android:focusable="false" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Action Buttons -->

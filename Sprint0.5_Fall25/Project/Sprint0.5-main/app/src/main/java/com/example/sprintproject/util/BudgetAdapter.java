@@ -106,19 +106,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
                 budgetProgressBar.setProgress((int) Math.min(progress, 100));
 
                 // Update progress bar color based on progress
-                if (progress >= 100) {
-                    budgetProgressBar.setProgressTintList(
-                            android.content.res.ColorStateList.valueOf(
-                                    Color.parseColor("#F44336"))); // Red
-                } else if (progress >= 75) {
-                    budgetProgressBar.setProgressTintList(
-                            android.content.res.ColorStateList.valueOf(
-                                    Color.parseColor("#FFC107"))); // Yellow
-                } else {
-                    budgetProgressBar.setProgressTintList(
-                            android.content.res.ColorStateList.valueOf(
-                                    Color.parseColor("#4CAF50"))); // Green
-                }
+                updateProgressBarColor(budgetProgressBar, progress);
 
                 // Set status indicator and text based on budget status
                 String status = budget.getStatus() != null
@@ -147,10 +135,22 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
                     }
                 });
             } catch (Exception e) {
-                // Log error but don't crash
+                // Silently handle error, don't crash
                 budgetTitle.setText("Error loading budget");
-                e.printStackTrace();
             }
+        }
+
+        private void updateProgressBarColor(ProgressBar progressBar, double progress) {
+            int color;
+            if (progress >= 100) {
+                color = Color.parseColor("#F44336"); // Red
+            } else if (progress >= 75) {
+                color = Color.parseColor("#FFC107"); // Yellow
+            } else {
+                color = Color.parseColor("#4CAF50"); // Green
+            }
+            progressBar.setProgressTintList(
+                    android.content.res.ColorStateList.valueOf(color));
         }
 
         private void updateStatusIndicator(String status) {

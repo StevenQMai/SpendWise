@@ -12,23 +12,21 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.repository.AuthRepository;
+import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.material.textfield.TextInputEditText;
-//import com.google.firebase.Firebase;
 import com.google.firebase.FirebaseApp;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private final String tag = "LoginActivity";
+    private static final String TAG = "LoginActivity";
 
     private TextInputEditText emailText;
     private TextInputEditText passwordText;
     private Button btnLogin;
     private Button btnCreateAccount;
     private Button btnQuit;
-    private FirebaseAuth mAuth;
     private LoginViewModel loginViewModel;
 
     //On create for Login activity
@@ -64,11 +62,6 @@ public class LoginActivity extends AppCompatActivity {
                 Toast.makeText(LoginActivity.this, error, Toast.LENGTH_SHORT).show();
             }
         });
-
-
-
-        //initialize firebase auth
-        mAuth = FirebaseAuth.getInstance();
     }
 
     private void initializeViews() {
@@ -114,7 +107,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        loginViewModel.login(email, password, mAuth);
+        loginViewModel.login(email, password);
     }
 
     private boolean validateInputs(String email, String password) {
@@ -161,42 +154,24 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void ensureUserDocumentExists() {
-        if (mAuth.getCurrentUser() != null) {
-            String userId = mAuth.getCurrentUser().getUid();
-            String email = mAuth.getCurrentUser().getEmail();
+        com.google.firebase.auth.FirebaseUser currentUser =
+                AuthRepository.getInstance().getCurrentUser();
+        if (currentUser != null) {
+            String userId = currentUser.getUid();
+            String email = currentUser.getEmail();
 
-            FirebaseFirestore db = FirebaseFirestore.getInstance();
-
-            db.collection("users")
-                    .document(userId)
-                    .get()
-                    .addOnSuccessListener(documentSnapshot -> {
-                        if (!documentSnapshot.exists()) {
-                            // User document doesn't exist, create it
-                            String username = email != null ? email.split("@")[0] : "user";
-
-                            // Create user object using 3-parameter constructor
-                            com.example.sprintproject.model.User user =
-                                    new com.example.sprintproject.model.User(
-                                            userId,
-                                            email,
-                                            username
-                                    );
-
-                            // Set username separately since constructor doesn't have it
-                            user.setUsername(username);
-
-                            db.collection("users")
-                                    .document(userId)
-                                    .set(user)
-                                    .addOnSuccessListener(aVoid ->
-                                            Log.d(tag, "User document created for existing user"))
-                                    .addOnFailureListener(e ->
-                                            Log.e(tag, "Error creating user document", e));
+            UserRepository.getInstance().checkAndCreateUserDocument(userId, email,
+                    new UserRepository.OperationCallback() {
+                        @Override
+                        public void onSuccess(String message) {
+                            Log.d(TAG, "User document check/create successful: " + message);
                         }
-                    })
-                    .addOnFailureListener(e ->
-                            Log.e(tag, "Error checking user document", e));
+
+                        @Override
+                        public void onError(String error) {
+                            Log.e(TAG, "Error checking/creating user document: " + error);
+                        }
+                    });
         }
     }
 }

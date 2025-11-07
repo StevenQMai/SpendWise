@@ -5,118 +5,125 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.sprintproject.model.AuthResult;
 import com.example.sprintproject.model.User;
+import com.example.sprintproject.repository.AuthRepository;
+import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.util.InputValidator;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
-import com.google.firebase.auth.FirebaseAuthUserCollisionException;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.auth.FirebaseUser;
 
 public class LoginViewModel extends ViewModel {
 
+    private final AuthRepository authRepository = AuthRepository.getInstance();
     private final MutableLiveData<AuthResult> authResult = new MutableLiveData<>();
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
 
     /**
-     * Attempts to login with email and password
+     * Helper method to validate email and password
      * @param email User's email
      * @param password User's password
-     * @param mAuth the FirebaseAuth instance
+     * @return true if valid, false if validation fails (and sets error messages)
      */
-    public void login(String email, String password, FirebaseAuth mAuth) {
-        // Validate email
+    private boolean validateCredentials(String email, String password) {
         String emailError = InputValidator.validateEmailWithMessage(email);
         if (emailError != null) {
             errorMessage.setValue(emailError);
             authResult.setValue(new AuthResult(false, emailError));
-            return;
+            return false;
         }
 
-        // Validate password
         String passwordError = InputValidator.validatePasswordWithMessage(password);
         if (passwordError != null) {
             errorMessage.setValue(passwordError);
             authResult.setValue(new AuthResult(false, passwordError));
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Attempts to login with email and password
+     * @param email User's email
+     * @param password User's password
+     */
+    public void login(String email, String password) {
+        if (!validateCredentials(email, password)) {
             return;
         }
 
-        // Set loading state
         isLoading.setValue(true);
 
-        mAuth.signInWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
-            isLoading.setValue(false);
-            if (task.isSuccessful()) {
-                authResult.setValue(new AuthResult(true, "Login Successful"));
-            } else {
-                String msg = task.getException() != null
-                        ? task.getException().getMessage() : "Login failed";
-                authResult.setValue(new AuthResult(false, msg));
-            }
-        });
+        authRepository.signInWithEmailAndPassword(email, password,
+                new AuthRepository.AuthCallback() {
+                    @Override
+                    public void onSuccess(FirebaseUser user) {
+                        isLoading.setValue(false);
+                        authResult.setValue(new AuthResult(true, "Login Successful"));
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        isLoading.setValue(false);
+                        authResult.setValue(new AuthResult(false, error));
+                    }
+                });
     }
 
     /**
      * Creates a new user account with email and password
      * @param email the user's email
      * @param password the user's password
-     * @param mAuth the FirebaseAuth instance
      */
-    public void createAccount(String email, String password, FirebaseAuth mAuth) {
-        String emailError = InputValidator.validateEmailWithMessage(email);
-        if (emailError != null) {
-            errorMessage.setValue(emailError);
-            authResult.setValue(new AuthResult(false, emailError));
+    public void createAccount(String email, String password) {
+        if (!validateCredentials(email, password)) {
             return;
         }
 
-        // Validate password
-        String passwordError = InputValidator.validatePasswordWithMessage(password);
-        if (passwordError != null) {
-            errorMessage.setValue(passwordError);
-            authResult.setValue(new AuthResult(false, passwordError));
-            return;
-        }
-
-        // Set loading state
         isLoading.setValue(true);
 
-        mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
-            isLoading.setValue(false);
-            if (task.isSuccessful()) {
-                // Get the newly created user
-                com.google.firebase.auth.FirebaseUser firebaseUser = mAuth.getCurrentUser();
-                if (firebaseUser != null) {
-                    String userId = firebaseUser.getUid();
-                    String userEmail = firebaseUser.getEmail();
+        authRepository.createUserWithEmailAndPassword(email, password,
+                new AuthRepository.AuthCallback() {
+                    @Override
+                    public void onSuccess(FirebaseUser firebaseUser) {
+                        isLoading.setValue(false);
+                        if (firebaseUser != null) {
+                            String userId = firebaseUser.getUid();
+                            String userEmail = firebaseUser.getEmail();
 
-                    // Extract username from email (part before @)
-                    String username = userEmail != null ? userEmail.split("@")[0] : "user";
+                            // Extract username from email (part before @)
+                            String username = userEmail != null
+                                    ? userEmail.split("@")[0] : "user";
 
-                    // Create User object using 3-parameter constructor
-                    User user = new User(userId, userEmail, username);
+                            // Create User object using 3-parameter constructor
+                            User user = new User(userId, userEmail, username);
 
-                    // Set username separately
-                    user.setUsername(username);
+                            // Set username separately
+                            user.setUsername(username);
 
-                    // Save to Firestore
-                    createUserDocumentInFirestore(user);
-                } else {
-                    authResult.setValue(new AuthResult(true, "Account Creation Successful!"));
-                }
-            } else {
-                String errorMsg;
-                try {
-                    throw task.getException();
-                } catch (FirebaseAuthInvalidCredentialsException e) {
-                    errorMsg = "Invalid email format.";
-                } catch (FirebaseAuthUserCollisionException e) {
-                    errorMsg = "This user already exists";
-                } catch (Exception e) {
-                    errorMsg = "Registration Failed";
-                }
-                authResult.setValue(new AuthResult(false, errorMsg));
-            }
-        });
+                            // Save to Firestore
+                            createUserDocumentInFirestore(user);
+                        } else {
+                            authResult.setValue(new AuthResult(true,
+                                    "Account Creation Successful!"));
+                        }
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        isLoading.setValue(false);
+                        // Parse error message for more user-friendly errors
+                        String errorMsg;
+                        if (error.contains("email")) {
+                            errorMsg = "Invalid email format.";
+                        } else if (error.contains("already in use")
+                                || error.contains("exists")) {
+                            errorMsg = "This user already exists";
+                        } else {
+                            errorMsg = "Registration Failed: " + error;
+                        }
+                        authResult.setValue(new AuthResult(false, errorMsg));
+                    }
+                });
     }
 
     /**
@@ -166,19 +173,19 @@ public class LoginViewModel extends ViewModel {
      * @param user the user to create in Firestore
      */
     private void createUserDocumentInFirestore(User user) {
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        UserRepository.getInstance().createUser(user, new UserRepository.OperationCallback() {
+            @Override
+            public void onSuccess(String message) {
+                authResult.setValue(new AuthResult(true,
+                        "Account Creation Successful!"));
+            }
 
-        db.collection("users")
-                .document(user.getUid())
-                .set(user)
-                .addOnSuccessListener(aVoid -> {
-                    authResult.setValue(new AuthResult(true,
-                            "Account Creation Successful!"));
-                })
-                .addOnFailureListener(e -> {
-                    authResult.setValue(new AuthResult(false,
-                            "Error creating user profile: " + e.getMessage()));
-                });
+            @Override
+            public void onError(String error) {
+                authResult.setValue(new AuthResult(false,
+                        "Error creating user profile: " + error));
+            }
+        });
     }
 }
 

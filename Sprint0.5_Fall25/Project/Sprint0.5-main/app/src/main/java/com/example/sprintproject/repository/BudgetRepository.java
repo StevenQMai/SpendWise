@@ -5,6 +5,7 @@ import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.Source;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +15,12 @@ import java.util.List;
  * Mediates all Firestore operations for budgets.
  */
 public class BudgetRepository {
+    private static final String TAG = "BudgetRepository";
+    private static final String ERROR_USER_NOT_AUTHENTICATED = "User not authenticated";
+    private static final String COLLECTION_USERS = "users";
+    private static final String COLLECTION_BUDGETS = "budgets";
+    private static final String ERROR_UPDATE_BUDGET = "Error updating budget: ";
+    
     private static BudgetRepository instance;
     private final FirebaseFirestore db;
     private final FirebaseAuth auth;
@@ -39,13 +46,38 @@ public class BudgetRepository {
     }
 
     /**
+     * Clear Firestore cache to force fresh data fetch
+     * Call this before refreshing to ensure new data is loaded
+     *
+     * @param callback callback to notify when operation completes
+     */
+    public void clearCache(OperationCallback callback) {
+        android.util.Log.w(TAG, "Clearing Firestore cache...");
+        db.clearPersistence()
+                .addOnSuccessListener(aVoid -> {
+                    android.util.Log.i(TAG, "Cache cleared successfully");
+                    if (callback != null) {
+                        callback.onSuccess("Cache cleared");
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    android.util.Log.w(TAG, 
+                            "Failed to clear cache (might be active): " + e.getMessage());
+                    // Not a critical error - continue anyway
+                    if (callback != null) {
+                        callback.onSuccess("Cache clear skipped");
+                    }
+                });
+    }
+
+    /**
      * Create a new budget
      * @param budget the budget to create
      * @param callback callback to handle success or error
      */
     public void createBudget(Budget budget, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -53,17 +85,17 @@ public class BudgetRepository {
         budget.setUserId(userId);
 
         // Generate a unique ID for the budget
-        String budgetId = db.collection("users")
+        String budgetId = db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document()
                 .getId();
 
         budget.setBudgetId(budgetId);
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .set(budget)
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget created successfully!"))
@@ -72,41 +104,77 @@ public class BudgetRepository {
 
     /**
      * Get all budgets for the current user, sorted by creation date
+     * Tries to fetch from server first, falls back to cache if server fails
      * @param callback callback to handle budget list or error
      */
     public void getBudgetsSorted(BudgetCallback callback) {
+        android.util.Log.w(TAG, "========================================");
+        android.util.Log.w(TAG, "getBudgetsSorted() CALLED");
+        android.util.Log.w(TAG, "========================================");
+        
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            android.util.Log.e(TAG, "User not authenticated!");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
-
-        db.collection("users")
+        android.util.Log.i(TAG, "Fetching budgets for user: " + userId);
+        
+        // Fetch from default source (cache then server) to avoid ANR
+        // Firestore will automatically use cache and sync with server
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
-                    List<Budget> budgets = new ArrayList<>();
-                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
-                        try {
-                            Budget budget = doc.toObject(Budget.class);
-                            if (budget != null) {
-                                budget.updateStatus();
-                                budgets.add(budget);
-                            }
-                        } catch (Exception e) {
-                            // Log error but continue processing other budgets
-                        }
-                    }
-
-                    // Sort by createdAt in descending order (newest first)
-                    budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
-
-                    callback.onSuccess(budgets);
+                    android.util.Log.i(TAG, "Fetch SUCCESS");
+                    processBudgetSnapshot(queryDocumentSnapshots, callback, "default");
                 })
-                .addOnFailureListener(e -> callback.onError("Error fetching budgets: "
-                        + e.getMessage()));
+                .addOnFailureListener(error -> {
+                    android.util.Log.e(TAG, "Fetch FAILED: " + error.getMessage());
+                    callback.onError("Error fetching budgets: " + error.getMessage());
+                });
+    }
+
+    /**
+     * Helper method to process budget snapshots
+     * @param queryDocumentSnapshots the snapshot from Firestore
+     * @param callback the callback to invoke
+     * @param source source description for logging
+     */
+    private void processBudgetSnapshot(
+            com.google.firebase.firestore.QuerySnapshot queryDocumentSnapshots,
+            BudgetCallback callback,
+            String source) {
+        android.util.Log.i(TAG, "Processing budgets from: " + source);
+        android.util.Log.i(TAG, "Documents found: " 
+                + queryDocumentSnapshots.size());
+        
+        List<Budget> budgets = new ArrayList<>();
+        for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+            try {
+                Budget budget = doc.toObject(Budget.class);
+                if (budget != null) {
+                    budget.updateStatus();
+                    budgets.add(budget);
+                    android.util.Log.d(TAG, "  Parsed: " 
+                            + budget.getBudgetTitle() + " [" + budget.getCategory() + "]");
+                }
+            } catch (Exception e) {
+                android.util.Log.e(TAG, 
+                        "Error parsing budget: " + e.getMessage());
+            }
+        }
+
+        android.util.Log.d(TAG, 
+                "Fetched " + budgets.size() + " budgets from " + source);
+        android.util.Log.i(TAG, "Sorting budgets and invoking callback...");
+
+        // Sort by createdAt in descending order (newest first)
+        budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+
+        callback.onSuccess(budgets);
     }
 
     /**
@@ -116,15 +184,15 @@ public class BudgetRepository {
      */
     public void getBudgetById(String budgetId, SingleBudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -150,19 +218,19 @@ public class BudgetRepository {
      */
     public void updateBudget(Budget budget, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budget.getBudgetId())
                 .set(budget)
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget updated successfully"))
-                .addOnFailureListener(e -> callback.onError("Error updating budget: "
+                .addOnFailureListener(e -> callback.onError(ERROR_UPDATE_BUDGET
                         + e.getMessage()));
     }
 
@@ -173,7 +241,7 @@ public class BudgetRepository {
      */
     public void calculateBudgetUtilization(String budgetId, SingleBudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -205,7 +273,7 @@ public class BudgetRepository {
 
                                     @Override
                                     public void onError(String error) {
-                                        callback.onError("Error updating budget: " + error);
+                                        callback.onError(ERROR_UPDATE_BUDGET + error);
                                     }
                                 });
                             }
@@ -234,7 +302,7 @@ public class BudgetRepository {
     public void updateBudgetWindowValues(String budgetId, Double totalBudget,
             Double spentToDate, BudgetCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -257,7 +325,7 @@ public class BudgetRepository {
 
                     @Override
                     public void onError(String error) {
-                        callback.onError("Error updating budget: " + error);
+                        callback.onError(ERROR_UPDATE_BUDGET + error);
                     }
                 });
             }
@@ -276,15 +344,15 @@ public class BudgetRepository {
      */
     public void deleteBudget(String budgetId, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError("User not authenticated");
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection("users")
+        db.collection(COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .delete()
                 .addOnSuccessListener(aVoid -> callback.onSuccess("Budget deleted successfully"))
