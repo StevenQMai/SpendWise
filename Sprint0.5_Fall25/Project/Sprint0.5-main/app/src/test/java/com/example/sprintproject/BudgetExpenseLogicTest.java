@@ -62,10 +62,6 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 2: Calculate correct utilization percentage when half spent
-     */
-    @Test
-    public void testUtilizationPercentageHalfSpent() {    /**
      * Test 2: Calculate correct utilization percentage with 50% spent
      */
     @Test
