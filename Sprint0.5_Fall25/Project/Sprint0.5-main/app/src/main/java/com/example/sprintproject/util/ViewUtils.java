@@ -11,13 +11,13 @@ import androidx.recyclerview.widget.RecyclerView;
 public final class ViewUtils {
 
     private ViewUtils() {
-        // Private constructor to prevent instantiation
+        // Private constructor to prevent instantiations
     }
 
     /**
-     * Shows the empty state view and hides the recycler view
-     * @param emptyStateText the TextView to show
-     * @param recyclerView the RecyclerView to hide
+     * Shows the empty state view and hides the recycler views
+     * @param emptyStateText the TextView to shows
+     * @param recyclerView the RecyclerView to hides
      */
     public static void showEmptyState(TextView emptyStateText, RecyclerView recyclerView) {
         if (emptyStateText != null) {
@@ -29,9 +29,9 @@ public final class ViewUtils {
     }
 
     /**
-     * Hides the empty state view and shows the recycler view
-     * @param emptyStateText the TextView to hide
-     * @param recyclerView the RecyclerView to show
+     * Hides the empty state view and shows the recycler views
+     * @param emptyStateText the TextView to hides
+     * @param recyclerView the RecyclerView to shows
      */
     public static void showListView(TextView emptyStateText, RecyclerView recyclerView) {
         if (emptyStateText != null) {
@@ -44,8 +44,8 @@ public final class ViewUtils {
 
     /**
      * Sets the visibility of a view safely (checks for null)
-     * @param view the view to set visibility for
-     * @param visibility the visibility constant (View.VISIBLE, View.GONE, etc.)
+     * @param view the view to set visibility fors
+     * @param visibility the visibility constant (View.VISIBLE, View.GONE, etc.).
      */
     public static void setVisibility(View view, int visibility) {
         if (view != null) {

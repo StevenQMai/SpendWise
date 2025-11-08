@@ -21,8 +21,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+//Budget Adapter
 public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetViewHolder> {
-
+    
     private List<Budget> budgets = new ArrayList<>();
     private final OnBudgetClickListener listener;
 
@@ -49,6 +50,7 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
         holder.bind(budget, listener);
     }
 
+    //Obtains the item count
     @Override
     public int getItemCount() {
         return budgets.size();
@@ -101,14 +103,14 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
                 totalAmountText.setText(String.format("of %s",
                         currencyFormat.format(budget.getTotalAmount())));
 
-                // Set progress bar
+                // Sets progress bar
                 double progress = budget.calculateProgress();
                 budgetProgressBar.setProgress((int) Math.min(progress, 100));
 
-                // Update progress bar color based on progress
+                // Updates progress bar color based on progress
                 updateProgressBarColor(budgetProgressBar, progress);
 
-                // Set status indicator and text based on budget status
+                // Sets status indicator and text based on budget status
                 String status = budget.getStatus() != null
                         ? budget.getStatus() : "in_progress";
                 updateStatusIndicator(status);
