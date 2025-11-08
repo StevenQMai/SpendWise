@@ -16,6 +16,7 @@ import com.example.sprintproject.repository.BudgetRepository;
 import com.example.sprintproject.viewmodel.ExpenseViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import android.util.Log;
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.CategoryBudgetAdapter;
@@ -33,9 +34,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.charts.BarChart;
@@ -414,7 +417,7 @@ public class MainActivity extends AppCompatActivity {
         double totalRemaining = totalBudgeted - totalSpent;
 
         // Update bar chart with budget spending data
-        renderBudgetBar(spentByCategory);
+        renderBudgetBar(spentByCategory, budgetByCategory);
 
         // Update summary UI
         tvTotalSpent.setText(String.format(Locale.getDefault(),
@@ -626,7 +629,7 @@ public class MainActivity extends AppCompatActivity {
         // Add center text
         pieChart.setDrawCenterText(true);
         pieChart.setCenterText("Expenses");
-        pieChart.setCenterTextSize(16f);
+        pieChart.setCenterTextSize(15f);
         pieChart.setCenterTextColor(android.graphics.Color.parseColor("#333333"));
 
         // Legend details
@@ -668,21 +671,118 @@ public class MainActivity extends AppCompatActivity {
         return dummyData;
     }
 
-    private void renderBudgetBar(Map<String, Double> spentByCategory) {
-        if (barChart == null) {
+    private void renderBudgetBar(Map<String, Double> spentByCategory, Map<String, Double> budgetByCategory) {
+        if (barChart == null) return;
+
+        // Defensive: avoid NPEs
+        if (spentByCategory == null) spentByCategory = new HashMap<>();
+        if (budgetByCategory == null) budgetByCategory = new HashMap<>();
+
+        // DEBUG: log incoming maps so we can inspect what's missing
+        Log.d("ChartDebug", "spentByCategory: " + spentByCategory.toString());
+        Log.d("ChartDebug", "budgetByCategory: " + budgetByCategory.toString());
+
+        // Merge categories that appear in either map; preserve insertion order by using LinkedHashSet.
+        // If you want alphabetical ordering, use TreeSet instead.
+        java.util.Set<String> allCategories = new java.util.LinkedHashSet<>();
+        allCategories.addAll(budgetByCategory.keySet());
+        allCategories.addAll(spentByCategory.keySet());
+
+        if (allCategories.isEmpty()) {
+            barChart.setNoDataText("No budget data available");
+            barChart.setNoDataTextColor(android.graphics.Color.GRAY);
+            barChart.invalidate();
             return;
         }
-        java.util.ArrayList<com.github.mikephil.charting.data.BarEntry> es = new java.util.ArrayList<>();
-        int i = 0;
-        for (Map.Entry<String, Double> entry : spentByCategory.entrySet()) {
-            Float v = entry.getValue() == null ? 0f : entry.getValue().floatValue();
-            if (v > 0f) {
-                es.add(new com.github.mikephil.charting.data.BarEntry(i++, v));
-            }
+
+        List<com.github.mikephil.charting.data.BarEntry> spentEntries = new ArrayList<>();
+        List<com.github.mikephil.charting.data.BarEntry> targetEntries = new ArrayList<>();
+        List<String> categories = new ArrayList<>();
+
+        int index = 0;
+        for (String category : allCategories) {
+            // Normalize keys if necessary (trim). If your keys have case differences, consider toLowerCase()
+            String key = category != null ? category.trim() : "";
+
+            float spent = (float) (spentByCategory.getOrDefault(key, spentByCategory.getOrDefault(category, 0.0)).doubleValue());
+            float target = (float) (budgetByCategory.getOrDefault(key, budgetByCategory.getOrDefault(category, 0.0)).doubleValue());
+
+            // DEBUG per-category
+            Log.d("ChartDebug", "Category[" + index + "] '" + category + "' spent=" + spent + " target=" + target);
+
+            // Add entries for both spent and target (even if 0)
+            spentEntries.add(new com.github.mikephil.charting.data.BarEntry(index, spent));
+            targetEntries.add(new com.github.mikephil.charting.data.BarEntry(index, target));
+            categories.add(category);
+            index++;
         }
-        barChart.setData(new com.github.mikephil.charting.data.BarData(
-                new com.github.mikephil.charting.data.BarDataSet(es, "Spent")));
+
+        // Create datasets
+        com.github.mikephil.charting.data.BarDataSet spentSet =
+                new com.github.mikephil.charting.data.BarDataSet(spentEntries, "Spent");
+        spentSet.setColor(android.graphics.Color.parseColor("#F44336")); // red-ish
+        spentSet.setValueTextSize(10f);
+
+        com.github.mikephil.charting.data.BarDataSet targetSet =
+                new com.github.mikephil.charting.data.BarDataSet(targetEntries, "Target");
+        targetSet.setColor(android.graphics.Color.parseColor("#4CAF50")); // green-ish
+        targetSet.setValueTextSize(10f);
+
+        com.github.mikephil.charting.data.BarData barData =
+                new com.github.mikephil.charting.data.BarData(spentSet, targetSet);
+
+        // Use floats with decimals in labels
+        barData.setValueFormatter(new com.github.mikephil.charting.formatter.ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return String.format(Locale.getDefault(), "$%.2f", value); // show two decimals
+            }
+        });
+
+        // Bar widths / spacing
+        float barWidth = 0.35f;   // width of each bar
+        float barSpace = 0.03f;   // space between bars in a group
+        float groupSpace = 0.15f; // space between groups
+
+        barData.setBarWidth(barWidth);
+
+        // Apply data to chart BEFORE grouping
+        barChart.setData(barData);
+
+        // X-axis formatter and appearance
+        com.github.mikephil.charting.components.XAxis xAxis = barChart.getXAxis();
+        xAxis.setValueFormatter(new com.github.mikephil.charting.formatter.IndexAxisValueFormatter(categories));
+        xAxis.setPosition(com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM);
+        xAxis.setGranularity(1f);
+        xAxis.setGranularityEnabled(true);
+        xAxis.setDrawGridLines(false);
+        xAxis.setLabelRotationAngle(-30f);
+        xAxis.setTextSize(11f);
+
+        // IMPORTANT: compute axis min/max so grouped bars are visible
+        int groupCount = categories.size();
+        float groupWidth = barData.getGroupWidth(groupSpace, barSpace);
+        xAxis.setAxisMinimum(0f);
+        xAxis.setAxisMaximum(0f + groupWidth * groupCount);
+
+        // Group the bars (must be after setData and after axis min/max adjustments)
+        barChart.groupBars(0f, groupSpace, barSpace);
+
+        // Y axis
+        barChart.getAxisLeft().setAxisMinimum(0f);
+        barChart.getAxisLeft().setTextSize(11f);
+        barChart.getAxisRight().setEnabled(false);
+
+        // Legend and description
+        com.github.mikephil.charting.components.Legend legend = barChart.getLegend();
+        legend.setEnabled(true);
+        legend.setTextSize(12f);
+
         barChart.getDescription().setEnabled(false);
+        barChart.setFitBars(true);
+        barChart.animateY(1000);
         barChart.invalidate();
     }
+
+
 }
