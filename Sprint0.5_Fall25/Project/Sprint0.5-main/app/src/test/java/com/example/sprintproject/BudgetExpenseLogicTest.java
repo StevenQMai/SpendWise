@@ -61,9 +61,9 @@ public class BudgetExpenseLogicTest {
                 0.0, utilizationPercent, 0.01);
     }
 
-    /**
-     * Test 2: Calculate correct utilization percentage with 50% spent
-     */
+/**
+//     * Test 2: Calculate correct utilization percentage with 50% spent
+//     */
     @Test
     public void testUtilizationPercentage_HalfSpent() {
         testBudget.updateSpentAmount(250.0);

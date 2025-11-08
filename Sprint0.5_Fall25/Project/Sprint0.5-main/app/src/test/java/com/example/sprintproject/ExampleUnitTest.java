@@ -95,10 +95,7 @@ public class ExampleUnitTest {
         assertFalse("Expense with negative amount should be invalid", isValid);
     }
 
-    /**
-     * Test that expense with empty/null title is invalid for testing 
-     * Ensures additional unit test coverage
-     */
+    // Test that expense with empty/null title is invalid for testing 
     @Test
     public void testExpenseCreationEmptyTitleReturnFalse() {
         // Arrange - Test with null title
@@ -125,6 +122,61 @@ public class ExampleUnitTest {
 
         assertFalse("Expense with null title should be invalid", isValidNull);
         assertFalse("Expense with empty title should be invalid", isValidEmpty);
+    }
+
+    // Test expense priority functionality
+    // Tests high priority and low priority expense categorization
+    @Test
+    public void testExpensePriorityFunctionality() {
+
+        // high priority expense (priority >= 4)
+        Expense highPriorityExpense = new Expense(
+            "expense001",
+            "Emergency Repair",
+            TEST_DATE,
+            250.00,
+            "Transportation",
+            "Car breakdown repair"
+        );
+        highPriorityExpense.setPriority(4);
+        
+        assertTrue("Priority 4 should be high priority", highPriorityExpense.isHighPriority());
+        assertFalse("Priority 4 should not be low priority", highPriorityExpense.isLowPriority());
+        
+        // low priority expense (priority <= 2)
+        Expense lowPriorityExpense = new Expense(
+            "expense002",
+            "Coffee",
+            TEST_DATE,
+            5.50,
+            CATEGORY_FOOD,
+            "Morning coffee"
+        );
+        lowPriorityExpense.setPriority(1);
+        
+        assertTrue("Priority 1 should be low priority", lowPriorityExpense.isLowPriority());
+        assertFalse("Priority 1 should not be high priority", lowPriorityExpense.isHighPriority());
+    }
+
+    // Test savings circle validation functionality
+    // Tests validation for group name and goal amount
+    @Test
+    public void testSavingsCircleValidation() {
+        // empty group name
+        String groupNameError = InputValidator.validateGroupName(null);
+        assertEquals("Empty group name should return error", "Group name cannot be empty", groupNameError);
+        
+        // invalid goal amount (negative)
+        String amountError = InputValidator.validateGoalAmount("-100");
+        assertEquals("Negative goal amount should return error", "Goal amount must be greater than 0", amountError);
+        
+        // invalid goal amount (zero)
+        amountError = InputValidator.validateGoalAmount("0");
+        assertEquals("Zero goal amount should return error", "Goal amount must be greater than 0", amountError);
+        
+        // valid goal amount
+        amountError = InputValidator.validateGoalAmount("5000");
+        assertNull("Valid goal amount should return null", amountError);
     }
 }
 
