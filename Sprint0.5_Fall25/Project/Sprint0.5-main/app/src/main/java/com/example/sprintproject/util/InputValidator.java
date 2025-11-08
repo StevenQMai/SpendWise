@@ -9,9 +9,9 @@ public class InputValidator {
     }
 
     /**
-     * Validates if the email is in correct format
-     * @param email Email string to validate
-     * @return true if valid, false otherwise
+     * Validates if the email is in correct formats
+     * @param email Email string to validates
+     * @return true if valid, false otherwises
      */
     public static boolean isValidEmail(String email) {
         if (isNullOrEmpty(email)) {
