@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
  * Unit tests for Expense formatting and utility methods
  * Tests expense formatting, description truncation, and priority methods
  */
-public class ExpenseFormattingTest {
+public class DateManagerTest {
 
     private Expense testExpense;
 
