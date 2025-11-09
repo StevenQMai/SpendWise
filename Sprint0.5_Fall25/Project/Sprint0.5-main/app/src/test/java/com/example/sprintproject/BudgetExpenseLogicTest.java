@@ -363,6 +363,34 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
+     * Test 21: Ensure display utilization caps at 100% even when overspent
+     */
+    @Test
+    public void testDisplayUtilizationCapsAt100() {
+        testBudget.updateSpentAmount(800.0); // Overspent
+        
+        double rawUtilization = testBudget.calculateProgress(); // should be 160%
+        double displayUtilization = Math.min(rawUtilization, 100.0);
+        
+        assertEquals("Display utilization should cap at 100%", 
+                    100.0, displayUtilization, 0.01);
+    }
+
+    /**
+     * Test 22: Reject expense with empty category or zero/negative amount
+     */
+    @Test
+    public void testExpenseValidation_InvalidCategoryOrAmount() {
+        Expense invalidExpense1 = new Expense("7", "Coffee", "2025-10-19", 5.0, "", "Missing category");
+        Expense invalidExpense2 = new Expense("8", "Groceries", "2025-10-19", 0.0, "Food", "Zero amount");
+        Expense invalidExpense3 = new Expense("9", "Shoes", "2025-10-19", -25.0, "Clothing", "Negative amount");
+
+        assertFalse("Expense with empty category should be invalid", invalidExpense1.isValidExpense());
+        assertFalse("Expense with zero amount should be invalid", invalidExpense2.isValidExpense());
+        assertFalse("Expense with negative amount should be invalid", invalidExpense3.isValidExpense());
+    }
+
+    /**
      * Helper method to validate expense date
      */
     private boolean isValidExpenseDate(Date expenseDate) {

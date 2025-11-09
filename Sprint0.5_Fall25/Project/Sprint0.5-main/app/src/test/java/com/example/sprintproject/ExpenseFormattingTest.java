@@ -231,5 +231,37 @@ public class ExpenseFormattingTest {
         assertEquals("Invalid priority should return 'Unknown'", 
                      "Unknown", result);
     }
+
+    /**
+     * Test 15: getFormattedAmount handles null currency gracefully
+     */
+    @Test
+    public void testGetFormattedAmount_NullCurrency() {
+        testExpense.setAmount(99.99);
+        testExpense.setCurrency(null);
+
+        String formatted = testExpense.getFormattedAmount();
+
+        assertTrue("Formatted amount should still include number even if currency is null",
+                formatted.contains("99.99"));
+        assertFalse("Formatted amount should not contain 'null' string",
+                    formatted.toLowerCase().contains("null"));
+    }
+
+
+    /**
+     * Test 16: getAmountInCents handles zero and rounding edge cases
+     */
+    @Test
+    public void testGetAmountInCents_ZeroAndRounding() {
+        testExpense.setAmount(0.0);
+        assertEquals("Zero amount should convert to 0 cents", 
+                    0.0, testExpense.getAmountInCents(), 0.01);
+
+        testExpense.setAmount(12.345); // 12 dollars and 34.5 cents
+        assertEquals("Should round correctly to nearest cent", 
+                    1235.0, testExpense.getAmountInCents(), 0.01);
+    }
+
 }
 
