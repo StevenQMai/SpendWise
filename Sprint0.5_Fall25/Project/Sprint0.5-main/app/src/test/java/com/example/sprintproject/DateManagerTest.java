@@ -34,14 +34,14 @@ public class DateManagerTest {
     public void testGetFormattedAmount_DefaultCurrency() {
         testExpense.setAmount(1234.56);
         testExpense.setCurrency("USD");
-        
+
         String formatted = testExpense.getFormattedAmount();
-        
+
         // Should format as "USD 1,234.56"
-        assertTrue("Formatted amount should contain currency", 
-                   formatted.contains("USD"));
-        assertTrue("Formatted amount should contain formatted number", 
-                   formatted.contains("1,234.56"));
+        assertTrue("Formatted amount should contain currency",
+                formatted.contains("USD"));
+        assertTrue("Formatted amount should contain formatted number",
+                formatted.contains("1,234.56"));
     }
 
     /**
@@ -51,11 +51,11 @@ public class DateManagerTest {
     public void testGetFormattedAmount_SmallAmount() {
         testExpense.setAmount(5.50);
         testExpense.setCurrency("USD");
-        
+
         String formatted = testExpense.getFormattedAmount();
-        
-        assertEquals("Small amount should format correctly", 
-                     "USD 5.50", formatted);
+
+        assertEquals("Small amount should format correctly",
+                "USD 5.50", formatted);
     }
 
     /**
@@ -65,12 +65,12 @@ public class DateManagerTest {
     public void testGetFormattedAmount_LargeAmount() {
         testExpense.setAmount(1234567.89);
         testExpense.setCurrency("USD");
-        
+
         String formatted = testExpense.getFormattedAmount();
-        
+
         // Should have commas for thousands
-        assertTrue("Large amount should have comma separators", 
-                   formatted.contains("1,234,567.89"));
+        assertTrue("Large amount should have comma separators",
+                formatted.contains("1,234,567.89"));
     }
 
     /**
@@ -79,16 +79,16 @@ public class DateManagerTest {
     @Test
     public void testGetFormattedDate_ValidDate() {
         testExpense.setDate("2024-10-15");
-        
+
         String formatted = testExpense.getFormattedDate();
-        
+
         // Should format as "Oct 15, 2024"
-        assertTrue("Formatted date should contain month abbreviation", 
-                   formatted.contains("Oct"));
-        assertTrue("Formatted date should contain day", 
-                   formatted.contains("15"));
-        assertTrue("Formatted date should contain year", 
-                   formatted.contains("2024"));
+        assertTrue("Formatted date should contain month abbreviation",
+                formatted.contains("Oct"));
+        assertTrue("Formatted date should contain day",
+                formatted.contains("15"));
+        assertTrue("Formatted date should contain year",
+                formatted.contains("2024"));
     }
 
     /**
@@ -97,12 +97,12 @@ public class DateManagerTest {
     @Test
     public void testGetFormattedDate_InvalidDate() {
         testExpense.setDate("invalid-date");
-        
+
         String formatted = testExpense.getFormattedDate();
-        
+
         // Should return original date string if parsing fails
-        assertEquals("Invalid date should return original string", 
-                     "invalid-date", formatted);
+        assertEquals("Invalid date should return original string",
+                "invalid-date", formatted);
     }
 
     /**
@@ -111,16 +111,16 @@ public class DateManagerTest {
     @Test
     public void testGetShortDescription_LongDescription() {
         String longDescription = "This is a very long description that exceeds " +
-                                "fifty characters and should be truncated with ellipsis";
+                "fifty characters and should be truncated with ellipsis";
         testExpense.setDescription(longDescription);
-        
+
         String shortDesc = testExpense.getShortDescription();
-        
+
         // Should be truncated to 47 chars + "..."
-        assertTrue("Short description should be truncated", 
-                   shortDesc.length() <= 50);
-        assertTrue("Short description should end with ellipsis", 
-                   shortDesc.endsWith("..."));
+        assertTrue("Short description should be truncated",
+                shortDesc.length() <= 50);
+        assertTrue("Short description should end with ellipsis",
+                shortDesc.endsWith("..."));
     }
 
     /**
@@ -130,11 +130,11 @@ public class DateManagerTest {
     public void testGetShortDescription_ShortDescription() {
         String shortDescription = "Short description";
         testExpense.setDescription(shortDescription);
-        
+
         String result = testExpense.getShortDescription();
-        
-        assertEquals("Short description should not be truncated", 
-                     shortDescription, result);
+
+        assertEquals("Short description should not be truncated",
+                shortDescription, result);
     }
 
     /**
@@ -143,9 +143,9 @@ public class DateManagerTest {
     @Test
     public void testGetShortDescription_NullDescription() {
         testExpense.setDescription(null);
-        
+
         String result = testExpense.getShortDescription();
-        
+
         assertNull("Null description should return null", result);
     }
 
@@ -155,11 +155,11 @@ public class DateManagerTest {
     @Test
     public void testGetAmountInCents_ConvertsCorrectly() {
         testExpense.setAmount(12.34);
-        
+
         double cents = testExpense.getAmountInCents();
-        
-        assertEquals("Amount should convert to cents correctly", 
-                     1234.0, cents, 0.01);
+
+        assertEquals("Amount should convert to cents correctly",
+                1234.0, cents, 0.01);
     }
 
     /**
@@ -169,7 +169,7 @@ public class DateManagerTest {
     public void testIsHighPriority_HighPriority() {
         testExpense.setPriority(4);
         assertTrue("Priority 4 should be high", testExpense.isHighPriority());
-        
+
         testExpense.setPriority(5);
         assertTrue("Priority 5 should be high", testExpense.isHighPriority());
     }
@@ -181,7 +181,7 @@ public class DateManagerTest {
     public void testIsHighPriority_LowPriority() {
         testExpense.setPriority(3);
         assertFalse("Priority 3 should not be high", testExpense.isHighPriority());
-        
+
         testExpense.setPriority(1);
         assertFalse("Priority 1 should not be high", testExpense.isHighPriority());
     }
@@ -193,7 +193,7 @@ public class DateManagerTest {
     public void testIsLowPriority_LowPriority() {
         testExpense.setPriority(1);
         assertTrue("Priority 1 should be low", testExpense.isLowPriority());
-        
+
         testExpense.setPriority(2);
         assertTrue("Priority 2 should be low", testExpense.isLowPriority());
     }
@@ -205,16 +205,16 @@ public class DateManagerTest {
     public void testGetPriorityString_AllLevels() {
         testExpense.setPriority(1);
         assertEquals("Low", testExpense.getPriorityString());
-        
+
         testExpense.setPriority(2);
         assertEquals("Medium-Low", testExpense.getPriorityString());
-        
+
         testExpense.setPriority(3);
         assertEquals("Medium", testExpense.getPriorityString());
-        
+
         testExpense.setPriority(4);
         assertEquals("High", testExpense.getPriorityString());
-        
+
         testExpense.setPriority(5);
         assertEquals("Critical", testExpense.getPriorityString());
     }
@@ -225,11 +225,40 @@ public class DateManagerTest {
     @Test
     public void testGetPriorityString_InvalidPriority() {
         testExpense.setPriority(99);
-        
+
         String result = testExpense.getPriorityString();
-        
-        assertEquals("Invalid priority should return 'Unknown'", 
-                     "Unknown", result);
+
+        assertEquals("Invalid priority should return 'Unknown'",
+                "Unknown", result);
     }
+
+    /**
+     * Test 15: this method should not truncate when the word is 50 characters.
+     */
+    @Test
+    public void testGetShortDescription_ExactAmount() {
+        String string = "12345678901234567890123456789012345678901234567890";
+        testExpense.setDescription(string);
+
+        String result = testExpense.getShortDescription();
+
+        assertEquals("The exact 50-character description is the same", string, result);
+    }
+
+    /**
+     * Test 16: this method returns false for medium priority(3).
+     */
+    @Test
+    public void testisLowPriority_RelativePriority() {
+        testExpense.setPriority(3);
+
+
+    assertFalse("Priority 3 is not low",testExpense.isLowPriority());
+    }
+
 }
+
+
+
+
 
