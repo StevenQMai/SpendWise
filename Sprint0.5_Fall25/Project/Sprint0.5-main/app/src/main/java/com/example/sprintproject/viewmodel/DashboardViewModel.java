@@ -165,29 +165,35 @@ public class DashboardViewModel extends ViewModel {
         });
         
         // Listener for expenses that gets updated in real time
-        expenseListener = expenseRepository.addExpenseListener(new ExpenseRepository.ExpenseCallback() {
-            @Override
-            public void onSuccess(List<Expense> expenses) {
-                budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
+        expenseListener = expenseRepository.addExpenseListener(
+                new ExpenseRepository.ExpenseCallback() {
                     @Override
-                    public void onSuccess(List<Budget> budgets) {
-                        processBudgetDataWithExpenses(budgets, expenses, DashboardViewModel.this.currentTimeMillis);
-                        isLoading.setValue(false);
+                    public void onSuccess(List<Expense> expenses) {
+                        budgetRepository.getBudgetsSorted(
+                                new BudgetRepository.BudgetCallback() {
+                                    @Override
+                                    public void onSuccess(List<Budget> budgets) {
+                                        processBudgetDataWithExpenses(budgets,
+                                                expenses,
+                                                DashboardViewModel.this.currentTimeMillis);
+                                        isLoading.setValue(false);
+                                    }
+                                    
+                                    @Override
+                                    public void onError(String error) {
+                                        processBudgetDataWithExpenses(new ArrayList<>(),
+                                                expenses,
+                                                DashboardViewModel.this.currentTimeMillis);
+                                        isLoading.setValue(false);
+                                    }
+                                });
                     }
                     
                     @Override
                     public void onError(String error) {
-                        processBudgetDataWithExpenses(new ArrayList<>(), expenses, DashboardViewModel.this.currentTimeMillis);
-                        isLoading.setValue(false);
+                        // If expense listener fails, budget listener will handle updates
                     }
                 });
-            }
-            
-            @Override
-            public void onError(String error) {
-                // If expense listener fails, budget listener will handle updates
-            }
-        });
     }
     
     /**

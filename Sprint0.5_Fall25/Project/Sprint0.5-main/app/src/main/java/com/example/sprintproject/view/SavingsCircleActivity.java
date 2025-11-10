@@ -18,7 +18,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.sprintproject.R;
-import com.example.sprintproject.model.CircleInvitation;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.util.IncomingInvitationAdapter;
@@ -52,7 +51,13 @@ public class SavingsCircleActivity extends AppCompatActivity {
     private SavingsCircleAdapter adapter;
     
     @SuppressWarnings("squid:S1450") // Required for RecyclerView adapter
-    private InvitationAdapter invitationAdapter;
+    private IncomingInvitationAdapter invitationAdapter;
+    
+    @SuppressWarnings("squid:S1450") // Required for UI updates
+    private RecyclerView incomingInvitesRecyclerView;
+    
+    @SuppressWarnings("squid:S1450") // Required for UI updates
+    private TextView emptyInvitesText;
     
     @SuppressWarnings("squid:S1450") // Required for UI updates
     private RecyclerView invitationsRecyclerView;
@@ -133,14 +138,6 @@ public class SavingsCircleActivity extends AppCompatActivity {
         // Observe pending invitations
         viewModel.getPendingInvitations().observe(this, invitations -> {
             if (invitations != null) {
-                invitationAdapter.updateInvitations(invitations);
-                updateInvitationsVisibility(!invitations.isEmpty());
-            }
-        });
-        
-        // Observe pending invitations
-        viewModel.getPendingInvitations().observe(this, invitations -> {
-            if (invitations != null) {
                 invitationAdapter.setInvitations(invitations);
                 if (invitations.isEmpty()) {
                     emptyInvitesText.setVisibility(View.VISIBLE);
@@ -154,28 +151,10 @@ public class SavingsCircleActivity extends AppCompatActivity {
     }
     
     private void setupRecyclerView() {
-        adapter = new SavingsCircleAdapter(new ArrayList<>(), 
+        adapter = new SavingsCircleAdapter(new ArrayList<>(),
             this::onCircleClicked);
         circlesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         circlesRecyclerView.setAdapter(adapter);
-        
-        // Setup invitations RecyclerView
-        invitationAdapter = new InvitationAdapter(new ArrayList<>(), 
-            new InvitationAdapter.OnInvitationActionListener() {
-                @Override
-                public void onAccept(CircleInvitation invitation) {
-                    viewModel.acceptInvitation(invitation.getCircleId(), 
-                                             invitation.getInvitationId());
-                }
-                
-                @Override
-                public void onDecline(CircleInvitation invitation) {
-                    viewModel.declineInvitation(invitation.getCircleId(), 
-                                              invitation.getInvitationId());
-                }
-            });
-        invitationsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-        invitationsRecyclerView.setAdapter(invitationAdapter);
     }
     
     private void setupIncomingInvitesRecyclerView() {
