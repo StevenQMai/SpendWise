@@ -175,8 +175,10 @@ public class SavingsCircleActivity extends AppCompatActivity {
     }
     
     private void onCircleClicked(SavingsCircle circle) {
-        Toast.makeText(this, "Circle Details: " + circle.getGroupName(), 
-                      Toast.LENGTH_SHORT).show();
+        // Navigate to circle details screen
+        Intent intent = new Intent(this, SavingsCircleDetailsActivity.class);
+        intent.putExtra("CIRCLE_ID", circle.getCircleId());
+        startActivity(intent);
     }
     
     private void onInviteClicked(SavingsCircle circle) {

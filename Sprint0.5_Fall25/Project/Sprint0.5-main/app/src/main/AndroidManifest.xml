@@ -74,6 +74,11 @@
             android:name=".view.SavingsCircleActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".view.SavingsCircleDetailsActivity"
+            android:exported="false"
+            android:parentActivityName=".view.SavingsCircleActivity" />
+
         <!-- Chatbot Activity -->
         <activity
             android:name=".view.ChatbotActivity"
