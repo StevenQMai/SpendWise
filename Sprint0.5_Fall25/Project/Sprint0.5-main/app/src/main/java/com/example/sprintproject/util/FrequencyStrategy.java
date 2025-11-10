@@ -1,7 +1,5 @@
 package com.example.sprintproject.util;
 
-import java.util.Calendar;
-
 /**
  * Strategy interface for calculating challenge period dates based on frequency.
  * Implements Strategy pattern for runtime behavior selection.

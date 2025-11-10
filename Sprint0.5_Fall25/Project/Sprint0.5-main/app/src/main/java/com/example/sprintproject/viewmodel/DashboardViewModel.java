@@ -56,18 +56,26 @@ public class DashboardViewModel extends ViewModel {
     private int nextColorIndex = 0;
     
     // LiveData for UI observation
-    private final MutableLiveData<List<PieEntry>> pieChartData = new MutableLiveData<>(new ArrayList<>());
-    private final MutableLiveData<List<BarEntry>> barChartData = new MutableLiveData<>(new ArrayList<>()); // Spent data
-    private final MutableLiveData<List<BarEntry>> barChartBudgetData = new MutableLiveData<>(new ArrayList<>()); // Budget data
-    private final MutableLiveData<List<String>> barChartLabels = new MutableLiveData<>(new ArrayList<>());
-    private final MutableLiveData<List<Integer>> chartColors = new MutableLiveData<>(new ArrayList<>()); // Pie chart colors
-    private final MutableLiveData<List<Integer>> barChartColors = new MutableLiveData<>(new ArrayList<>()); // Bar chart colors (separate)
+    private final MutableLiveData<List<PieEntry>> pieChartData =
+            new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<BarEntry>> barChartData =
+            new MutableLiveData<>(new ArrayList<>()); // Spent data
+    private final MutableLiveData<List<BarEntry>> barChartBudgetData =
+            new MutableLiveData<>(new ArrayList<>()); // Budget data
+    private final MutableLiveData<List<String>> barChartLabels =
+            new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<Integer>> chartColors =
+            new MutableLiveData<>(new ArrayList<>()); // Pie chart colors
+    private final MutableLiveData<List<Integer>> barChartColors =
+            new MutableLiveData<>(new ArrayList<>()); // Bar chart colors (separate)
     private final MutableLiveData<Double> totalSpent = new MutableLiveData<>(0.0);
     private final MutableLiveData<Double> totalRemaining = new MutableLiveData<>(0.0);
-    private final MutableLiveData<Map<String, CategoryBudgetData>> categoryBreakdown = new MutableLiveData<>(new HashMap<>());
+    private final MutableLiveData<Map<String, CategoryBudgetData>> categoryBreakdown =
+            new MutableLiveData<>(new HashMap<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
-    private final MutableLiveData<List<SavingsCircle>> savingsCircles = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<SavingsCircle>> savingsCircles =
+            new MutableLiveData<>(new ArrayList<>());
     
     public DashboardViewModel() {
         budgetRepository = BudgetRepository.getInstance();
@@ -184,12 +192,14 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Load expenses and combine with budget data for accurate calculations
+     * @param budgets List of Budget objects
      */
     private void loadExpensesAndProcessData(List<Budget> budgets) {
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
             @Override
             public void onSuccess(List<Expense> expenses) {
-                processBudgetDataWithExpenses(budgets, expenses, DashboardViewModel.this.currentTimeMillis);
+                processBudgetDataWithExpenses(budgets, expenses,
+                        DashboardViewModel.this.currentTimeMillis);
                 isLoading.setValue(false);
             }
             
@@ -282,6 +292,8 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Process budget data and compute all dashboard metrics
+     * @param budgets List of Budget objects
+     * @param currentTimeMillis Current timestamp in milliseconds
      */
     private void processBudgetData(List<Budget> budgets, long currentTimeMillis) {
         double totalBudgeted = 0.0;
@@ -335,12 +347,16 @@ public class DashboardViewModel extends ViewModel {
      * Process budget data WITH actual expense calculations
      * - Pie chart: Shows expenses from current month only
      * - Bar chart: Shows budget.currentSpent (spending linked to active budgets) vs budget amount
+     * @param budgets List of Budget objects
+     * @param expenses List of Expense objects
+     * @param currentTimeMillis Current timestamp in milliseconds
      */
-    private void processBudgetDataWithExpenses(List<Budget> budgets, List<Expense> expenses, long currentTimeMillis) {
+    private void processBudgetDataWithExpenses(List<Budget> budgets, List<Expense> expenses,
+                                               long currentTimeMillis) {
         double totalBudgeted = 0.0;
         double totalBudgetedForRemaining = 0.0; // Only budgets that haven't ended
-        Map<String, Double> spentByCategory = new HashMap<>(); // Current month spending (for pie chart)
-        Map<String, Double> totalSpentByCategory = new HashMap<>(); // Budget's currentSpent (for bar chart)
+        Map<String, Double> spentByCategory = new HashMap<>(); // Current month spending
+        Map<String, Double> totalSpentByCategory = new HashMap<>(); // Budget's currentSpent
         Map<String, Double> budgetByCategory = new HashMap<>();
         
         // Get current month's start and end timestamps for expense filtering
@@ -362,8 +378,9 @@ public class DashboardViewModel extends ViewModel {
                 double budgeted = budget.getTotalAmount();
                 double currentSpent = budget.getCurrentSpent();
                 
-                android.util.Log.d("DashboardViewModel", "Active Budget - Category: " + category + 
-                    ", Amount: " + budgeted + ", CurrentSpent: " + currentSpent + ", EndDate: " + budget.getEndDate());
+                android.util.Log.d("DashboardViewModel", "Active Budget - Category: "
+                        + category + ", Amount: " + budgeted + ", CurrentSpent: "
+                        + currentSpent + ", EndDate: " + budget.getEndDate());
                 
                 totalBudgeted += budgeted;
                 totalBudgetedForRemaining += budgeted;
@@ -391,10 +408,11 @@ public class DashboardViewModel extends ViewModel {
             String expenseCategory = expense.getCategory();
             double amount = expense.getAmount();
             
-            android.util.Log.d("DashboardViewModel", "Expense - Category: " + expenseCategory + 
-                ", Amount: " + amount + ", Time: " + expenseTime + 
-                ", InCurrentMonth: " + (expenseTime >= monthStart && expenseTime <= monthEnd) +
-                ", HasActiveBudget: " + budgetByCategory.containsKey(expenseCategory));
+            android.util.Log.d("DashboardViewModel", "Expense - Category: " + expenseCategory
+                    + ", Amount: " + amount + ", Time: " + expenseTime
+                    + ", InCurrentMonth: " + (expenseTime >= monthStart
+                    && expenseTime <= monthEnd) + ", HasActiveBudget: "
+                    + budgetByCategory.containsKey(expenseCategory));
             
             // For pie chart: current month only
             if (expenseTime >= monthStart && expenseTime <= monthEnd) {
@@ -405,10 +423,12 @@ public class DashboardViewModel extends ViewModel {
         
         android.util.Log.d("DashboardViewModel", "=== FINAL TOTALS ===");
         for (String category : budgetByCategory.keySet()) {
-            android.util.Log.d("DashboardViewModel", "Category: " + category + 
-                " | Budget: " + budgetByCategory.get(category) + 
-                " | Budget CurrentSpent: " + totalSpentByCategory.getOrDefault(category, 0.0) +
-                " | Current Month Spent: " + spentByCategory.getOrDefault(category, 0.0));
+            android.util.Log.d("DashboardViewModel", "Category: " + category
+                    + " | Budget: " + budgetByCategory.get(category)
+                    + " | Budget CurrentSpent: "
+                    + totalSpentByCategory.getOrDefault(category, 0.0)
+                    + " | Current Month Spent: "
+                    + spentByCategory.getOrDefault(category, 0.0));
         }
         
         // Calculate total spent (from current month expenses only)
@@ -445,7 +465,8 @@ public class DashboardViewModel extends ViewModel {
         
         // Prepare chart data
         preparePieChartData(spentByCategory); // Current month for pie
-        prepareBarChartData(totalSpentByCategory, budgetByCategory); // All-time spent vs budget for stacked bar
+        prepareBarChartData(totalSpentByCategory, budgetByCategory);
+        // All-time spent vs budget for stacked bar
     }
     
     /**
@@ -478,6 +499,10 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Check if an expense falls within a budget's active period
+     * @param expense Expense to check
+     * @param budget Budget to check against
+     * @param currentTime Current timestamp
+     * @return true if expense is in budget period
      */
     private boolean isExpenseInBudgetPeriod(Expense expense, Budget budget, long currentTime) {
         long expenseTime = expense.getTimestamp();
@@ -502,8 +527,14 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Check if a timestamp is in any rolled-over period up to currentTime
+     * @param timestamp Timestamp to check
+     * @param originalStart Original start timestamp
+     * @param currentTime Current timestamp
+     * @param periodDays Period length in days
+     * @return true if timestamp is in rolled-over period
      */
-    private boolean isTimeInRolledOverPeriod(long timestamp, long originalStart, long currentTime, int periodDays) {
+    private boolean isTimeInRolledOverPeriod(long timestamp, long originalStart,
+                                             long currentTime, int periodDays) {
         long periodMillis = periodDays * 24L * 60L * 60L * 1000L;
         
         // Find which period the timestamp falls into
@@ -524,6 +555,7 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Prepare pie chart data from spending by category
+     * @param spentByCategory Map of category to spent amount
      */
     private void preparePieChartData(Map<String, Double> spentByCategory) {
         List<PieEntry> entries = new ArrayList<>();
@@ -537,7 +569,8 @@ public class DashboardViewModel extends ViewModel {
                 
                 // Assign consistent color for this category
                 if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category, availableColors[nextColorIndex % availableColors.length]);
+                    categoryColorMap.put(category,
+                            availableColors[nextColorIndex % availableColors.length]);
                     nextColorIndex++;
                 }
                 colors.add(categoryColorMap.get(category));
@@ -548,11 +581,14 @@ public class DashboardViewModel extends ViewModel {
         chartColors.postValue(colors);
     }
     
-        /**
-     * Prepare overlaid bar chart data - shows TOTAL SPENT (solid) overlaid on TOTAL BUDGET (opaque)
-     * Creates two separate bar datasets that will be rendered on top of each other
+    /**
+     * Prepare overlaid bar chart data - shows TOTAL SPENT (solid) overlaid on
+     * TOTAL BUDGET (opaque). Creates two separate bar datasets that will be
+     * rendered on top of each other
+     * @param totalSpentByCategory Map of category to total spent
+     * @param budgetByCategory Map of category to budget
      */
-    private void prepareBarChartData(Map<String, Double> totalSpentByCategory, 
+    private void prepareBarChartData(Map<String, Double> totalSpentByCategory,
                                      Map<String, Double> budgetByCategory) {
         List<BarEntry> spentEntries = new ArrayList<>();
         List<BarEntry> budgetEntries = new ArrayList<>();
@@ -575,7 +611,8 @@ public class DashboardViewModel extends ViewModel {
                 
                 // Assign color if not already assigned
                 if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category, availableColors[nextColorIndex % availableColors.length]);
+                    categoryColorMap.put(category,
+                            availableColors[nextColorIndex % availableColors.length]);
                     nextColorIndex++;
                 }
                 colors.add(categoryColorMap.get(category));
@@ -595,6 +632,9 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Check if a budget is active in the current period
+     * @param budget Budget to check
+     * @param currentTime Current timestamp
+     * @return true if budget is in current period
      */
     private boolean isInCurrentPeriod(Budget budget, long currentTime) {
         long startDate = budget.getStartDate();
@@ -620,6 +660,10 @@ public class DashboardViewModel extends ViewModel {
     
     /**
      * Check if current time is in a rolled-over period
+     * @param originalStart Original start timestamp
+     * @param currentTime Current timestamp
+     * @param periodDays Period length in days
+     * @return true if in rolled-over period
      */
     private boolean isInRolledOverPeriod(long originalStart, long currentTime, int periodDays) {
         long periodMillis = periodDays * 24L * 60L * 60L * 1000L;

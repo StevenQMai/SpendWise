@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import com.example.sprintproject.R;
-import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.viewmodel.DashboardViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
@@ -45,7 +44,6 @@ import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.github.mikephil.charting.formatter.PercentFormatter;
-import com.github.mikephil.charting.utils.ColorTemplate;
 
 
 
@@ -191,9 +189,9 @@ public class MainActivity extends AppCompatActivity {
         // Observe pie chart data and colors together
         viewModel.getPieChartData().observe(this, pieEntries -> {
             List<Integer> colors = viewModel.getChartColors().getValue();
-            if (pieEntries != null && !pieEntries.isEmpty() && 
-                colors != null && !colors.isEmpty() && 
-                colors.size() == pieEntries.size()) {
+            if (pieEntries != null && !pieEntries.isEmpty()
+                && colors != null && !colors.isEmpty()
+                && colors.size() == pieEntries.size()) {
                 renderCategoryPie(pieEntries, colors);
             } else {
                 clearPieChart();
@@ -203,9 +201,9 @@ public class MainActivity extends AppCompatActivity {
         // Also observe pie chart colors to trigger chart update when colors are ready
         viewModel.getChartColors().observe(this, colors -> {
             List<PieEntry> pieEntries = viewModel.getPieChartData().getValue();
-            if (pieEntries != null && !pieEntries.isEmpty() && 
-                colors != null && !colors.isEmpty() && 
-                colors.size() == pieEntries.size()) {
+            if (pieEntries != null && !pieEntries.isEmpty()
+                && colors != null && !colors.isEmpty()
+                && colors.size() == pieEntries.size()) {
                 renderCategoryPie(pieEntries, colors);
             }
         });
@@ -215,11 +213,11 @@ public class MainActivity extends AppCompatActivity {
             List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
             List<String> labels = viewModel.getBarChartLabels().getValue();
             List<Integer> colors = viewModel.getBarChartColors().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty() && 
-                budgetEntries != null && !budgetEntries.isEmpty() &&
-                labels != null && !labels.isEmpty() &&
-                colors != null && !colors.isEmpty() && 
-                colors.size() == spentEntries.size()) {
+            if (spentEntries != null && !spentEntries.isEmpty()
+                && budgetEntries != null && !budgetEntries.isEmpty()
+                && labels != null && !labels.isEmpty()
+                && colors != null && !colors.isEmpty()
+                && colors.size() == spentEntries.size()) {
                 renderBudgetBar(spentEntries, budgetEntries, labels, colors);
             } else {
                 clearBarChart();
@@ -231,11 +229,11 @@ public class MainActivity extends AppCompatActivity {
             List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
             List<String> labels = viewModel.getBarChartLabels().getValue();
             List<Integer> colors = viewModel.getBarChartColors().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty() && 
-                budgetEntries != null && !budgetEntries.isEmpty() &&
-                labels != null && !labels.isEmpty() &&
-                colors != null && !colors.isEmpty() && 
-                colors.size() == spentEntries.size()) {
+            if (spentEntries != null && !spentEntries.isEmpty()
+                && budgetEntries != null && !budgetEntries.isEmpty()
+                && labels != null && !labels.isEmpty()
+                && colors != null && !colors.isEmpty()
+                && colors.size() == spentEntries.size()) {
                 renderBudgetBar(spentEntries, budgetEntries, labels, colors);
             }
         });
@@ -245,11 +243,11 @@ public class MainActivity extends AppCompatActivity {
             List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
             List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
             List<Integer> colors = viewModel.getBarChartColors().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty() && 
-                budgetEntries != null && !budgetEntries.isEmpty() &&
-                labels != null && !labels.isEmpty() &&
-                colors != null && !colors.isEmpty() && 
-                colors.size() == spentEntries.size()) {
+            if (spentEntries != null && !spentEntries.isEmpty()
+                && budgetEntries != null && !budgetEntries.isEmpty()
+                && labels != null && !labels.isEmpty()
+                && colors != null && !colors.isEmpty()
+                && colors.size() == spentEntries.size()) {
                 renderBudgetBar(spentEntries, budgetEntries, labels, colors);
             }
         });
@@ -259,11 +257,11 @@ public class MainActivity extends AppCompatActivity {
             List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
             List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
             List<String> labels = viewModel.getBarChartLabels().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty() && 
-                budgetEntries != null && !budgetEntries.isEmpty() &&
-                labels != null && !labels.isEmpty() &&
-                colors != null && !colors.isEmpty() && 
-                colors.size() == spentEntries.size()) {
+            if (spentEntries != null && !spentEntries.isEmpty()
+                && budgetEntries != null && !budgetEntries.isEmpty()
+                && labels != null && !labels.isEmpty()
+                && colors != null && !colors.isEmpty()
+                && colors.size() == spentEntries.size()) {
                 renderBudgetBar(spentEntries, budgetEntries, labels, colors);
             }
         });
@@ -411,8 +409,10 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Update the category breakdown RecyclerView with current budget data
+     * @param categoryData Map of category name to CategoryBudgetData
      */
-    private void updateCategoryBreakdown(Map<String, DashboardViewModel.CategoryBudgetData> categoryData) {
+    private void updateCategoryBreakdown(Map<String,
+            DashboardViewModel.CategoryBudgetData> categoryData) {
         List<CategoryBudgetAdapter.CategoryBudgetItem> categoryItems = new ArrayList<>();
         
         // Build category items from the data
@@ -463,10 +463,12 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Render pie chart with enhanced styling
+     * @param entries List of PieEntry objects
+     * @param colors List of colors for pie slices
      */
     private void renderCategoryPie(List<PieEntry> entries, List<Integer> colors) {
-        if (pieChart == null || entries == null || entries.isEmpty() || 
-            colors == null || colors.isEmpty() || colors.size() != entries.size()) {
+        if (pieChart == null || entries == null || entries.isEmpty()
+            || colors == null || colors.isEmpty() || colors.size() != entries.size()) {
             return;
         }
 
@@ -511,13 +513,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Render stacked bar chart showing spent (bottom) and total budget (top) for each category
+     * Render stacked bar chart showing spent (bottom) and total budget (top)
+     * for each category
+     * @param spentEntries List of spent amounts
+     * @param budgetEntries List of budget amounts
+     * @param labels List of category labels
+     * @param colors List of colors for bars
      */
-    private void renderBudgetBar(List<BarEntry> spentEntries, List<BarEntry> budgetEntries, 
+    private void renderBudgetBar(List<BarEntry> spentEntries, List<BarEntry> budgetEntries,
                                  List<String> labels, List<Integer> colors) {
-        if (barChart == null || spentEntries == null || spentEntries.isEmpty() ||
-            budgetEntries == null || budgetEntries.isEmpty() ||
-            colors == null || colors.isEmpty() || colors.size() != spentEntries.size()) {
+        if (barChart == null || spentEntries == null || spentEntries.isEmpty()
+            || budgetEntries == null || budgetEntries.isEmpty()
+            || colors == null || colors.isEmpty() || colors.size() != spentEntries.size()) {
             return;
         }
 
@@ -551,7 +558,8 @@ public class MainActivity extends AppCompatActivity {
         
         // Configure X axis
         barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
-        barChart.getXAxis().setPosition(com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM);
+        barChart.getXAxis().setPosition(
+                com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM);
         barChart.getXAxis().setGranularity(1f);
         barChart.getXAxis().setGranularityEnabled(true);
         barChart.getXAxis().setDrawGridLines(false);
@@ -580,6 +588,9 @@ public class MainActivity extends AppCompatActivity {
     
     /**
      * Adjust color alpha (transparency) for opaque effect
+     * @param color Original color
+     * @param factor Alpha factor (0.0 to 1.0)
+     * @return Color with adjusted alpha
      */
     private int adjustColorAlpha(int color, float factor) {
         int alpha = Math.round(255 * factor); // Use fixed alpha based on factor

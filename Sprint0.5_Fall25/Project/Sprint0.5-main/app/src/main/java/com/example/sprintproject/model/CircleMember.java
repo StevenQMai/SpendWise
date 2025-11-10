@@ -159,9 +159,9 @@ public class CircleMember {
      * @return true if member reached goal while period was active
      */
     public boolean hasCompletedGoal(double goalAmount, long currentTime) {
-        return contribution >= goalAmount && 
-               !hasPeriodEnded(currentTime) && 
-               isActive();
+        return contribution >= goalAmount
+               && !hasPeriodEnded(currentTime)
+               && isActive();
     }
     
     /**

@@ -23,7 +23,8 @@ import java.util.Locale;
  * Adapter for displaying savings circles in the dashboard
  * Shows condensed view with key metrics
  */
-public class DashboardCircleAdapter extends RecyclerView.Adapter<DashboardCircleAdapter.CircleViewHolder> {
+public class DashboardCircleAdapter extends
+        RecyclerView.Adapter<DashboardCircleAdapter.CircleViewHolder> {
 
     private List<SavingsCircle> circles;
     private final Context context;

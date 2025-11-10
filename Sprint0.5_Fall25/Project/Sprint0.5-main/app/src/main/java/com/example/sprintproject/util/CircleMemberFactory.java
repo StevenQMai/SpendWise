@@ -74,6 +74,32 @@ public class CircleMemberFactory {
     }
     
     /**
+     * Create a CircleMember from an invitation acceptance with frequency
+     * Used when we have the invitation data but not full circle access
+     * @param userId User accepting the invitation
+     * @param circleId Circle ID from invitation
+     * @param userEmail User's email
+     * @param frequency Circle frequency from invitation
+     * @return New CircleMember instance, or null if invalid parameters
+     */
+    public static CircleMember createFromInvitationAcceptance(String userId,
+                                                              String circleId,
+                                                              String userEmail,
+                                                              String frequency) {
+        if (userId == null || circleId == null || userEmail == null || frequency == null) {
+            return null;
+        }
+        
+        return new CircleMember(
+            userId,
+            circleId,
+            userEmail,
+            frequency,
+            false  // isCreator = false
+        );
+    }
+    
+    /**
      * Create a CircleMember with custom acceptance time (for testing/migration)
      * @param userId User ID
      * @param circleId Circle ID

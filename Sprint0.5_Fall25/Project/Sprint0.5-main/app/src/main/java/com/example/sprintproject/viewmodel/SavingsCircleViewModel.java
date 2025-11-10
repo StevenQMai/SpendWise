@@ -281,14 +281,6 @@ public class SavingsCircleViewModel extends ViewModel {
         );
     }
     
-    /**
-     * Callback interface for loading members
-     */
-    public interface MembersLoadCallback {
-        void onSuccess(List<CircleMember> members);
-        void onError(String error);
-    }
-    
     @Override
     protected void onCleared() {
         super.onCleared();
@@ -297,5 +289,13 @@ public class SavingsCircleViewModel extends ViewModel {
             circleListener.remove();
             circleListener = null;
         }
+    }
+    
+    /**
+     * Callback interface for loading members
+     */
+    public interface MembersLoadCallback {
+        void onSuccess(List<CircleMember> members);
+        void onError(String error);
     }
 }

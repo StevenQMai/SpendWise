@@ -491,7 +491,8 @@ public class BudgetRepository {
                         }
 
                         // Sort by creation date descending
-                        budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+                        budgets.sort((b1, b2) ->
+                                Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
 
                         android.util.Log.i(TAG, "Real-time update: " + budgets.size() + " budgets");
                         callback.onSuccess(budgets);

@@ -23,7 +23,8 @@ import java.util.Locale;
 /**
  * Adapter for displaying CircleMember items in a RecyclerView.
  */
-public class CircleMemberAdapter extends RecyclerView.Adapter<CircleMemberAdapter.MemberViewHolder> {
+public class CircleMemberAdapter extends
+        RecyclerView.Adapter<CircleMemberAdapter.MemberViewHolder> {
     
     private List<CircleMember> members;
     private final Context context;
@@ -156,17 +157,21 @@ public class CircleMemberAdapter extends RecyclerView.Adapter<CircleMemberAdapte
             // Display period status (check completion first)
             if (member.isCompleted()) {
                 periodStatusText.setText("GOAL ACHIEVED");
-                periodStatusText.setTextColor(context.getResources().getColor(android.R.color.holo_green_light, null));
+                periodStatusText.setTextColor(context.getResources().getColor(
+                        android.R.color.holo_green_light, null));
             } else if (member.hasPeriodEnded(currentTime)) {
                 periodStatusText.setText("Period ended");
-                periodStatusText.setTextColor(context.getResources().getColor(android.R.color.holo_blue_dark, null));
+                periodStatusText.setTextColor(context.getResources().getColor(
+                        android.R.color.holo_blue_dark, null));
             } else if (member.isInActivePeriod(currentTime)) {
                 int daysLeft = member.getDaysRemaining(currentTime);
                 periodStatusText.setText(daysLeft + " days left");
-                periodStatusText.setTextColor(context.getResources().getColor(android.R.color.holo_orange_dark, null));
+                periodStatusText.setTextColor(context.getResources().getColor(
+                        android.R.color.holo_orange_dark, null));
             } else {
                 periodStatusText.setText("Not started");
-                periodStatusText.setTextColor(context.getResources().getColor(android.R.color.darker_gray, null));
+                periodStatusText.setTextColor(context.getResources().getColor(
+                        android.R.color.darker_gray, null));
             }
             
             // Calculate and display progress
