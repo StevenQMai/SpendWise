@@ -52,34 +52,34 @@ public class CircleMemberAdapter extends RecyclerView.Adapter<CircleMemberAdapte
     }
 
     static class MemberViewHolder extends RecyclerView.ViewHolder {
-        private final TextView memberNameText;
-        private final TextView memberRoleText;
-        private final TextView memberContributionText;
+        private final TextView memberEmailText;
+        private final TextView creatorBadge;
+        private final TextView contributionAmountText;
 
         MemberViewHolder(@NonNull View itemView) {
             super(itemView);
-            memberNameText = itemView.findViewById(R.id.memberNameText);
-            memberRoleText = itemView.findViewById(R.id.memberRoleText);
-            memberContributionText = itemView.findViewById(R.id.memberContributionText);
+            memberEmailText = itemView.findViewById(R.id.memberEmailText);
+            creatorBadge = itemView.findViewById(R.id.creatorBadge);
+            contributionAmountText = itemView.findViewById(R.id.contributionAmountText);
         }
 
         void bind(MemberData member) {
             // Display member email or ID
             String displayName = member.getEmail() != null && !member.getEmail().isEmpty()
                     ? member.getEmail() : "Member " + member.getMemberId().substring(0, 8);
-            memberNameText.setText(displayName);
+            memberEmailText.setText(displayName);
 
             // Display role (Creator or Member)
             if (member.isCreator()) {
-                memberRoleText.setText("Creator");
-                memberRoleText.setVisibility(View.VISIBLE);
+                creatorBadge.setText("Creator");
+                creatorBadge.setVisibility(View.VISIBLE);
             } else {
-                memberRoleText.setVisibility(View.GONE);
+                creatorBadge.setVisibility(View.GONE);
             }
 
             // Display contribution
             NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
-            memberContributionText.setText(currencyFormat.format(member.getContribution()));
+            contributionAmountText.setText(currencyFormat.format(member.getContribution()));
         }
     }
 

@@ -60,6 +60,15 @@ public class SavingsCircleActivity extends AppCompatActivity {
     @SuppressWarnings("squid:S1450") // Required for UI updates
     private View invitationsSection;
     
+    @SuppressWarnings("squid:S1450") // Required for incoming invites RecyclerView
+    private RecyclerView incomingInvitesRecyclerView;
+    
+    @SuppressWarnings("squid:S1450") // Required for empty state display
+    private TextView emptyInvitesText;
+    
+    @SuppressWarnings("squid:S1450") // Required for incoming invites adapter
+    private IncomingInvitationAdapter incomingInvitationAdapter;
+    
     private SavingsCircleViewModel viewModel;
     
     //Oncreate for savings circle
@@ -138,10 +147,10 @@ public class SavingsCircleActivity extends AppCompatActivity {
             }
         });
         
-        // Observe pending invitations
+        // Observe pending invitations for incoming invites RecyclerView
         viewModel.getPendingInvitations().observe(this, invitations -> {
             if (invitations != null) {
-                invitationAdapter.setInvitations(invitations);
+                incomingInvitationAdapter.setInvitations(invitations);
                 if (invitations.isEmpty()) {
                     emptyInvitesText.setVisibility(View.VISIBLE);
                     incomingInvitesRecyclerView.setVisibility(View.GONE);
@@ -179,12 +188,12 @@ public class SavingsCircleActivity extends AppCompatActivity {
     }
     
     private void setupIncomingInvitesRecyclerView() {
-        invitationAdapter = new IncomingInvitationAdapter(
+        incomingInvitationAdapter = new IncomingInvitationAdapter(
             this::handleAcceptInvitation,
             this::handleDeclineInvitation
         );
         incomingInvitesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-        incomingInvitesRecyclerView.setAdapter(invitationAdapter);
+        incomingInvitesRecyclerView.setAdapter(incomingInvitationAdapter);
     }
     
     private void handleAcceptInvitation(String invitationId, String circleId) {
