@@ -10,12 +10,14 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.viewmodel.DashboardViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.CategoryBudgetAdapter;
+import com.example.sprintproject.util.DashboardCircleAdapter;
 import com.example.sprintproject.util.DateManager;
 
 import android.app.DatePickerDialog;
@@ -60,6 +62,9 @@ public class MainActivity extends AppCompatActivity {
     private CategoryBudgetAdapter categoryAdapter;
     private ImageView categoryDropdownIcon;
     private View categoryDivider;
+    private RecyclerView savingsCirclesRecyclerView;
+    private TextView emptyCirclesText;
+    private DashboardCircleAdapter circleAdapter;
     private SimpleDateFormat dateFormat;
     private DashboardViewModel viewModel;
     private boolean isCategoryExpanded = false;
@@ -116,6 +121,14 @@ public class MainActivity extends AppCompatActivity {
         
         // Set up collapsible category breakdown
         categoryBreakdownHeader.setOnClickListener(v -> toggleCategoryExpanded());
+        
+        // Initialize savings circles RecyclerView
+        savingsCirclesRecyclerView = findViewById(R.id.savingsCirclesRecyclerView);
+        emptyCirclesText = findViewById(R.id.emptyCirclesText);
+        circleAdapter = new DashboardCircleAdapter(this);
+        LinearLayoutManager circleLayoutManager = new LinearLayoutManager(this);
+        savingsCirclesRecyclerView.setLayoutManager(circleLayoutManager);
+        savingsCirclesRecyclerView.setAdapter(circleAdapter);
         
         dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
@@ -289,6 +302,18 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getErrorMessage().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
                 Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Observe savings circles
+        viewModel.getSavingsCircles().observe(this, circles -> {
+            if (circles != null && !circles.isEmpty()) {
+                circleAdapter.setCircles(circles);
+                savingsCirclesRecyclerView.setVisibility(View.VISIBLE);
+                emptyCirclesText.setVisibility(View.GONE);
+            } else {
+                savingsCirclesRecyclerView.setVisibility(View.GONE);
+                emptyCirclesText.setVisibility(View.VISIBLE);
             }
         });
     }
