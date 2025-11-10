@@ -33,7 +33,7 @@ public class CategoryBudgetAdapter extends RecyclerView.Adapter<CategoryBudgetAd
     }
 
     /**
-     * Update the list of category items and refresh the display
+     * Update the list of category items and refresh the displays
      * @param newCategories new list of category budget items
      */
     public void updateCategories(List<CategoryBudgetItem> newCategories) {

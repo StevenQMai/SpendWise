@@ -152,4 +152,26 @@ public class AppUtilsTest {
         File nonExistent = new File(testDir, "does_not_exist.txt");
         assertFalse("Non-existent file should not exist", nonExistent.exists());
     }
+
+    /**
+     * Test: we need to create a deeper mix directory of folders and files and make sure they are here.
+     *
+     */
+    @Test
+    public void testDeepMixedDirectoryStructure() throws IOException {
+
+        File level1 = new File(testDir, "level1");
+        assertTrue("Level 1 now will be created", level1.mkdir());
+
+        File newlevel1 = new File(level1, FILE1_NAME);
+        assertTrue(MSG_FILE_CREATED, newlevel1.createNewFile());
+        assertTrue(MSG_FILE_EXISTS, newlevel1.exists());
+
+        File newlevel2 = new File(level1, "level2");
+        assertTrue("Level 2 now will be created!", newlevel2.mkdir());
+
+        File[] level2info = newlevel2.listFiles();
+        assertNotNull("Level 2 lists cannot be null!", level2info);
+        assertEquals("Level 2 needs to have 2 files!", 0, level2info.length);
+    }
 }

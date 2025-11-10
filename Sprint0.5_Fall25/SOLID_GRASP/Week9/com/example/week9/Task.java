@@ -1,3 +1,7 @@
+package com.example.week9;
+
+import java.time.LocalDate;
+
 public abstract class Task implements Assignable {
     protected String title;
     protected String description;
@@ -6,7 +10,7 @@ public abstract class Task implements Assignable {
     protected String priority;  // e.g., "Low", "Medium", "High", "Critical"
     protected TeamMember assignee;
 
-    public Task(String title, String description, LocalDate dueDate, String priority) {
+    protected Task(String title, String description, LocalDate dueDate, String priority) {
         this.title = title;
         this.description = description;
         this.dueDate = dueDate;

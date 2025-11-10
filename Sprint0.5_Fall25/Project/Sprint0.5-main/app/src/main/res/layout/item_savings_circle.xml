@@ -137,6 +137,22 @@
             android:textSize="12sp"
             android:textColor="#999999"
             android:layout_marginTop="8dp" />
+
+        <!-- Invite Button (only for creators) -->
+        <Button
+            android:id="@+id/btnInvite"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Invite Members"
+            android:textSize="14sp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:layout_gravity="end"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            android:drawableStart="@android:drawable/ic_menu_add"
+            android:drawablePadding="8dp"
+            style="?attr/materialButtonOutlinedStyle" />
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>
