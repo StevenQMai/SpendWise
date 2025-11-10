@@ -269,9 +269,10 @@ public class ExpenseCreationActivity extends AppCompatActivity {
             
             // Update circle's member contribution
             String userId = com.google.firebase.auth.FirebaseAuth.getInstance()
-                .getCurrentUser() != null ? 
-                com.google.firebase.auth.FirebaseAuth.getInstance()
-                    .getCurrentUser().getUid() : null;
+                .getCurrentUser() != null
+                ? com.google.firebase.auth.FirebaseAuth.getInstance()
+                    .getCurrentUser().getUid()
+                : null;
             
             if (userId != null) {
                 // Note: In a full implementation, we'd get the memberId and update

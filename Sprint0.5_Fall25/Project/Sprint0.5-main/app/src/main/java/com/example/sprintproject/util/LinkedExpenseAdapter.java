@@ -22,7 +22,8 @@ import java.util.Locale;
 /**
  * Adapter for displaying expenses linked to a savings circle
  */
-public class LinkedExpenseAdapter extends RecyclerView.Adapter<LinkedExpenseAdapter.ExpenseViewHolder> {
+public class LinkedExpenseAdapter extends
+        RecyclerView.Adapter<LinkedExpenseAdapter.ExpenseViewHolder> {
 
     private List<Expense> expenses;
     private final Context context;
@@ -78,9 +79,11 @@ public class LinkedExpenseAdapter extends RecyclerView.Adapter<LinkedExpenseAdap
             expenseAmountText.setText(currencyFormat.format(expense.getAmount()));
             
             // Format date
-            SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
+            SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy",
+                    Locale.getDefault());
             try {
-                Date date = new SimpleDateFormat("MM/dd/yyyy", Locale.getDefault()).parse(expense.getDate());
+                Date date = new SimpleDateFormat("MM/dd/yyyy",
+                        Locale.getDefault()).parse(expense.getDate());
                 if (date != null) {
                     expenseDateText.setText(dateFormat.format(date));
                 } else {

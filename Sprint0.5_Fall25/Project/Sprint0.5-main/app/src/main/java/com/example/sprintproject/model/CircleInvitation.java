@@ -16,6 +16,7 @@ public class CircleInvitation {
     private String status;
     private long createdAt;
     private long respondedAt;
+    private String circleFrequency; // Added to avoid permission issues when accepting
     
     // Empty constructor required for Firestore
     public CircleInvitation() {
@@ -32,6 +33,13 @@ public class CircleInvitation {
         this.circleName = circleName;
         this.inviterEmail = inviterEmail;
         this.inviteeEmail = inviteeEmail;
+    }
+    
+    // Constructor with frequency
+    public CircleInvitation(String circleId, String circleName, 
+                           String inviterEmail, String inviteeEmail, String circleFrequency) {
+        this(circleId, circleName, inviterEmail, inviteeEmail);
+        this.circleFrequency = circleFrequency;
     }
     
     /**
@@ -130,5 +138,13 @@ public class CircleInvitation {
     
     public void setRespondedAt(long respondedAt) {
         this.respondedAt = respondedAt;
+    }
+    
+    public String getCircleFrequency() {
+        return circleFrequency;
+    }
+    
+    public void setCircleFrequency(String circleFrequency) {
+        this.circleFrequency = circleFrequency;
     }
 }

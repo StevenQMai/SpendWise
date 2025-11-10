@@ -18,7 +18,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class PendingInvitationAdapter extends RecyclerView.Adapter<PendingInvitationAdapter.InvitationViewHolder> {
+public class PendingInvitationAdapter extends
+        RecyclerView.Adapter<PendingInvitationAdapter.InvitationViewHolder> {
 
     private List<Map<String, Object>> invitations;
     private OnInvitationActionListener listener;
@@ -88,7 +89,8 @@ public class PendingInvitationAdapter extends RecyclerView.Adapter<PendingInvita
                     } else {
                         invitedAt = new Date((Long) invitedAtObj);
                     }
-                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, h:mm a", Locale.getDefault());
+                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, h:mm a",
+                            Locale.getDefault());
                     statusText = "Sent " + sdf.format(invitedAt);
                 } catch (Exception e) {
                     statusText = "Pending";

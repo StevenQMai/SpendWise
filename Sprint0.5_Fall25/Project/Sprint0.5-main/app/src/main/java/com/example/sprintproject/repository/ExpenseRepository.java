@@ -394,7 +394,8 @@ public class ExpenseRepository {
                         }
 
                         // Sort by timestamp descending
-                        expenses.sort((e1, e2) -> Long.compare(e2.getTimestamp(), e1.getTimestamp()));
+                        expenses.sort((e1, e2) ->
+                                Long.compare(e2.getTimestamp(), e1.getTimestamp()));
 
                         callback.onSuccess(expenses);
                     }

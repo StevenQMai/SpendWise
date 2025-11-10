@@ -21,17 +21,14 @@ import java.util.Locale;
 /**
  * Adapter for displaying incoming circle invitations with accept/decline buttons
  */
-public class IncomingInvitationAdapter extends RecyclerView.Adapter<IncomingInvitationAdapter.InvitationViewHolder> {
+public class IncomingInvitationAdapter extends
+        RecyclerView.Adapter<IncomingInvitationAdapter.InvitationViewHolder> {
 
     private List<CircleInvitation> invitations;
     private OnInvitationActionListener acceptListener;
     private OnInvitationActionListener declineListener;
 
-    public interface OnInvitationActionListener {
-        void onAction(String invitationId, String circleId);
-    }
-
-    public IncomingInvitationAdapter(OnInvitationActionListener acceptListener, 
+    public IncomingInvitationAdapter(OnInvitationActionListener acceptListener,
                                      OnInvitationActionListener declineListener) {
         this.invitations = new ArrayList<>();
         this.acceptListener = acceptListener;
@@ -62,6 +59,10 @@ public class IncomingInvitationAdapter extends RecyclerView.Adapter<IncomingInvi
         return invitations.size();
     }
 
+    public interface OnInvitationActionListener {
+        void onAction(String invitationId, String circleId);
+    }
+
     class InvitationViewHolder extends RecyclerView.ViewHolder {
         private TextView circleNameText;
         private TextView inviterEmailText;
@@ -83,21 +84,24 @@ public class IncomingInvitationAdapter extends RecyclerView.Adapter<IncomingInvi
             inviterEmailText.setText("From: " + invitation.getInviterEmail());
             
             // Format invitation date
-            SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
+            SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy",
+                    Locale.getDefault());
             String dateStr = sdf.format(new Date(invitation.getCreatedAt()));
             invitationDateText.setText("Invited: " + dateStr);
 
             // Accept button
             btnAccept.setOnClickListener(v -> {
                 if (acceptListener != null) {
-                    acceptListener.onAction(invitation.getInvitationId(), invitation.getCircleId());
+                    acceptListener.onAction(invitation.getInvitationId(),
+                            invitation.getCircleId());
                 }
             });
 
             // Decline button
             btnDecline.setOnClickListener(v -> {
                 if (declineListener != null) {
-                    declineListener.onAction(invitation.getInvitationId(), invitation.getCircleId());
+                    declineListener.onAction(invitation.getInvitationId(),
+                            invitation.getCircleId());
                 }
             });
         }
