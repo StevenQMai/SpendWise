@@ -30,11 +30,14 @@ public class CircleInvitationLifecycleTest {
     }
 
     /**
-     * Test complete invitation lifecycle: creation -> acceptance -> status verification
+     * Comprehensive test for CircleInvitation lifecycle covering creation,
+     * status transitions, acceptance, decline, and all getters/setters.
+     * This test verifies the complete invitation workflow from creation
+     * through various state changes.
      */
     @Test
-    public void testInvitationLifecycle_CreationToAcceptance() {
-        // Verify initial state after creation
+    public void testCompleteInvitationLifecycle() {
+        // Step 1: Verify initial state after creation
         assertTrue("New invitation should be pending", testInvitation.isPending());
         assertEquals("Status should be pending", 
                      CircleInvitation.STATUS_PENDING, testInvitation.getStatus());
@@ -48,13 +51,9 @@ public class CircleInvitationLifecycleTest {
         assertEquals("Responded timestamp should be 0 initially", 
                      0L, testInvitation.getRespondedAt());
         
-        // Record time before acceptance
+        // Step 2: Test acceptance workflow
         long beforeAcceptTime = System.currentTimeMillis();
-        
-        // Accept the invitation
         testInvitation.accept();
-        
-        // Verify acceptance state
         assertFalse("Accepted invitation should not be pending", testInvitation.isPending());
         assertEquals("Status should be accepted", 
                      CircleInvitation.STATUS_ACCEPTED, testInvitation.getStatus());
@@ -62,98 +61,55 @@ public class CircleInvitationLifecycleTest {
                    testInvitation.getRespondedAt() >= beforeAcceptTime);
         assertTrue("Responded timestamp should be recent", 
                    testInvitation.getRespondedAt() <= System.currentTimeMillis());
-    }
-
-    /**
-     * Test invitation lifecycle: creation -> decline -> status verification
-     */
-    @Test
-    public void testInvitationLifecycle_CreationToDecline() {
-        // Verify initial pending state
-        assertTrue("Invitation should start as pending", testInvitation.isPending());
         
-        // Record time before decline
+        // Step 3: Test decline workflow with new invitation
+        CircleInvitation declineInvitation = new CircleInvitation(
+            "circle456", "Another Circle", "user1@test.com", "user2@test.com");
         long beforeDeclineTime = System.currentTimeMillis();
-        
-        // Decline the invitation
-        testInvitation.decline();
-        
-        // Verify decline state
-        assertFalse("Declined invitation should not be pending", testInvitation.isPending());
+        declineInvitation.decline();
+        assertFalse("Declined invitation should not be pending", declineInvitation.isPending());
         assertEquals("Status should be declined", 
-                     CircleInvitation.STATUS_DECLINED, testInvitation.getStatus());
+                     CircleInvitation.STATUS_DECLINED, declineInvitation.getStatus());
         assertTrue("Responded timestamp should be set after decline", 
-                   testInvitation.getRespondedAt() >= beforeDeclineTime);
-        assertTrue("Responded timestamp should be recent", 
-                   testInvitation.getRespondedAt() <= System.currentTimeMillis());
-    }
-
-    /**
-     * Test that invitation can be created with empty constructor
-     */
-    @Test
-    public void testInvitationCreation_EmptyConstructor() {
-        CircleInvitation emptyInvitation = new CircleInvitation();
+                   declineInvitation.getRespondedAt() >= beforeDeclineTime);
         
-        // Verify default values
+        // Step 4: Test empty constructor
+        CircleInvitation emptyInvitation = new CircleInvitation();
         assertTrue("Empty constructor invitation should be pending", 
                    emptyInvitation.isPending());
         assertEquals("Status should be pending", 
                      CircleInvitation.STATUS_PENDING, emptyInvitation.getStatus());
         assertTrue("Created timestamp should be set", emptyInvitation.getCreatedAt() > 0);
         assertEquals("Responded timestamp should be 0", 0L, emptyInvitation.getRespondedAt());
-    }
-
-    /**
-     * Test invitation status transitions and edge cases
-     */
-    @Test
-    public void testInvitationStatusTransitions() {
-        // Test initial pending state
-        assertTrue("Should be pending initially", testInvitation.isPending());
         
-        // Accept and verify
-        testInvitation.accept();
-        assertEquals("Should be accepted", 
-                     CircleInvitation.STATUS_ACCEPTED, testInvitation.getStatus());
-        assertFalse("Should not be pending after acceptance", testInvitation.isPending());
-        
-        // Create new invitation and test decline
-        CircleInvitation newInvitation = new CircleInvitation(
-            "circle456", "Another Circle", "user1@test.com", "user2@test.com");
-        newInvitation.decline();
-        assertEquals("Should be declined", 
-                     CircleInvitation.STATUS_DECLINED, newInvitation.getStatus());
-        assertFalse("Should not be pending after decline", newInvitation.isPending());
-    }
-
-    /**
-     * Test invitation getters and setters work correctly
-     */
-    @Test
-    public void testInvitationGettersAndSetters() {
-        // Test setting invitation ID
+        // Step 5: Test getters and setters
+        CircleInvitation settersTest = new CircleInvitation();
         String testId = "invitation789";
-        testInvitation.setInvitationId(testId);
-        assertEquals("Invitation ID should match", testId, testInvitation.getInvitationId());
+        settersTest.setInvitationId(testId);
+        assertEquals("Invitation ID should match", testId, settersTest.getInvitationId());
         
-        // Test setting invitee ID
         String inviteeId = "user456";
-        testInvitation.setInviteeId(inviteeId);
-        assertEquals("Invitee ID should match", inviteeId, testInvitation.getInviteeId());
+        settersTest.setInviteeId(inviteeId);
+        assertEquals("Invitee ID should match", inviteeId, settersTest.getInviteeId());
         
-        // Test setting custom status
-        testInvitation.setStatus(CircleInvitation.STATUS_ACCEPTED);
+        settersTest.setStatus(CircleInvitation.STATUS_ACCEPTED);
         assertEquals("Status should be accepted", 
-                     CircleInvitation.STATUS_ACCEPTED, testInvitation.getStatus());
+                     CircleInvitation.STATUS_ACCEPTED, settersTest.getStatus());
         
-        // Test setting timestamps
         long customTime = 1234567890L;
-        testInvitation.setCreatedAt(customTime);
-        testInvitation.setRespondedAt(customTime + 1000);
-        assertEquals("Created timestamp should match", customTime, testInvitation.getCreatedAt());
+        settersTest.setCreatedAt(customTime);
+        settersTest.setRespondedAt(customTime + 1000);
+        assertEquals("Created timestamp should match", customTime, settersTest.getCreatedAt());
         assertEquals("Responded timestamp should match", 
-                     customTime + 1000, testInvitation.getRespondedAt());
+                     customTime + 1000, settersTest.getRespondedAt());
+        
+        // Step 6: Test status constant values
+        assertEquals("Pending constant should match", 
+                     "pending", CircleInvitation.STATUS_PENDING);
+        assertEquals("Accepted constant should match", 
+                     "accepted", CircleInvitation.STATUS_ACCEPTED);
+        assertEquals("Declined constant should match", 
+                     "declined", CircleInvitation.STATUS_DECLINED);
     }
 }
 
