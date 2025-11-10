@@ -259,27 +259,27 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
             return;
         }
         
-        repository.getPendingInvitationsForCircle(circleId, 
+        repository.getPendingInvitationsForCircle(circleId,
             new SavingsCircleRepository.PendingInvitationsCallback() {
-            @Override
-            public void onInvitationsLoaded(List<Map<String, Object>> invitations) {
-                if (invitations.isEmpty()) {
-                    emptyInvitationsText.setVisibility(View.VISIBLE);
-                    pendingInvitationsRecyclerView.setVisibility(View.GONE);
-                } else {
-                    emptyInvitationsText.setVisibility(View.GONE);
-                    pendingInvitationsRecyclerView.setVisibility(View.VISIBLE);
-                    invitationAdapter.setInvitations(invitations);
+                @Override
+                public void onInvitationsLoaded(List<Map<String, Object>> invitations) {
+                    if (invitations.isEmpty()) {
+                        emptyInvitationsText.setVisibility(View.VISIBLE);
+                        pendingInvitationsRecyclerView.setVisibility(View.GONE);
+                    } else {
+                        emptyInvitationsText.setVisibility(View.GONE);
+                        pendingInvitationsRecyclerView.setVisibility(View.VISIBLE);
+                        invitationAdapter.setInvitations(invitations);
+                    }
                 }
-            }
-            
-            @Override
-            public void onError(String error) {
-                Toast.makeText(SavingsCircleDetailsActivity.this, 
-                             "Error loading invitations: " + error, 
-                             Toast.LENGTH_SHORT).show();
-            }
-        });
+                
+                @Override
+                public void onError(String error) {
+                    Toast.makeText(SavingsCircleDetailsActivity.this,
+                                 "Error loading invitations: " + error,
+                                 Toast.LENGTH_SHORT).show();
+                }
+            });
     }
     
     /**
@@ -287,7 +287,8 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
      */
     private void loadLinkedExpenses() {
         com.example.sprintproject.repository.ExpenseRepository.getInstance()
-            .getExpensesSorted(new com.example.sprintproject.repository.ExpenseRepository.ExpenseCallback() {
+            .getExpensesSorted(new com.example.sprintproject.repository
+                    .ExpenseRepository.ExpenseCallback() {
                 @Override
                 public void onSuccess(List<com.example.sprintproject.model.Expense> expenses) {
                     // Filter expenses linked to this circle
@@ -393,9 +394,10 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         
         // Format frequency
         String frequency = circle.getFrequency();
-        String frequencyDisplay = "Frequency: " + 
-            (frequency != null ? frequency.substring(0, 1).toUpperCase() + 
-             frequency.substring(1) : "Unknown");
+        String frequencyDisplay = "Frequency: "
+            + (frequency != null
+            ? frequency.substring(0, 1).toUpperCase() + frequency.substring(1)
+            : "Unknown");
         frequencyText.setText(frequencyDisplay);
         
         // Calculate total including linked expenses
@@ -455,8 +457,10 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
                 overallProgressBar.setProgress((int) progress);
                 
                 NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
-                contributedAmountText.setText(currencyFormat.format(totalContributed) + " contributed");
-                goalAmountText.setText("of " + currencyFormat.format(circle.getGoalAmount()));
+                contributedAmountText.setText(currencyFormat.format(totalContributed)
+                        + " contributed");
+                goalAmountText.setText("of "
+                        + currencyFormat.format(circle.getGoalAmount()));
                 
                 // Check if goal is met
                 if (progress >= 100) {
@@ -475,8 +479,10 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
                 overallProgressBar.setProgress((int) progress);
                 
                 NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
-                contributedAmountText.setText(currencyFormat.format(totalContributed) + " contributed");
-                goalAmountText.setText("of " + currencyFormat.format(circle.getGoalAmount()));
+                contributedAmountText.setText(currencyFormat.format(totalContributed)
+                        + " contributed");
+                goalAmountText.setText("of "
+                        + currencyFormat.format(circle.getGoalAmount()));
             }
         });
     }
@@ -486,8 +492,9 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
      * @param circle SavingsCircle to check
      */
     private void checkIfCreator(SavingsCircle circle) {
-        String currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null ?
-            FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
+        String currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null
+            ? FirebaseAuth.getInstance().getCurrentUser().getUid()
+            : null;
         
         isCreator = circle.isCreator(currentUserId);
         
@@ -509,8 +516,9 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
             .setTitle("Invite Member")
             .setView(dialogView)
             .setPositiveButton("Send Invitation", (dialog, which) -> {
-                String email = emailInput.getText() != null ? 
-                    emailInput.getText().toString().trim() : "";
+                String email = emailInput.getText() != null
+                    ? emailInput.getText().toString().trim()
+                    : "";
                 
                 // Validate email
                 String error = InputValidator.validateEmailWithMessage(email);
@@ -554,7 +562,8 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     private void confirmDeleteCircle() {
         new AlertDialog.Builder(this)
             .setTitle("Delete Circle?")
-            .setMessage("This will permanently delete the circle for all members. This action cannot be undone.")
+            .setMessage("This will permanently delete the circle for all members. "
+                    + "This action cannot be undone.")
             .setPositiveButton("Delete", (dialog, which) -> {
                 viewModel.deleteCircle(circleId);
                 Toast.makeText(this, "Deleting circle...", Toast.LENGTH_SHORT).show();

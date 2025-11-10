@@ -855,7 +855,8 @@ public class SavingsCircleRepository {
                                         callback.onSuccess(message);
                                     })
                                     .addOnFailureListener(e -> {
-                                        Log.e(TAG, "Error updating contribution: " + e.getMessage());
+                                        Log.e(TAG, "Error updating contribution: "
+                                                + e.getMessage());
                                         callback.onError(ERROR_PREFIX + e.getMessage());
                                     });
                             } else {
