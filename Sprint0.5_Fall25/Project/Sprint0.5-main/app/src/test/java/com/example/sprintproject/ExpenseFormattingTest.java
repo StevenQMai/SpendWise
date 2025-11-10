@@ -263,5 +263,31 @@ public class ExpenseFormattingTest {
                     1235.0, testExpense.getAmountInCents(), 0.01);
     }
 
+    /**
+     * Test 17: getFormattedAmount handles negative amounts correctly
+     */
+    @Test
+    public void testGetFormattedAmount_NegativeAmount() {
+        testExpense.setAmount(-25.00);
+        testExpense.setCurrency("USD");
+
+        String formatted = testExpense.getFormattedAmount();
+
+        assertTrue("Formatted amount should include negative sign", formatted.contains("-"));
+        assertTrue("Formatted amount should contain currency", formatted.contains("USD"));
+        assertTrue("Formatted amount should contain formatted number", formatted.contains("25.00"));
+    }
+
+    @Test
+    public void testPriorityBoundaries() {
+        testExpense.setPriority(2);
+        assertTrue("Priority 2 should still be low", testExpense.isLowPriority());
+        assertFalse("Priority 2 should not be high", testExpense.isHighPriority());
+
+        testExpense.setPriority(3);
+        assertFalse("Priority 3 should not be low", testExpense.isLowPriority());
+        assertFalse("Priority 3 should not be high", testExpense.isHighPriority());
+    }
+
 }
 
