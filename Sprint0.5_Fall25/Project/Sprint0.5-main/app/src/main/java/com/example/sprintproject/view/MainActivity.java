@@ -1,6 +1,7 @@
 package com.example.sprintproject.view;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -9,8 +10,7 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import com.example.sprintproject.R;
-import com.example.sprintproject.model.Budget;
-import com.example.sprintproject.repository.BudgetRepository;
+import com.example.sprintproject.viewmodel.DashboardViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import android.widget.Button;
@@ -29,13 +29,21 @@ import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.data.PieData;
+import com.github.mikephil.charting.data.PieDataSet;
+import com.github.mikephil.charting.data.PieEntry;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
+import com.github.mikephil.charting.formatter.PercentFormatter;
+import com.github.mikephil.charting.utils.ColorTemplate;
 
 
 
@@ -53,10 +61,10 @@ public class MainActivity extends AppCompatActivity {
     private ImageView categoryDropdownIcon;
     private View categoryDivider;
     private SimpleDateFormat dateFormat;
-    private BudgetRepository budgetRepository;
+    private DashboardViewModel viewModel;
     private boolean isCategoryExpanded = false;
-    private com.github.mikephil.charting.charts.PieChart pieChart;
-    private com.github.mikephil.charting.charts.BarChart barChart;
+    private PieChart pieChart;
+    private BarChart barChart;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,9 +72,10 @@ public class MainActivity extends AppCompatActivity {
         
         setContentView(R.layout.activity_main);
 
-        PieChart pieChart;
-        BarChart barChart;
+        // Initialize ViewModel
+        viewModel = new ViewModelProvider(this).get(DashboardViewModel.class);
 
+        // Initialize charts
         pieChart = findViewById(R.id.pieChart);
         barChart = findViewById(R.id.barChart);
 
@@ -81,9 +90,8 @@ public class MainActivity extends AppCompatActivity {
         // Initialize SwipeRefreshLayout
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         swipeRefreshLayout.setOnRefreshListener(() -> {
-            Toast.makeText(this, "Refreshing budget data...", Toast.LENGTH_SHORT).show();
-            // Refresh budget data when user swipes down - force fresh fetch
-            forceRefreshBudgets();
+            Toast.makeText(this, "Refreshing dashboard...", Toast.LENGTH_SHORT).show();
+            loadDashboardData();
         });
 
         ImageButton btnCalendar = findViewById(R.id.btnCalendar);
@@ -111,12 +119,14 @@ public class MainActivity extends AppCompatActivity {
         
         dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
-        // Get repository and DateManager instances
-        budgetRepository = BudgetRepository.getInstance();
+        // Get DateManager instance
         DateManager dateManager = DateManager.getInstance(this);
 
         // Display current date (custom if set, otherwise system date)
         updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
+
+        // Set up LiveData observers
+        setupObservers();
 
         // Calendar button click listener
         btnCalendar.setOnClickListener(v -> {
@@ -130,8 +140,8 @@ public class MainActivity extends AppCompatActivity {
                         // Update display
                         updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
 
-                        // Refresh budget totals since date changed
-                        loadBudgetTotals();
+                        // Reload dashboard data with new date
+                        loadDashboardData();
 
                         String formatted = dateFormat.format(dateManager.getCurrentDate()
                                 .getTime());
@@ -149,24 +159,147 @@ public class MainActivity extends AppCompatActivity {
         btnCalendar.setOnLongClickListener(v -> {
             dateManager.resetToSystemDate();
             updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
-            // Refresh budget totals since date changed
-            loadBudgetTotals();
+            // Reload dashboard data with system date
+            loadDashboardData();
             Toast.makeText(MainActivity.this,
                     "Date reset to system date",
                     Toast.LENGTH_SHORT).show();
             return true;
         });
 
-        // Load initial budget totals with a small delay to avoid blocking UI
-        // Use background thread for better performance
-        new Thread(() -> {
-            try {
-                Thread.sleep(150); // Small delay to let UI render
-                runOnUiThread(this::loadBudgetTotals);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+        // Initial load
+        loadDashboardData();
+    }
+
+    /**
+     * Set up LiveData observers for ViewModel
+     */
+    private void setupObservers() {
+        // Observe pie chart data and colors together
+        viewModel.getPieChartData().observe(this, pieEntries -> {
+            List<Integer> colors = viewModel.getChartColors().getValue();
+            if (pieEntries != null && !pieEntries.isEmpty() && 
+                colors != null && !colors.isEmpty() && 
+                colors.size() == pieEntries.size()) {
+                renderCategoryPie(pieEntries, colors);
+            } else {
+                clearPieChart();
             }
-        }).start();
+        });
+        
+        // Also observe pie chart colors to trigger chart update when colors are ready
+        viewModel.getChartColors().observe(this, colors -> {
+            List<PieEntry> pieEntries = viewModel.getPieChartData().getValue();
+            if (pieEntries != null && !pieEntries.isEmpty() && 
+                colors != null && !colors.isEmpty() && 
+                colors.size() == pieEntries.size()) {
+                renderCategoryPie(pieEntries, colors);
+            }
+        });
+
+        // Observe bar chart data (spent amounts)
+        viewModel.getBarChartData().observe(this, spentEntries -> {
+            List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
+            List<String> labels = viewModel.getBarChartLabels().getValue();
+            List<Integer> colors = viewModel.getBarChartColors().getValue();
+            if (spentEntries != null && !spentEntries.isEmpty() && 
+                budgetEntries != null && !budgetEntries.isEmpty() &&
+                labels != null && !labels.isEmpty() &&
+                colors != null && !colors.isEmpty() && 
+                colors.size() == spentEntries.size()) {
+                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
+            } else {
+                clearBarChart();
+            }
+        });
+        
+        // Observe bar chart budget data
+        viewModel.getBarChartBudgetData().observe(this, budgetEntries -> {
+            List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
+            List<String> labels = viewModel.getBarChartLabels().getValue();
+            List<Integer> colors = viewModel.getBarChartColors().getValue();
+            if (spentEntries != null && !spentEntries.isEmpty() && 
+                budgetEntries != null && !budgetEntries.isEmpty() &&
+                labels != null && !labels.isEmpty() &&
+                colors != null && !colors.isEmpty() && 
+                colors.size() == spentEntries.size()) {
+                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
+            }
+        });
+        
+        // Observe bar chart labels
+        viewModel.getBarChartLabels().observe(this, labels -> {
+            List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
+            List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
+            List<Integer> colors = viewModel.getBarChartColors().getValue();
+            if (spentEntries != null && !spentEntries.isEmpty() && 
+                budgetEntries != null && !budgetEntries.isEmpty() &&
+                labels != null && !labels.isEmpty() &&
+                colors != null && !colors.isEmpty() && 
+                colors.size() == spentEntries.size()) {
+                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
+            }
+        });
+        
+        // Observe bar chart colors
+        viewModel.getBarChartColors().observe(this, colors -> {
+            List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
+            List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
+            List<String> labels = viewModel.getBarChartLabels().getValue();
+            if (spentEntries != null && !spentEntries.isEmpty() && 
+                budgetEntries != null && !budgetEntries.isEmpty() &&
+                labels != null && !labels.isEmpty() &&
+                colors != null && !colors.isEmpty() && 
+                colors.size() == spentEntries.size()) {
+                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
+            }
+        });
+
+        // Observe total spent
+        viewModel.getTotalSpent().observe(this, spent -> {
+            if (spent != null) {
+                tvTotalSpent.setText(String.format(Locale.getDefault(),
+                        "Total Spent: $%.2f", spent));
+            }
+        });
+
+        // Observe total remaining
+        viewModel.getTotalRemaining().observe(this, remaining -> {
+            if (remaining != null) {
+                tvRemaining.setText(String.format(Locale.getDefault(),
+                        "Remaining: $%.2f", remaining));
+            }
+        });
+
+        // Observe category breakdown
+        viewModel.getCategoryBreakdown().observe(this, categoryData -> {
+            if (categoryData != null) {
+                updateCategoryBreakdown(categoryData);
+            }
+        });
+
+        // Observe loading state
+        viewModel.getIsLoading().observe(this, isLoading -> {
+            if (swipeRefreshLayout != null) {
+                swipeRefreshLayout.setRefreshing(isLoading != null && isLoading);
+            }
+        });
+
+        // Observe errors
+        viewModel.getErrorMessage().observe(this, error -> {
+            if (error != null && !error.isEmpty()) {
+                Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    /**
+     * Load dashboard data from ViewModel
+     */
+    private void loadDashboardData() {
+        DateManager dateManager = DateManager.getInstance(this);
+        long currentTime = dateManager.getCurrentTimeMillis();
+        viewModel.loadDashboardData(currentTime);
     }
 
     @Override
@@ -178,8 +311,8 @@ public class MainActivity extends AppCompatActivity {
             DateManager dateManager = DateManager.getInstance(this);
             updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
         }
-        // Force refresh budget totals when returning to ensure new budgets show
-        forceRefreshBudgets();
+        // Reload dashboard data when returning
+        loadDashboardData();
     }
 
     private void setupBottomNavigation() {
@@ -252,158 +385,21 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Load and display aggregate budget totals for the current period
-     * Respects weekly/monthly rollovers based on DateManager's current date
-     * Forces a fresh fetch from Firestore to ensure new budgets/categories are included
-     */
-    private void loadBudgetTotals() {
-        // Show loading state
-        tvTotalSpent.setText("Total Spent: Loading...");
-        tvRemaining.setText("Remaining: Loading...");
-        categoryCount.setText("...");
-        
-        budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
-            @Override
-            public void onSuccess(List<Budget> budgets) {
-                // Stop refresh animation
-                if (swipeRefreshLayout != null) {
-                    swipeRefreshLayout.setRefreshing(false);
-                }
-
-                calculateAndDisplayTotals(budgets);
-            }
-
-            @Override
-            public void onError(String error) {
-                // Stop refresh animation
-                if (swipeRefreshLayout != null) {
-                    swipeRefreshLayout.setRefreshing(false);
-                }
-                
-                // Show error state
-                tvTotalSpent.setText("Total Spent: Error loading");
-                tvRemaining.setText("Remaining: Error loading");
-                categoryCount.setText("0");
-                
-                // Clear category list and show empty state
-                categoryAdapter.updateCategories(new ArrayList<>());
-                if (isCategoryExpanded) {
-                    categoryEmptyText.setVisibility(View.VISIBLE);
-                    categoryEmptyText.setText("Unable to load budget data");
-                }
-                
-                Toast.makeText(MainActivity.this, 
-                        "Failed to load budgets: " + error, 
-                        Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    /**
-     * Force a complete refresh of budget data by clearing cache first
-     * Use this when you need to ensure fresh data (e.g., after creating new budgets)
-     */
-    private void forceRefreshBudgets() {
-        // Show loading state immediately
-        if (swipeRefreshLayout != null) {
-            swipeRefreshLayout.setRefreshing(true);
-        }
-        tvTotalSpent.setText("Total Spent: Refreshing...");
-        tvRemaining.setText("Remaining: Refreshing...");
-        categoryCount.setText("...");
-        
-        // Note: clearPersistence() can only be called when Firestore is not active
-        // Instead, we'll use Source.SERVER which bypasses cache
-        // and add a small delay to ensure Firestore has time to sync
-        
-        // Wait a moment for any pending Firestore operations to complete
-        new Thread(() -> {
-            try {
-                Thread.sleep(300);
-                runOnUiThread(this::loadBudgetTotals);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                runOnUiThread(this::loadBudgetTotals);
-            }
-        }).start();
-    }
-
-    /**
-     * Calculate aggregate totals from budgets that are active in the current period
-     * @param budgets list of all user budgets
-     */
-    private void calculateAndDisplayTotals(List<Budget> budgets) {
-        DateManager dateManager = DateManager.getInstance(this);
-        long currentTime = dateManager.getCurrentTimeMillis();
-
-        double totalBudgeted = 0.0;
-        double totalSpent = 0.0;
-        Map<String, Double> spentByCategory = new HashMap<>();
-        Map<String, Double> budgetByCategory = new HashMap<>();
-        
-        // Filter budgets that are active in the current period
-        for (Budget budget : budgets) {
-            boolean isActive = isInCurrentPeriod(budget, currentTime);
-            
-            if (isActive) {
-                // Update budget status based on current time
-                budget.updateStatus();
-
-                totalBudgeted += budget.getTotalAmount();
-                totalSpent += budget.getCurrentSpent();
-
-                // Aggregate by category
-                String category = budget.getCategory();
-                spentByCategory.put(category,
-                        spentByCategory.getOrDefault(category, 0.0)
-                                + budget.getCurrentSpent());
-                budgetByCategory.put(category,
-                        budgetByCategory.getOrDefault(category, 0.0)
-                                + budget.getTotalAmount());
-            }
-            renderCategoryPie(spentByCategory);
-            renderBudgetBar(spentByCategory);
-        }
-
-        double totalRemaining = totalBudgeted - totalSpent;
-
-        renderCategoryPie(spentByCategory);
-        renderBudgetBar(spentByCategory);
-
-        // Update summary UI
-        tvTotalSpent.setText(String.format(Locale.getDefault(),
-                "Total Spent: $%.2f", totalSpent));
-        tvRemaining.setText(String.format(Locale.getDefault(),
-                "Remaining: $%.2f", totalRemaining));
-
-        // Update category breakdown
-        updateCategoryBreakdown(spentByCategory, budgetByCategory);
-    }
-
-    /**
      * Update the category breakdown RecyclerView with current budget data
-     * @param spentByCategory map of category names to spent amounts
-     * @param budgetByCategory map of category names to budgeted amounts
      */
-    private void updateCategoryBreakdown(Map<String, Double> spentByCategory,
-                                         Map<String, Double> budgetByCategory) {
+    private void updateCategoryBreakdown(Map<String, DashboardViewModel.CategoryBudgetData> categoryData) {
         List<CategoryBudgetAdapter.CategoryBudgetItem> categoryItems = new ArrayList<>();
         
-        // Build category items from the maps
-        for (Map.Entry<String, Double> entry : spentByCategory.entrySet()) {
-            String category = entry.getKey();
-            double spent = entry.getValue();
-            double budgeted = budgetByCategory.getOrDefault(category, 0.0);
-            
+        // Build category items from the data
+        for (DashboardViewModel.CategoryBudgetData data : categoryData.values()) {
             categoryItems.add(new CategoryBudgetAdapter.CategoryBudgetItem(
-                    category, spent, budgeted));
+                    data.getCategory(), data.getSpent(), data.getBudgeted()));
         }
         
         // Update the adapter
         categoryAdapter.updateCategories(categoryItems);
         
         // Fix RecyclerView height so all items render
-        // This is needed because wrap_content inside ScrollView doesn't measure correctly
         categoryRecyclerView.post(() -> setRecyclerViewHeight(categoryRecyclerView));
         
         // Update category count
@@ -417,122 +413,163 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Check if a budget is active in the current period based on DateManager's date
-     * Respects weekly/monthly rollovers
-     *
-     * @param budget the budget to check
-     * @param currentTime current time from DateManager
-     * @return true if budget is active in current period
-     */
-    private boolean isInCurrentPeriod(Budget budget, long currentTime) {
-        long startDate = budget.getStartDate();
-        long endDate = budget.getEndDate();
-
-        // Check if current time is within the budget's original period
-        if (currentTime >= startDate && currentTime <= endDate) {
-            return true;
-        }
-
-        // Check for rollovers if budget period has passed
-        if (currentTime > endDate) {
-            String frequency = budget.getFrequency();
-            if ("weekly".equalsIgnoreCase(frequency)) {
-                // Check if we're in a rolled-over weekly period
-                return isInRolledOverPeriod(startDate, currentTime, 7);
-            } else if ("monthly".equalsIgnoreCase(frequency)) {
-                // Check if we're in a rolled-over monthly period
-                return isInRolledOverPeriod(startDate, currentTime, 30);
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Check if current time is in a rolled-over period
-     *
-     * @param originalStart original start date
-     * @param currentTime current time
-     * @param periodDays number of days in the period (7 for weekly, 30 for monthly)
-     * @return true if in a rolled-over period
-     */
-    private boolean isInRolledOverPeriod(long originalStart, long currentTime, int periodDays) {
-        long periodMillis = periodDays * 24L * 60L * 60L * 1000L;
-
-        // Calculate how many periods have passed
-        long timeSinceStart = currentTime - originalStart;
-        long periodsElapsed = timeSinceStart / periodMillis;
-
-        // Calculate the current period's boundaries
-        long currentPeriodStart = originalStart + (periodsElapsed * periodMillis);
-        long currentPeriodEnd = currentPeriodStart + periodMillis;
-
-        return currentTime >= currentPeriodStart && currentTime <= currentPeriodEnd;
-    }
-
-    /**
      * Fix RecyclerView height when it's inside a ScrollView with wrap_content.
      * Sets a fixed height based on the number of items to avoid measurement issues.
      * 
      * @param recyclerView the RecyclerView to fix
      */
-    private void setRecyclerViewHeight(androidx.recyclerview.widget.RecyclerView recyclerView) {
-        androidx.recyclerview.widget.RecyclerView.Adapter adapter = recyclerView.getAdapter();
+    private void setRecyclerViewHeight(RecyclerView recyclerView) {
+        RecyclerView.Adapter adapter = recyclerView.getAdapter();
         if (adapter == null || adapter.getItemCount() == 0) {
             return;
         }
 
-        // Each category item is approximately 160dp tall (CardView + padding + content + margins)
-        // Calculate total height needed for all items
         int itemCount = adapter.getItemCount();
         float density = getResources().getDisplayMetrics().density;
-        int itemHeightDp = 160; // Approximate height per item in dp (increased to prevent cutoff)
+        int itemHeightDp = 160;
         int totalHeightPx = (int) (itemCount * itemHeightDp * density);
         
-        // Add RecyclerView padding
         totalHeightPx += recyclerView.getPaddingTop() + recyclerView.getPaddingBottom();
         
-        // Set the calculated height
         android.view.ViewGroup.LayoutParams params = recyclerView.getLayoutParams();
         params.height = totalHeightPx;
         recyclerView.setLayoutParams(params);
     }
 
-    private void renderCategoryPie(Map<String, Double> spentByCategory) {
-        if (pieChart == null) {
+    /**
+     * Render pie chart with enhanced styling
+     */
+    private void renderCategoryPie(List<PieEntry> entries, List<Integer> colors) {
+        if (pieChart == null || entries == null || entries.isEmpty() || 
+            colors == null || colors.isEmpty() || colors.size() != entries.size()) {
             return;
         }
-        java.util.ArrayList<com.github.mikephil.charting.data.PieEntry> es =
-                new java.util.ArrayList<>();
-        for (Map.Entry<String, Double> e : spentByCategory.entrySet()) {
-            float v = e.getValue() == null ? 0f : e.getValue().floatValue();
-            if (v > 0f) {
-                es.add(new com.github.mikephil.charting.data.PieEntry(v, e.getKey()));
-            }
-        }
-        pieChart.setData(new com.github.mikephil.charting.data.PieData(
-                new com.github.mikephil.charting.data.PieDataSet(es, "Spent by Category")));
+
+        PieDataSet dataSet = new PieDataSet(entries, "Expenses by Category");
+        
+        // Set consistent colors from ViewModel
+        dataSet.setColors(colors);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(android.graphics.Color.WHITE);
+        
+        // Create data
+        PieData data = new PieData(dataSet);
+        data.setValueFormatter(new PercentFormatter(pieChart));
+        
+        // Configure chart
+        pieChart.setData(data);
+        pieChart.setUsePercentValues(true);
+        pieChart.setCenterText("Spending\nBreakdown");
+        pieChart.setCenterTextSize(14f);
+        pieChart.setDrawHoleEnabled(true);
+        pieChart.setHoleRadius(40f);
+        pieChart.setTransparentCircleRadius(45f);
         pieChart.getDescription().setEnabled(false);
+        pieChart.setDrawEntryLabels(true);
+        pieChart.setEntryLabelTextSize(10f);
+        pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
+        
+        // Animate
+        pieChart.animateY(1000);
         pieChart.invalidate();
     }
 
-    private void renderBudgetBar(Map<String, Double> spentByCategory) {
-        if (barChart == null) {
+    /**
+     * Render stacked bar chart showing spent (bottom) and total budget (top) for each category
+     */
+    private void renderBudgetBar(List<BarEntry> spentEntries, List<BarEntry> budgetEntries, 
+                                 List<String> labels, List<Integer> colors) {
+        if (barChart == null || spentEntries == null || spentEntries.isEmpty() ||
+            budgetEntries == null || budgetEntries.isEmpty() ||
+            colors == null || colors.isEmpty() || colors.size() != spentEntries.size()) {
             return;
         }
-        java.util.ArrayList<com.github.mikephil.charting.data.BarEntry> es =
-                new java.util.ArrayList<>();
-        int i = 0;
-        for (Map.Entry<String, Double> entry : spentByCategory.entrySet()) {
-            Float v = entry.getValue() == null
-                    ? 0f : entry.getValue().floatValue();
-            if (v > 0f) {
-                es.add(new com.github.mikephil.charting.data.BarEntry(i++, v));
-            }
+
+        // Create dataset for spent (bottom of stack - solid color)
+        BarDataSet spentDataSet = new BarDataSet(spentEntries, "Spent");
+        spentDataSet.setColors(colors);
+        spentDataSet.setValueTextSize(10f);
+        spentDataSet.setValueTextColor(android.graphics.Color.BLACK);
+        spentDataSet.setDrawValues(true);
+        
+        // Create dataset for budget (top of stack - lighter color)
+        BarDataSet budgetDataSet = new BarDataSet(budgetEntries, "Budget");
+        List<Integer> budgetColors = new ArrayList<>();
+        for (Integer color : colors) {
+            budgetColors.add(adjustColorAlpha(color, 0.4f)); // 40% opacity
         }
-        barChart.setData(new com.github.mikephil.charting.data.BarData(
-                new com.github.mikephil.charting.data.BarDataSet(es, "Spent")));
+        budgetDataSet.setColors(budgetColors);
+        budgetDataSet.setValueTextSize(10f);
+        budgetDataSet.setValueTextColor(android.graphics.Color.GRAY);
+        budgetDataSet.setDrawValues(true);
+        
+        // Create stacked bar data
+        BarData data = new BarData(spentDataSet, budgetDataSet);
+        data.setBarWidth(0.6f);
+        
+        // Configure chart
+        barChart.setData(data);
         barChart.getDescription().setEnabled(false);
+        barChart.setDrawGridBackground(false);
+        barChart.setDrawBarShadow(false);
+        
+        // Configure X axis
+        barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        barChart.getXAxis().setPosition(com.github.mikephil.charting.components.XAxis.XAxisPosition.BOTTOM);
+        barChart.getXAxis().setGranularity(1f);
+        barChart.getXAxis().setGranularityEnabled(true);
+        barChart.getXAxis().setDrawGridLines(false);
+        barChart.getXAxis().setCenterAxisLabels(false);
+        barChart.getXAxis().setAxisMinimum(-0.5f);
+        barChart.getXAxis().setAxisMaximum(labels.size() - 0.5f);
+        barChart.getXAxis().setLabelCount(labels.size(), false);
+        
+        // Configure Y axis
+        barChart.getAxisLeft().setDrawGridLines(true);
+        barChart.getAxisLeft().setAxisMinimum(0f);
+        barChart.getAxisRight().setEnabled(false);
+        
+        // Configure legend
+        barChart.getLegend().setEnabled(true);
+        barChart.getLegend().setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.TOP);
+        barChart.getLegend().setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.RIGHT);
+        barChart.getLegend().setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        barChart.getLegend().setDrawInside(false);
+        
+        // Animate
+        barChart.animateY(1000);
         barChart.invalidate();
+    }
+    
+    /**
+     * Adjust color alpha (transparency) for opaque effect
+     */
+    private int adjustColorAlpha(int color, float factor) {
+        int alpha = Math.round(255 * factor); // Use fixed alpha based on factor
+        int red = android.graphics.Color.red(color);
+        int green = android.graphics.Color.green(color);
+        int blue = android.graphics.Color.blue(color);
+        return android.graphics.Color.argb(alpha, red, green, blue);
+    }
+
+    /**
+     * Clear pie chart when no data available
+     */
+    private void clearPieChart() {
+        if (pieChart != null) {
+            pieChart.clear();
+            pieChart.setCenterText("No Data");
+            pieChart.invalidate();
+        }
+    }
+
+    /**
+     * Clear bar chart when no data available
+     */
+    private void clearBarChart() {
+        if (barChart != null) {
+            barChart.clear();
+            barChart.invalidate();
+        }
     }
 }
