@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.util.ExpenseAdapter;
@@ -29,6 +30,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private TextView emptyStateText;
     private RecyclerView expensesRecyclerView;
+    private SwipeRefreshLayout swipeRefreshLayout;
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private FloatingActionButton fabCreateExpense;
     private BottomNavigationView bottomNavigation;
@@ -68,6 +70,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
     private boolean initializeViews() {
         emptyStateText = findViewById(R.id.emptyStateText);
         expensesRecyclerView = findViewById(R.id.expensesRecyclerView);
+        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         fabCreateExpense = findViewById(R.id.fabCreateExpense);
         bottomNavigation = findViewById(R.id.bottomNavigation);
 
@@ -77,6 +80,15 @@ public class ExpenseLogActivity extends AppCompatActivity {
             finish();
             return false;
         }
+        
+        // Setup SwipeRefreshLayout
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setOnRefreshListener(() -> {
+                expenseViewModel.fetchExpenses();
+                swipeRefreshLayout.setRefreshing(false);
+            });
+        }
+        
         return true;
     }
 
