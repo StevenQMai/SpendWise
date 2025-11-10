@@ -15,17 +15,14 @@ import com.example.sprintproject.model.CircleInvitation;
 import java.util.ArrayList;
 import java.util.List;
 
-public class InvitationAdapter extends RecyclerView.Adapter<InvitationAdapter.InvitationViewHolder> {
+public class InvitationAdapter extends
+    RecyclerView.Adapter<InvitationAdapter.InvitationViewHolder> {
     
     private List<CircleInvitation> invitations;
     private final OnInvitationActionListener listener;
     
-    public interface OnInvitationActionListener {
-        void onAccept(CircleInvitation invitation);
-        void onDecline(CircleInvitation invitation);
-    }
-    
-    public InvitationAdapter(List<CircleInvitation> invitations, OnInvitationActionListener listener) {
+    public InvitationAdapter(List<CircleInvitation> invitations,
+        OnInvitationActionListener listener) {
         this.invitations = invitations != null ? invitations : new ArrayList<>();
         this.listener = listener;
     }
@@ -56,6 +53,11 @@ public class InvitationAdapter extends RecyclerView.Adapter<InvitationAdapter.In
     @Override
     public int getItemCount() {
         return invitations.size();
+    }
+    
+    public interface OnInvitationActionListener {
+        void onAccept(CircleInvitation invitation);
+        void onDecline(CircleInvitation invitation);
     }
     
     static class InvitationViewHolder extends RecyclerView.ViewHolder {
