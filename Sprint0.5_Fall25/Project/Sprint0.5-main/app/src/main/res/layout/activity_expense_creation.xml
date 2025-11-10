@@ -130,7 +130,7 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="16dp"
                 android:hint="Link to Budget (Optional)"
                 app:boxStrokeColor="#4CAF50"
                 app:hintTextColor="#4CAF50"
@@ -138,6 +138,24 @@
 
                 <AutoCompleteTextView
                     android:id="@+id/etBudget"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none"
+                    android:focusable="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Savings Circle Dropdown (Optional) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:hint="Link to Savings Circle (Optional)"
+                app:boxStrokeColor="#FF9800"
+                app:hintTextColor="#FF9800"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+
+                <AutoCompleteTextView
+                    android:id="@+id/etSavingsCircle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="none"

@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.example.sprintproject.model.CircleInvitation;
+import com.example.sprintproject.model.CircleMember;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.repository.SavingsCircleRepository;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -257,6 +258,35 @@ public class SavingsCircleViewModel extends ViewModel {
                 }
             }
         );
+    }
+    
+    /**
+     * Get members of a circle with callback
+     * @param circleId Circle ID
+     * @param callback Callback for results
+     */
+    public void getCircleMembers(String circleId, MembersLoadCallback callback) {
+        repository.getCircleMembers(circleId, 
+            new SavingsCircleRepository.MemberCallback() {
+                @Override
+                public void onSuccess(List<CircleMember> members) {
+                    callback.onSuccess(members);
+                }
+                
+                @Override
+                public void onError(String error) {
+                    callback.onError(error);
+                }
+            }
+        );
+    }
+    
+    /**
+     * Callback interface for loading members
+     */
+    public interface MembersLoadCallback {
+        void onSuccess(List<CircleMember> members);
+        void onError(String error);
     }
     
     @Override

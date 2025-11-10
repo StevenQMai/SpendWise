@@ -21,6 +21,7 @@ import com.example.sprintproject.R;
 import com.example.sprintproject.model.CircleInvitation;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.util.InputValidator;
+import com.example.sprintproject.util.IncomingInvitationAdapter;
 import com.example.sprintproject.viewmodel.SavingsCircleViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -70,6 +71,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
         initializeViews();
         setupViewModel();
         setupRecyclerView();
+        setupIncomingInvitesRecyclerView();
         setupFab();
         setupBottomNavigation();
         
@@ -87,6 +89,9 @@ public class SavingsCircleActivity extends AppCompatActivity {
         emptyStateTextView = findViewById(R.id.emptyStateText);
         loadingProgressBar = findViewById(R.id.loadingProgressBar);
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
+        
+        incomingInvitesRecyclerView = findViewById(R.id.incomingInvitesRecyclerView);
+        emptyInvitesText = findViewById(R.id.emptyInvitesText);
         
         // Setup swipe to refresh
         swipeRefreshLayout.setOnRefreshListener(() -> {
@@ -132,6 +137,20 @@ public class SavingsCircleActivity extends AppCompatActivity {
                 updateInvitationsVisibility(!invitations.isEmpty());
             }
         });
+        
+        // Observe pending invitations
+        viewModel.getPendingInvitations().observe(this, invitations -> {
+            if (invitations != null) {
+                invitationAdapter.setInvitations(invitations);
+                if (invitations.isEmpty()) {
+                    emptyInvitesText.setVisibility(View.VISIBLE);
+                    incomingInvitesRecyclerView.setVisibility(View.GONE);
+                } else {
+                    emptyInvitesText.setVisibility(View.GONE);
+                    incomingInvitesRecyclerView.setVisibility(View.VISIBLE);
+                }
+            }
+        });
     }
     
     private void setupRecyclerView() {
@@ -159,6 +178,39 @@ public class SavingsCircleActivity extends AppCompatActivity {
         invitationsRecyclerView.setAdapter(invitationAdapter);
     }
     
+    private void setupIncomingInvitesRecyclerView() {
+        invitationAdapter = new IncomingInvitationAdapter(
+            this::handleAcceptInvitation,
+            this::handleDeclineInvitation
+        );
+        incomingInvitesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        incomingInvitesRecyclerView.setAdapter(invitationAdapter);
+    }
+    
+    private void handleAcceptInvitation(String invitationId, String circleId) {
+        new AlertDialog.Builder(this)
+            .setTitle("Accept Invitation")
+            .setMessage("Are you sure you want to join this savings circle?")
+            .setPositiveButton("Accept", (dialog, which) -> {
+                viewModel.acceptInvitation(circleId, invitationId);
+                Toast.makeText(this, "Joining circle...", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+    
+    private void handleDeclineInvitation(String invitationId, String circleId) {
+        new AlertDialog.Builder(this)
+            .setTitle("Decline Invitation")
+            .setMessage("Are you sure you want to decline this invitation?")
+            .setPositiveButton("Decline", (dialog, which) -> {
+                viewModel.declineInvitation(circleId, invitationId);
+                Toast.makeText(this, "Invitation declined", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+    
     private void setupFab() {
         FloatingActionButton fab = findViewById(R.id.fabCreateCircle);
         fab.setOnClickListener(v -> showCreateCircleDialog());
@@ -175,8 +227,10 @@ public class SavingsCircleActivity extends AppCompatActivity {
     }
     
     private void onCircleClicked(SavingsCircle circle) {
-        Toast.makeText(this, "Circle Details: " + circle.getGroupName(), 
-                      Toast.LENGTH_SHORT).show();
+        // Navigate to circle details
+        Intent intent = new Intent(this, SavingsCircleDetailsActivity.class);
+        intent.putExtra(SavingsCircleDetailsActivity.EXTRA_CIRCLE_ID, circle.getCircleId());
+        startActivity(intent);
     }
     
     private void onInviteClicked(SavingsCircle circle) {
