@@ -12,7 +12,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.Budget;
+import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.repository.BudgetRepository;
+import com.example.sprintproject.repository.SavingsCircleRepository;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.DateManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -34,15 +36,19 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     private TextInputEditText etNotes;
     private AutoCompleteTextView etCategory;
     private AutoCompleteTextView etBudget;
+    private AutoCompleteTextView etSavingsCircle;
     private Button btnSave;
     private Button btnCancel;
     @SuppressWarnings("squid:S1450") // Used in setupCategoryDropdown
     private List<String> expenseCategories;
     private List<Budget> availableBudgets;
+    private List<SavingsCircle> availableCircles;
     private Budget selectedBudget;
+    private SavingsCircle selectedCircle;
     private Calendar selectedDate;
     private ExpenseViewModel expenseViewModel;
     private BudgetRepository budgetRepository;
+    private SavingsCircleRepository circleRepository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,7 +57,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
 
         expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);
         budgetRepository = BudgetRepository.getInstance();
+        circleRepository = SavingsCircleRepository.getInstance();
         availableBudgets = new ArrayList<>();
+        availableCircles = new ArrayList<>();
 
         expenseViewModel.getOperationResult().observe(this, result -> {
             if (result != null) {
@@ -72,6 +80,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         initializeViews();
         setupCategories();
         setupBudgets();
+        setupSavingsCircles();
         setupClickListeners();
         setupBottomNavigation();
 
@@ -86,6 +95,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         etDate = findViewById(R.id.etDate);
         etNotes = findViewById(R.id.etNotes);
         etBudget = findViewById(R.id.etBudget);
+        etSavingsCircle = findViewById(R.id.etSavingsCircle);
         btnSave = findViewById(R.id.btnSave);
         btnCancel = findViewById(R.id.btnCancel);
 
@@ -160,6 +170,51 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         });
     }
 
+    private void setupSavingsCircles() {
+        // Fetch all active savings circles for the user
+        circleRepository.getUserCircles(new SavingsCircleRepository.CircleCallback() {
+            @Override
+            public void onSuccess(List<SavingsCircle> circles) {
+                availableCircles.clear();
+                availableCircles.addAll(circles);
+
+                // Create circle display names (Group Name - Challenge Title)
+                List<String> circleNames = new ArrayList<>();
+                circleNames.add("None"); // Option to not link to any circle
+                for (SavingsCircle circle : circles) {
+                    String displayName = circle.getGroupName() + " - " + circle.getChallengeTitle();
+                    circleNames.add(displayName);
+                }
+
+                // Setup dropdown adapter
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                        ExpenseCreationActivity.this,
+                        android.R.layout.simple_dropdown_item_1line,
+                        circleNames);
+                etSavingsCircle.setAdapter(adapter);
+
+                // Set default to "None"
+                etSavingsCircle.setText("None", false);
+
+                // Handle circle selection
+                etSavingsCircle.setOnItemClickListener((parent, view, position, id) -> {
+                    if (position == 0) {
+                        selectedCircle = null; // "None" selected
+                    } else {
+                        selectedCircle = availableCircles.get(position - 1);
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String error) {
+                // If circles can't be loaded, just disable the field
+                etSavingsCircle.setEnabled(false);
+                etSavingsCircle.setText("No circles available", false);
+            }
+        });
+    }
+
     private void setupClickListeners() {
         btnSave.setOnClickListener(v -> saveExpense());
         btnCancel.setOnClickListener(v -> finish());
@@ -208,7 +263,24 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Create expense object
         Expense expense = createExpenseFromInputs();
 
-        // Link to selected budget if one was chosen
+        // Link to selected circle if one was chosen
+        if (selectedCircle != null) {
+            expense.setCircleRef(selectedCircle.getCircleId());
+            
+            // Update circle's member contribution
+            String userId = com.google.firebase.auth.FirebaseAuth.getInstance()
+                .getCurrentUser() != null ? 
+                com.google.firebase.auth.FirebaseAuth.getInstance()
+                    .getCurrentUser().getUid() : null;
+            
+            if (userId != null) {
+                // Note: In a full implementation, we'd get the memberId and update
+                // For now, we'll update the circle's memberContributions map
+                updateCircleContribution(selectedCircle, userId, expense.getAmount());
+            }
+        }
+        
+        // Link to selected budget if one was chosen (can have both budget and circle)
         if (selectedBudget != null) {
             expense.setBudgetRef(selectedBudget.getBudgetId());
             // Update budget's spent amount
@@ -225,13 +297,40 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                     // Log error but don't prevent expense creation
                 }
             });
-        } else {
-            // Link expense to budgets by category if no specific budget selected
+        } else if (selectedCircle == null) {
+            // Link expense to budgets by category if no specific budget or circle selected
             AppUtils.linkExpenseToBudgets(expense);
         }
 
         // Save to Firebase using ViewModel
         expenseViewModel.createExpense(expense);
+    }
+    
+    /**
+     * Update circle contribution when expense is linked to circle
+     * @param circle Circle to update
+     * @param userId User ID
+     * @param amount Amount to contribute
+     */
+    private void updateCircleContribution(SavingsCircle circle, String userId, double amount) {
+        // Update the CircleMember record - this triggers auto-completion logic
+        circleRepository.updateMemberContribution(circle.getCircleId(), userId, amount,
+            new SavingsCircleRepository.OperationCallback() {
+                @Override
+                public void onSuccess(String message) {
+                    // Member contribution updated successfully
+                    // Auto-completion will be triggered if goal is met
+                }
+                
+                @Override
+                public void onError(String error) {
+                    // Log error but don't prevent expense creation
+                    Toast.makeText(ExpenseCreationActivity.this, 
+                                 "Warning: " + error, 
+                                 Toast.LENGTH_SHORT).show();
+                }
+            }
+        );
     }
 
     private boolean validateInputs() {

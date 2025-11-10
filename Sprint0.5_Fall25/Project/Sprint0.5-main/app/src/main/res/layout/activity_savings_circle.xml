@@ -96,6 +96,40 @@
                 android:gravity="center"
                 android:visibility="visible"/>
 
+            <!-- Incoming Invitations Section -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Incoming Invitations"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="8dp"
+                android:textColor="#333333" />
+
+            <!-- Empty Invitations Text -->
+            <TextView
+                android:id="@+id/emptyInvitesText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="No pending invitations"
+                android:textSize="14sp"
+                android:textColor="#999999"
+                android:gravity="center"
+                android:padding="16dp"
+                android:visibility="gone" />
+
+            <!-- Incoming Invitations RecyclerView -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/incomingInvitesRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
+
         </LinearLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 

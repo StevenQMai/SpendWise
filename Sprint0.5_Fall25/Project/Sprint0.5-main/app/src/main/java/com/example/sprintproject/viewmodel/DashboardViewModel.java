@@ -6,8 +6,10 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
+import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.repository.BudgetRepository;
 import com.example.sprintproject.repository.ExpenseRepository;
+import com.example.sprintproject.repository.SavingsCircleRepository;
 import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.data.PieEntry;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -27,10 +29,12 @@ public class DashboardViewModel extends ViewModel {
     
     private final BudgetRepository budgetRepository;
     private final ExpenseRepository expenseRepository;
+    private final SavingsCircleRepository circleRepository;
     
     // Real-time listeners
     private ListenerRegistration budgetListener;
     private ListenerRegistration expenseListener;
+    private ListenerRegistration circleListener;
     
     // Current time for filtering
     private long currentTimeMillis = System.currentTimeMillis();
@@ -63,10 +67,12 @@ public class DashboardViewModel extends ViewModel {
     private final MutableLiveData<Map<String, CategoryBudgetData>> categoryBreakdown = new MutableLiveData<>(new HashMap<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
+    private final MutableLiveData<List<SavingsCircle>> savingsCircles = new MutableLiveData<>(new ArrayList<>());
     
     public DashboardViewModel() {
         budgetRepository = BudgetRepository.getInstance();
         expenseRepository = ExpenseRepository.getInstance();
+        circleRepository = SavingsCircleRepository.getInstance();
     }
     
     // Getters for LiveData
@@ -112,6 +118,10 @@ public class DashboardViewModel extends ViewModel {
     
     public LiveData<String> getErrorMessage() {
         return errorMessage;
+    }
+    
+    public LiveData<List<SavingsCircle>> getSavingsCircles() {
+        return savingsCircles;
     }
     
     /**
@@ -193,6 +203,25 @@ public class DashboardViewModel extends ViewModel {
     }
     
     /**
+     * Load savings circles for the current user
+     * Fetches user circles and updates LiveData
+     */
+    private void loadSavingsCircles() {
+        circleRepository.getUserCircles(new SavingsCircleRepository.CircleCallback() {
+            @Override
+            public void onSuccess(List<SavingsCircle> circles) {
+                savingsCircles.setValue(circles);
+            }
+            
+            @Override
+            public void onError(String error) {
+                // Circles are optional, don't block dashboard loading
+                savingsCircles.setValue(new ArrayList<>());
+            }
+        });
+    }
+    
+    /**
      * Check if user has data, if not seed with sample data
      */
     private void checkAndSeedData() {
@@ -237,6 +266,10 @@ public class DashboardViewModel extends ViewModel {
         if (expenseListener != null) {
             expenseListener.remove();
             expenseListener = null;
+        }
+        if (circleListener != null) {
+            circleListener.remove();
+            circleListener = null;
         }
     }
     

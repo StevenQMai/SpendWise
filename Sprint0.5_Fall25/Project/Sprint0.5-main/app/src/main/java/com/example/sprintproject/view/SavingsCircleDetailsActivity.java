@@ -1,297 +1,591 @@
 package com.example.sprintproject.view;
 
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageButton;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.cardview.widget.CardView;
+import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.model.CircleMember;
+import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.SavingsCircle;
+import com.example.sprintproject.repository.ExpenseRepository;
 import com.example.sprintproject.repository.SavingsCircleRepository;
+import com.example.sprintproject.util.CircleMemberAdapter;
+import com.example.sprintproject.util.DateManager;
+import com.example.sprintproject.util.InputValidator;
+import com.example.sprintproject.util.LinkedExpenseAdapter;
+import com.example.sprintproject.util.PendingInvitationAdapter;
 import com.example.sprintproject.viewmodel.SavingsCircleViewModel;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.ListenerRegistration;
 
 import java.text.NumberFormat;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Activity to display detailed information about a savings circle.
+ * Shows circle info, overall progress, and list of members with their individual progress.
+ */
 public class SavingsCircleDetailsActivity extends AppCompatActivity {
-
-    private static final String TAG = "SavingsCircleDetails";
-
-    // UI Components
-    private ImageButton btnBack;
+    
+    public static final String EXTRA_CIRCLE_ID = "circle_id";
+    
     private TextView groupNameText;
     private TextView challengeTitleText;
-    private TextView goalAmountText;
     private TextView frequencyText;
+    private ProgressBar overallProgressBar;
+    private TextView contributedAmountText;
+    private TextView goalAmountText;
+    private TextView statusText;
     private TextView notesText;
-    private TextView totalContributionsText;
-    private TextView remainingAmountText;
-    private ProgressBar progressBar;
-    private TextView progressPercentageText;
-    private TextView statusBadge;
-    private CardView membersCard;
+    private TextView completionStatsLabel;
+    private TextView completionStatsText;
+    private TextView emptyMembersText;
     private RecyclerView membersRecyclerView;
-    private TextView membersEmptyText;
-    private CircleMemberAdapter membersAdapter;
-    private TextView createdDateText;
-
-    // ViewModels and Repositories
+    private RecyclerView pendingInvitationsRecyclerView;
+    private RecyclerView linkedExpensesRecyclerView;
+    private TextView emptyInvitationsText;
+    private TextView emptyExpensesText;
+    private Button btnInviteMember;
+    private FloatingActionButton fabActions;
+    private ProgressBar loadingProgressBar;
+    
     private SavingsCircleViewModel viewModel;
     private SavingsCircleRepository repository;
-
-    // Data
-    private String circleId;
+    private CircleMemberAdapter memberAdapter;
+    private PendingInvitationAdapter invitationAdapter;
+    private LinkedExpenseAdapter expenseAdapter;
     private SavingsCircle currentCircle;
-    private ListenerRegistration circleListener;
-
+    private List<CircleMember> currentMembers;
+    private String circleId;
+    private boolean isCreator;
+    
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_savings_circle_details);
-
+        
         // Get circle ID from intent
-        circleId = getIntent().getStringExtra("CIRCLE_ID");
+        circleId = getIntent().getStringExtra(EXTRA_CIRCLE_ID);
         if (circleId == null) {
             Toast.makeText(this, "Error: Circle not found", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-
-        // Initialize views
+        
         initializeViews();
-
-        // Initialize ViewModels and Repositories
-        viewModel = new ViewModelProvider(this).get(SavingsCircleViewModel.class);
-        repository = SavingsCircleRepository.getInstance();
-
-        // Setup click listeners
+        setupToolbar();
+        setupViewModel();
+        setupRecyclerView();
         setupClickListeners();
-
+        
         // Load circle data
-        loadCircleData();
+        loadCircleDetails();
     }
-
+    
     private void initializeViews() {
-        btnBack = findViewById(R.id.btnBack);
         groupNameText = findViewById(R.id.groupNameText);
         challengeTitleText = findViewById(R.id.challengeTitleText);
-        goalAmountText = findViewById(R.id.goalAmountText);
         frequencyText = findViewById(R.id.frequencyText);
+        overallProgressBar = findViewById(R.id.overallProgressBar);
+        contributedAmountText = findViewById(R.id.contributedAmountText);
+        goalAmountText = findViewById(R.id.goalAmountText);
+        statusText = findViewById(R.id.statusText);
         notesText = findViewById(R.id.notesText);
-        totalContributionsText = findViewById(R.id.totalContributionsText);
-        remainingAmountText = findViewById(R.id.remainingAmountText);
-        progressBar = findViewById(R.id.progressBar);
-        progressPercentageText = findViewById(R.id.progressPercentageText);
-        statusBadge = findViewById(R.id.statusBadge);
-        membersCard = findViewById(R.id.membersCard);
+        completionStatsLabel = findViewById(R.id.completionStatsLabel);
+        completionStatsText = findViewById(R.id.completionStatsText);
+        emptyMembersText = findViewById(R.id.emptyMembersText);
         membersRecyclerView = findViewById(R.id.membersRecyclerView);
-        membersEmptyText = findViewById(R.id.membersEmptyText);
-        createdDateText = findViewById(R.id.createdDateText);
-
-        // Setup RecyclerView for members
-        membersAdapter = new CircleMemberAdapter();
-        membersRecyclerView.setLayoutManager(new LinearLayoutManager(this));
-        membersRecyclerView.setAdapter(membersAdapter);
+        pendingInvitationsRecyclerView = findViewById(R.id.pendingInvitationsRecyclerView);
+        linkedExpensesRecyclerView = findViewById(R.id.linkedExpensesRecyclerView);
+        emptyInvitationsText = findViewById(R.id.emptyInvitationsText);
+        emptyExpensesText = findViewById(R.id.emptyExpensesText);
+        btnInviteMember = findViewById(R.id.btnInviteMember);
+        fabActions = findViewById(R.id.fabActions);
+        loadingProgressBar = findViewById(R.id.loadingProgressBar);
+        currentMembers = new ArrayList<>();
     }
-
-    private void setupClickListeners() {
-        btnBack.setOnClickListener(v -> finish());
+    
+    private void setupToolbar() {
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowHomeEnabled(true);
+        }
+        toolbar.setNavigationOnClickListener(v -> onBackPressed());
     }
-
-    private void loadCircleData() {
-        // Load circle from repository
-        repository.getCircleById(circleId, new SavingsCircleRepository.SingleCircleCallback() {
-            @Override
-            public void onSuccess(SavingsCircle circle) {
+    
+    private void setupViewModel() {
+        viewModel = new ViewModelProvider(this).get(SavingsCircleViewModel.class);
+        repository = SavingsCircleRepository.getInstance();
+        
+        // Observe current circle
+        viewModel.getCurrentCircle().observe(this, circle -> {
+            if (circle != null) {
                 currentCircle = circle;
-                updateUI(circle);
-
-                // Setup real-time listener
-                setupRealtimeListener();
+                displayCircleInfo(circle);
+                checkIfCreator(circle);
             }
-
-            @Override
-            public void onError(String error) {
-                Toast.makeText(SavingsCircleDetailsActivity.this,
-                        "Error loading circle: " + error, Toast.LENGTH_LONG).show();
-                finish();
+        });
+        
+        // Observe loading state
+        viewModel.getIsLoading().observe(this, isLoading -> {
+            if (isLoading != null) {
+                loadingProgressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+            }
+        });
+        
+        // Observe operation results
+        viewModel.getOperationResult().observe(this, result -> {
+            if (result != null && !result.isEmpty()) {
+                Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
             }
         });
     }
-
-    private void setupRealtimeListener() {
-        // Remove old listener if exists
-        if (circleListener != null) {
-            circleListener.remove();
-        }
-
-        // Add real-time listener for circle updates
-        circleListener = repository.addCircleListener(circleId,
-                new SavingsCircleRepository.CircleUpdateListener() {
-                    @Override
-                    public void onCircleUpdated(SavingsCircle circle) {
-                        currentCircle = circle;
-                        updateUI(circle);
-                    }
-
-                    @Override
-                    public void onError(String error) {
-                        // Log error but don't disrupt UI
-                    }
-                });
+    
+    private void setupRecyclerView() {
+        // Get current time from DateManager for period calculations
+        long currentTime = DateManager.getInstance(this).getCurrentTimeMillis();
+        
+        // Setup members RecyclerView
+        memberAdapter = new CircleMemberAdapter(this, 0); // Goal amount will be set later
+        memberAdapter.updateCurrentTime(currentTime);
+        membersRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        membersRecyclerView.setAdapter(memberAdapter);
+        
+        // Setup pending invitations RecyclerView
+        invitationAdapter = new PendingInvitationAdapter(this::handleCancelInvitation);
+        pendingInvitationsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        pendingInvitationsRecyclerView.setAdapter(invitationAdapter);
+        
+        // Setup linked expenses RecyclerView
+        expenseAdapter = new LinkedExpenseAdapter(this);
+        linkedExpensesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        linkedExpensesRecyclerView.setAdapter(expenseAdapter);
     }
-
-    private void updateUI(SavingsCircle circle) {
-        if (circle == null) {
+    
+    private void setupClickListeners() {
+        btnInviteMember.setOnClickListener(v -> {
+            if (isCreator) {
+                showInviteMemberDialog();
+            } else {
+                Toast.makeText(this, "Only the creator can send invitations", 
+                             Toast.LENGTH_SHORT).show();
+            }
+        });
+        
+        fabActions.setOnClickListener(v -> {
+            if (isCreator) {
+                showCreatorActionsDialog();
+            }
+        });
+    }
+    
+    /**
+     * Load circle details and subscribe to real-time updates
+     */
+    private void loadCircleDetails() {
+        // Subscribe to real-time updates
+        viewModel.subscribeToCircleUpdates(circleId);
+        
+        // Load members
+        loadMembers();
+        
+        // Load pending invitations (creator only)
+        loadPendingInvitations();
+        
+        // Load linked expenses
+        loadLinkedExpenses();
+    }
+    
+    /**
+     * Load circle members from repository
+     */
+    private void loadMembers() {
+        viewModel.getCircleMembers(circleId, new SavingsCircleViewModel.MembersLoadCallback() {
+            @Override
+            public void onSuccess(List<CircleMember> members) {
+                currentMembers = members;
+                
+                if (members.isEmpty()) {
+                    emptyMembersText.setVisibility(View.VISIBLE);
+                    membersRecyclerView.setVisibility(View.GONE);
+                } else {
+                    emptyMembersText.setVisibility(View.GONE);
+                    membersRecyclerView.setVisibility(View.VISIBLE);
+                    memberAdapter.updateMembers(members);
+                }
+                
+                // Update completion statistics
+                updateCompletionStats();
+            }
+            
+            @Override
+            public void onError(String error) {
+                Toast.makeText(SavingsCircleDetailsActivity.this, 
+                             "Error loading members: " + error, 
+                             Toast.LENGTH_SHORT).show();
+                emptyMembersText.setVisibility(View.VISIBLE);
+                emptyMembersText.setText("Error loading members");
+            }
+        });
+    }
+    
+    /**
+     * Load pending invitations for this circle (creator only)
+     */
+    private void loadPendingInvitations() {
+        if (!isCreator) {
+            // Hide pending invitations section if not creator
+            pendingInvitationsRecyclerView.setVisibility(View.GONE);
+            emptyInvitationsText.setVisibility(View.GONE);
             return;
         }
-
-        // Basic info
+        
+        repository.getPendingInvitationsForCircle(circleId, 
+            new SavingsCircleRepository.PendingInvitationsCallback() {
+            @Override
+            public void onInvitationsLoaded(List<Map<String, Object>> invitations) {
+                if (invitations.isEmpty()) {
+                    emptyInvitationsText.setVisibility(View.VISIBLE);
+                    pendingInvitationsRecyclerView.setVisibility(View.GONE);
+                } else {
+                    emptyInvitationsText.setVisibility(View.GONE);
+                    pendingInvitationsRecyclerView.setVisibility(View.VISIBLE);
+                    invitationAdapter.setInvitations(invitations);
+                }
+            }
+            
+            @Override
+            public void onError(String error) {
+                Toast.makeText(SavingsCircleDetailsActivity.this, 
+                             "Error loading invitations: " + error, 
+                             Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+    
+    /**
+     * Load linked expenses for this circle
+     */
+    private void loadLinkedExpenses() {
+        com.example.sprintproject.repository.ExpenseRepository.getInstance()
+            .getExpensesSorted(new com.example.sprintproject.repository.ExpenseRepository.ExpenseCallback() {
+                @Override
+                public void onSuccess(List<com.example.sprintproject.model.Expense> expenses) {
+                    // Filter expenses linked to this circle
+                    List<com.example.sprintproject.model.Expense> linkedExpenses = 
+                        new ArrayList<>();
+                    
+                    for (com.example.sprintproject.model.Expense expense : expenses) {
+                        if (circleId.equals(expense.getCircleRef())) {
+                            linkedExpenses.add(expense);
+                        }
+                    }
+                    
+                    expenseAdapter.setExpenses(linkedExpenses);
+                    if (linkedExpenses.isEmpty()) {
+                        emptyExpensesText.setVisibility(View.VISIBLE);
+                        linkedExpensesRecyclerView.setVisibility(View.GONE);
+                    } else {
+                        emptyExpensesText.setVisibility(View.GONE);
+                        linkedExpensesRecyclerView.setVisibility(View.VISIBLE);
+                    }
+                }
+                
+                @Override
+                public void onError(String error) {
+                    Toast.makeText(SavingsCircleDetailsActivity.this, 
+                                 "Error loading expenses: " + error, 
+                                 Toast.LENGTH_SHORT).show();
+                }
+            });
+    }
+    
+    /**
+     * Update completion statistics display
+     */
+    private void updateCompletionStats() {
+        if (currentMembers == null || currentMembers.isEmpty()) {
+            completionStatsLabel.setVisibility(View.GONE);
+            completionStatsText.setVisibility(View.GONE);
+            return;
+        }
+        
+        int completedCount = 0;
+        int totalMembers = currentMembers.size();
+        
+        for (CircleMember member : currentMembers) {
+            if (member.isCompleted()) {
+                completedCount++;
+            }
+        }
+        
+        if (completedCount > 0) {
+            completionStatsLabel.setVisibility(View.VISIBLE);
+            completionStatsText.setVisibility(View.VISIBLE);
+            
+            String statsMessage = completedCount + " of " + totalMembers + " members completed";
+            if (completedCount == totalMembers) {
+                statsMessage += " - All members achieved their goals!";
+            }
+            completionStatsText.setText(statsMessage);
+        } else {
+            completionStatsLabel.setVisibility(View.GONE);
+            completionStatsText.setVisibility(View.GONE);
+        }
+    }
+    
+    /**
+     * Handle canceling an invitation
+     * @param invitationId Invitation ID to cancel
+     * @param inviteeEmail Email of the invitee
+     */
+    private void handleCancelInvitation(String invitationId, String inviteeEmail) {
+        new AlertDialog.Builder(this)
+            .setTitle("Cancel Invitation")
+            .setMessage("Are you sure you want to cancel the invitation to " + inviteeEmail + "?")
+            .setPositiveButton("Yes", (dialog, which) -> {
+                repository.cancelInvitation(circleId, invitationId, 
+                    new SavingsCircleRepository.OperationCallback() {
+                    @Override
+                    public void onSuccess(String message) {
+                        Toast.makeText(SavingsCircleDetailsActivity.this, 
+                                     message, Toast.LENGTH_SHORT).show();
+                        // Invitations will automatically refresh via listener
+                    }
+                    
+                    @Override
+                    public void onError(String error) {
+                        Toast.makeText(SavingsCircleDetailsActivity.this, 
+                                     "Error: " + error, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            })
+            .setNegativeButton("No", null)
+            .show();
+    }
+    
+    /**
+     * Display circle information in UI
+     * @param circle SavingsCircle to display
+     */
+    private void displayCircleInfo(SavingsCircle circle) {
         groupNameText.setText(circle.getGroupName());
         challengeTitleText.setText(circle.getChallengeTitle());
-        frequencyText.setText(capitalize(circle.getFrequency()));
-
-        // Format goal amount
-        NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
-        goalAmountText.setText(currencyFormat.format(circle.getGoalAmount()));
-
-        // Notes
-        if (circle.getNotes() != null && !circle.getNotes().trim().isEmpty()) {
-            notesText.setText(circle.getNotes());
+        
+        // Format frequency
+        String frequency = circle.getFrequency();
+        String frequencyDisplay = "Frequency: " + 
+            (frequency != null ? frequency.substring(0, 1).toUpperCase() + 
+             frequency.substring(1) : "Unknown");
+        frequencyText.setText(frequencyDisplay);
+        
+        // Calculate total including linked expenses
+        calculateAndDisplayProgress(circle);
+        
+        // Update member adapter with goal amount
+        memberAdapter.updateGoalAmount(circle.getGoalAmount());
+        
+        // Display status
+        String status = circle.getStatus();
+        if (SavingsCircle.STATUS_ACTIVE.equals(status)) {
+            statusText.setText("Active");
+            statusText.setTextColor(getResources().getColor(android.R.color.holo_green_dark, null));
+        } else if (SavingsCircle.STATUS_COMPLETED.equals(status)) {
+            statusText.setText("Completed");
+            statusText.setTextColor(getResources().getColor(android.R.color.holo_blue_dark, null));
+        } else {
+            statusText.setText("Inactive");
+            statusText.setTextColor(getResources().getColor(android.R.color.darker_gray, null));
+        }
+        
+        // Display notes if available
+        String notes = circle.getNotes();
+        if (notes != null && !notes.trim().isEmpty()) {
             notesText.setVisibility(View.VISIBLE);
+            notesText.setText(notes);
         } else {
             notesText.setVisibility(View.GONE);
         }
-
-        // Calculate progress
-        double totalContributions = circle.calculateTotalContributions();
-        double goalAmount = circle.getGoalAmount();
-        double remaining = Math.max(0, goalAmount - totalContributions);
-        double progress = circle.calculateProgress();
-
-        // Update progress bar
-        progressBar.setProgress((int) progress);
-        progressPercentageText.setText(String.format(Locale.US, "%.1f%%", progress));
-
-        // Update amounts
-        totalContributionsText.setText(currencyFormat.format(totalContributions));
-        remainingAmountText.setText(currencyFormat.format(remaining));
-
-        // Update status badge
-        updateStatusBadge(circle, progress);
-
-        // Update created date
-        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.US);
-        String dateText = "Created: " + dateFormat.format(new Date(circle.getCreatedAt()));
-        createdDateText.setText(dateText);
-
-        // Update members list
-        updateMembersList(circle);
     }
-
-    private void updateStatusBadge(SavingsCircle circle, double progress) {
-        String statusText;
-        int statusColor;
-
-        if (progress >= 100) {
-            statusText = "Completed";
-            statusColor = Color.parseColor("#4CAF50"); // Green
-        } else if (SavingsCircle.STATUS_CANCELLED.equals(circle.getStatus())) {
-            statusText = "Cancelled";
-            statusColor = Color.parseColor("#9E9E9E"); // Gray
-        } else {
-            statusText = "Active";
-            if (progress >= 50) {
-                statusColor = Color.parseColor("#2196F3"); // Blue
-            } else {
-                statusColor = Color.parseColor("#FFC107"); // Yellow
+    
+    /**
+     * Calculate and display progress including linked expenses
+     */
+    private void calculateAndDisplayProgress(SavingsCircle circle) {
+        // Get base contributions from members
+        double baseContributions = circle.calculateTotalContributions();
+        
+        // Fetch linked expenses and add their amounts
+        ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
+        expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
+            @Override
+            public void onSuccess(List<Expense> expenses) {
+                double linkedExpensesTotal = 0.0;
+                for (Expense expense : expenses) {
+                    if (circleId.equals(expense.getCircleRef())) {
+                        linkedExpensesTotal += expense.getAmount();
+                    }
+                }
+                
+                // Calculate total with linked expenses
+                double totalContributed = baseContributions + linkedExpensesTotal;
+                double progress = (totalContributed / circle.getGoalAmount()) * 100.0;
+                progress = Math.min(100.0, Math.max(0.0, progress));
+                
+                // Update UI
+                overallProgressBar.setProgress((int) progress);
+                
+                NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
+                contributedAmountText.setText(currencyFormat.format(totalContributed) + " contributed");
+                goalAmountText.setText("of " + currencyFormat.format(circle.getGoalAmount()));
+                
+                // Check if goal is met
+                if (progress >= 100) {
+                    Toast.makeText(SavingsCircleDetailsActivity.this, 
+                                 "Congratulations! Goal achieved!", 
+                                 Toast.LENGTH_LONG).show();
+                }
             }
-        }
-
-        statusBadge.setText(statusText);
-        statusBadge.setTextColor(statusColor);
-
-        // Update badge background
-        GradientDrawable badgeDrawable = (GradientDrawable) statusBadge.getBackground();
-        if (badgeDrawable != null) {
-            int backgroundColor = Color.argb(51,
-                    Color.red(statusColor),
-                    Color.green(statusColor),
-                    Color.blue(statusColor));
-            badgeDrawable.setColor(backgroundColor);
-        }
+            
+            @Override
+            public void onError(String error) {
+                // Fall back to showing just base contributions
+                double totalContributed = baseContributions;
+                double progress = circle.calculateProgress();
+                
+                overallProgressBar.setProgress((int) progress);
+                
+                NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
+                contributedAmountText.setText(currencyFormat.format(totalContributed) + " contributed");
+                goalAmountText.setText("of " + currencyFormat.format(circle.getGoalAmount()));
+            }
+        });
     }
-
-    private void updateMembersList(SavingsCircle circle) {
-        List<String> memberIds = circle.getMemberIds();
-        Map<String, Double> contributions = circle.getMemberContributions();
-
-        if (memberIds == null || memberIds.isEmpty()) {
-            membersRecyclerView.setVisibility(View.GONE);
-            membersEmptyText.setVisibility(View.VISIBLE);
-            return;
-        }
-
-        membersRecyclerView.setVisibility(View.VISIBLE);
-        membersEmptyText.setVisibility(View.GONE);
-
-        // Create member data list
-        List<CircleMemberAdapter.MemberData> memberDataList = new java.util.ArrayList<>();
-        String currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null
-                ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
-
-        for (String memberId : memberIds) {
-            double contribution = contributions != null && contributions.containsKey(memberId)
-                    ? contributions.get(memberId) : 0.0;
-            boolean isCreator = circle.isCreator(memberId);
-            boolean isCurrentUser = memberId.equals(currentUserId);
-
-            // Get member email if available (creator email is stored in circle)
-            String memberEmail = isCreator ? circle.getCreatorEmail() : "Member";
-
-            memberDataList.add(new CircleMemberAdapter.MemberData(
-                    memberId,
-                    memberEmail,
-                    contribution,
-                    isCreator,
-                    isCurrentUser
-            ));
-        }
-
-        membersAdapter.updateMembers(memberDataList);
+    
+    /**
+     * Check if current user is the circle creator
+     * @param circle SavingsCircle to check
+     */
+    private void checkIfCreator(SavingsCircle circle) {
+        String currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null ?
+            FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
+        
+        isCreator = circle.isCreator(currentUserId);
+        
+        // Show/hide creator-only UI elements
+        fabActions.setVisibility(isCreator ? View.VISIBLE : View.GONE);
+        btnInviteMember.setEnabled(isCreator);
     }
-
-    private String capitalize(String str) {
-        if (str == null || str.isEmpty()) {
-            return str;
-        }
-        return str.substring(0, 1).toUpperCase() + str.substring(1).toLowerCase();
+    
+    /**
+     * Show dialog to invite a member
+     */
+    private void showInviteMemberDialog() {
+        View dialogView = LayoutInflater.from(this)
+            .inflate(R.layout.dialog_invite_member, null);
+        
+        TextInputEditText emailInput = dialogView.findViewById(R.id.inviteeEmailInput);
+        
+        new AlertDialog.Builder(this)
+            .setTitle("Invite Member")
+            .setView(dialogView)
+            .setPositiveButton("Send Invitation", (dialog, which) -> {
+                String email = emailInput.getText() != null ? 
+                    emailInput.getText().toString().trim() : "";
+                
+                // Validate email
+                String error = InputValidator.validateEmailWithMessage(email);
+                if (error != null) {
+                    Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                
+                // Send invitation
+                viewModel.sendInvitation(circleId, email);
+                Toast.makeText(this, "Sending invitation to " + email, 
+                             Toast.LENGTH_SHORT).show();
+                
+                // Reload pending invitations after a short delay to show the new invitation
+                pendingInvitationsRecyclerView.postDelayed(() -> {
+                    loadPendingInvitations();
+                }, 500);
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
     }
-
+    
+    /**
+     * Show dialog with creator actions (delete circle, etc.)
+     */
+    private void showCreatorActionsDialog() {
+        new AlertDialog.Builder(this)
+            .setTitle("Circle Actions")
+            .setItems(new String[]{"Delete Circle"}, (dialog, which) -> {
+                if (which == 0) {
+                    confirmDeleteCircle();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+    
+    /**
+     * Confirm and delete circle
+     */
+    private void confirmDeleteCircle() {
+        new AlertDialog.Builder(this)
+            .setTitle("Delete Circle?")
+            .setMessage("This will permanently delete the circle for all members. This action cannot be undone.")
+            .setPositiveButton("Delete", (dialog, which) -> {
+                viewModel.deleteCircle(circleId);
+                Toast.makeText(this, "Deleting circle...", Toast.LENGTH_SHORT).show();
+                
+                // Go back after a short delay
+                membersRecyclerView.postDelayed(() -> finish(), 1500);
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+    
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        // Remove listener when activity is destroyed
-        if (circleListener != null) {
-            circleListener.remove();
-            circleListener = null;
-        }
+    protected void onResume() {
+        super.onResume();
+        // Reload members when returning to this screen
+        loadMembers();
+        
+        // Reload pending invitations to show any new invites
+        loadPendingInvitations();
+        
+        // Update current time in adapter
+        long currentTime = DateManager.getInstance(this).getCurrentTimeMillis();
+        memberAdapter.updateCurrentTime(currentTime);
+    }
+    
+    @Override
+    public void onBackPressed() {
+        super.onBackPressed();
+        // Navigate back to SavingsCircleActivity
+        Intent intent = new Intent(this, SavingsCircleActivity.class);
+        startActivity(intent);
+        finish();
     }
 }
-

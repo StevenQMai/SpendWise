@@ -23,6 +23,7 @@ public class Expense {
     private String userId;
     private boolean isTaxDeductible;
     private String budgetRef; // Optional reference to linked budget ID
+    private String circleRef; // Optional reference to linked savings circle ID
 
     public Expense() {
         // Default constructor required for Firebase (Sprint 2) 
@@ -276,6 +277,14 @@ public class Expense {
 
     public void setBudgetRef(String budgetRef) {
         this.budgetRef = budgetRef;
+    }
+
+    public String getCircleRef() {
+        return circleRef;
+    }
+
+    public void setCircleRef(String circleRef) {
+        this.circleRef = circleRef;
     }
 }
 

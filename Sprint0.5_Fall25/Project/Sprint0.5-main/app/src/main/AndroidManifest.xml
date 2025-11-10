@@ -74,6 +74,7 @@
             android:name=".view.SavingsCircleActivity"
             android:exported="false" />
 
+        <!-- Savings Circle Details Activity -->
         <activity
             android:name=".view.SavingsCircleDetailsActivity"
             android:exported="false"

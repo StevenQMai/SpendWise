@@ -3,7 +3,9 @@ package com.example.sprintproject.repository;
 import android.util.Log;
 
 import com.example.sprintproject.model.CircleInvitation;
+import com.example.sprintproject.model.CircleMember;
 import com.example.sprintproject.model.SavingsCircle;
+import com.example.sprintproject.util.CircleMemberFactory;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -12,6 +14,7 @@ import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Singleton repository for managing SavingsCircle data access.
@@ -27,6 +30,7 @@ public class SavingsCircleRepository {
     
     private static final String COLLECTION_CIRCLES = "savingsCircles";
     private static final String COLLECTION_INVITATIONS = "invitations";
+    private static final String COLLECTION_MEMBERS = "members";
     private static final String FIELD_MEMBER_IDS = "memberIds";
     private static final String FIELD_STATUS = "status";
     private static final String FIELD_RESPONDED_AT = "respondedAt";
@@ -80,12 +84,39 @@ public class SavingsCircleRepository {
         
         Log.i(TAG, "Creating circle: " + circle.getGroupName());
         
+        // Create circle document
         db.collection(COLLECTION_CIRCLES)
             .document(circleId)
             .set(circle)
             .addOnSuccessListener(aVoid -> {
                 Log.i(TAG, "Circle created successfully: " + circleId);
-                callback.onSuccess("Circle created successfully!");
+                
+                // Create CircleMember record for creator using Factory
+                CircleMember creatorMember = CircleMemberFactory.createCreatorMember(circle);
+                if (creatorMember != null) {
+                    String memberId = db.collection(COLLECTION_CIRCLES)
+                        .document(circleId)
+                        .collection(COLLECTION_MEMBERS)
+                        .document()
+                        .getId();
+                    
+                    db.collection(COLLECTION_CIRCLES)
+                        .document(circleId)
+                        .collection(COLLECTION_MEMBERS)
+                        .document(memberId)
+                        .set(creatorMember)
+                        .addOnSuccessListener(aVoid2 -> {
+                            Log.i(TAG, "Creator member record created");
+                            callback.onSuccess("Circle created successfully!");
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "Error creating member record: " + e.getMessage());
+                            // Circle was created, just notify success
+                            callback.onSuccess("Circle created successfully!");
+                        });
+                } else {
+                    callback.onSuccess("Circle created successfully!");
+                }
             })
             .addOnFailureListener(e -> {
                 Log.e(TAG, "Error creating circle: " + e.getMessage());
@@ -201,6 +232,9 @@ public class SavingsCircleRepository {
     /**
      * Helper method to create invitation document
      * SonarQube: Extracted to reduce complexity
+     * Stores invitation in two places:
+     * 1. Circle's invitations subcollection (for creator to manage)
+     * 2. User-specific invitations subcollection (for invitee to view without needing special permissions)
      * @param circle The savings circle to create invitation for
      * @param inviteeEmail Email address of person to invite
      * @param callback Callback for operation result
@@ -223,14 +257,30 @@ public class SavingsCircleRepository {
         
         Log.i(TAG, "Sending invitation to: " + inviteeEmail);
         
+        // First, write to circle's subcollection
         db.collection(COLLECTION_CIRCLES)
             .document(circle.getCircleId())
             .collection(COLLECTION_INVITATIONS)
             .document(invitationId)
             .set(invitation)
             .addOnSuccessListener(aVoid -> {
-                Log.i(TAG, "Invitation sent successfully");
-                callback.onSuccess("Invitation sent!");
+                // Then find the invitee's userId to store in their personal invitations
+                // For now, we'll store using email-based lookup
+                // Store in a collection that can be queried by email: pendingInvitations/{inviteeEmail}/invites/{invitationId}
+                db.collection("pendingInvitations")
+                    .document(inviteeEmail)
+                    .collection("invites")
+                    .document(invitationId)
+                    .set(invitation)
+                    .addOnSuccessListener(aVoid2 -> {
+                        Log.i(TAG, "Invitation sent successfully to both locations");
+                        callback.onSuccess("Invitation sent!");
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e(TAG, "Error storing invitation in user collection: " + e.getMessage());
+                        // Still consider it success since it's in the circle collection
+                        callback.onSuccess("Invitation sent!");
+                    });
             })
             .addOnFailureListener(e -> {
                 Log.e(TAG, "Error sending invitation: " + e.getMessage());
@@ -240,6 +290,7 @@ public class SavingsCircleRepository {
     
     /**
      * Get pending invitations for current user
+     * Queries the user's personal pendingInvitations subcollection
      * @param callback Callback for results
      */
     public void getPendingInvitations(InvitationCallback callback) {
@@ -256,9 +307,10 @@ public class SavingsCircleRepository {
         
         Log.i(TAG, "Fetching invitations for: " + userEmail);
         
-        // Query across all circles for invitations to this email
-        db.collectionGroup(COLLECTION_INVITATIONS)
-            .whereEqualTo(FIELD_INVITEE_EMAIL, userEmail)
+        // Query the user's personal invitations: pendingInvitations/{email}/invites
+        db.collection("pendingInvitations")
+            .document(userEmail)
+            .collection("invites")
             .whereEqualTo(FIELD_STATUS, CircleInvitation.STATUS_PENDING)
             .get()
             .addOnSuccessListener(queryDocumentSnapshots -> {
@@ -285,6 +337,7 @@ public class SavingsCircleRepository {
     
     /**
      * Accept an invitation (adds user to circle)
+     * Updates invitation status in both circle subcollection and user's personal collection
      * @param circleId Circle ID
      * @param invitationId Invitation ID
      * @param callback Callback for result
@@ -297,40 +350,87 @@ public class SavingsCircleRepository {
         }
         
         String userId = auth.getCurrentUser().getUid();
+        String userEmail = auth.getCurrentUser().getEmail();
         Log.i(TAG, "Accepting invitation: " + invitationId);
         
-        // Use batch write for atomic operation (SonarQube: data consistency)
-        WriteBatch batch = db.batch();
-        
-        // Update invitation status
-        batch.update(
-            db.collection(COLLECTION_CIRCLES)
-                .document(circleId)
-                .collection(COLLECTION_INVITATIONS)
-                .document(invitationId),
-            FIELD_STATUS, CircleInvitation.STATUS_ACCEPTED,
-            FIELD_RESPONDED_AT, System.currentTimeMillis()
-        );
-        
-        // Add user to circle's member list (using Firestore array union)
-        batch.update(
-            db.collection(COLLECTION_CIRCLES).document(circleId),
-            FIELD_MEMBER_IDS, com.google.firebase.firestore.FieldValue.arrayUnion(userId)
-        );
-        
-        batch.commit()
-            .addOnSuccessListener(aVoid -> {
-                Log.i(TAG, "Invitation accepted successfully");
-                callback.onSuccess("Joined circle successfully!");
-            })
-            .addOnFailureListener(e -> {
-                Log.e(TAG, "Error accepting invitation: " + e.getMessage());
-                callback.onError(ERROR_PREFIX + e.getMessage());
-            });
+        // First get the circle to create member record
+        getCircleById(circleId, new SingleCircleCallback() {
+            @Override
+            public void onSuccess(SavingsCircle circle) {
+                // Create CircleMember using Factory
+                CircleMember member = CircleMemberFactory.createFromInvitationAcceptance(
+                    userId, userEmail, circle);
+                
+                if (member == null) {
+                    callback.onError("Error creating member record");
+                    return;
+                }
+                
+                // Use batch write for atomic operation (SonarQube: data consistency)
+                WriteBatch batch = db.batch();
+                
+                // Update invitation status in circle subcollection
+                batch.update(
+                    db.collection(COLLECTION_CIRCLES)
+                        .document(circleId)
+                        .collection(COLLECTION_INVITATIONS)
+                        .document(invitationId),
+                    FIELD_STATUS, CircleInvitation.STATUS_ACCEPTED,
+                    FIELD_RESPONDED_AT, System.currentTimeMillis()
+                );
+                
+                // Update invitation status in user's personal collection
+                batch.update(
+                    db.collection("pendingInvitations")
+                        .document(userEmail)
+                        .collection("invites")
+                        .document(invitationId),
+                    FIELD_STATUS, CircleInvitation.STATUS_ACCEPTED,
+                    FIELD_RESPONDED_AT, System.currentTimeMillis()
+                );
+                
+                // Add user to circle's member list (using Firestore array union)
+                batch.update(
+                    db.collection(COLLECTION_CIRCLES).document(circleId),
+                    FIELD_MEMBER_IDS, com.google.firebase.firestore.FieldValue.arrayUnion(userId)
+                );
+                
+                // Create member record in subcollection
+                String memberId = db.collection(COLLECTION_CIRCLES)
+                    .document(circleId)
+                    .collection(COLLECTION_MEMBERS)
+                    .document()
+                    .getId();
+                    
+                batch.set(
+                    db.collection(COLLECTION_CIRCLES)
+                        .document(circleId)
+                        .collection(COLLECTION_MEMBERS)
+                        .document(memberId),
+                    member
+                );
+                
+                batch.commit()
+                    .addOnSuccessListener(aVoid -> {
+                        Log.i(TAG, "Invitation accepted successfully with member record");
+                        callback.onSuccess("Joined circle successfully!");
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e(TAG, "Error accepting invitation: " + e.getMessage());
+                        callback.onError(ERROR_PREFIX + e.getMessage());
+                    });
+            }
+            
+            @Override
+            public void onError(String error) {
+                callback.onError(error);
+            }
+        });
     }
     
     /**
      * Decline an invitation
+     * Updates invitation status in both circle subcollection and user's personal collection
      * @param circleId Circle ID
      * @param invitationId Invitation ID
      * @param callback Callback for result
@@ -342,22 +442,111 @@ public class SavingsCircleRepository {
             return;
         }
         
+        String userEmail = auth.getCurrentUser().getEmail();
         Log.i(TAG, "Declining invitation: " + invitationId);
         
-        db.collection(COLLECTION_CIRCLES)
-            .document(circleId)
-            .collection(COLLECTION_INVITATIONS)
-            .document(invitationId)
-            .update(
-                FIELD_STATUS, CircleInvitation.STATUS_DECLINED,
-                FIELD_RESPONDED_AT, System.currentTimeMillis()
-            )
+        // Use batch write to update both locations
+        WriteBatch batch = db.batch();
+        
+        // Update in circle subcollection
+        batch.update(
+            db.collection(COLLECTION_CIRCLES)
+                .document(circleId)
+                .collection(COLLECTION_INVITATIONS)
+                .document(invitationId),
+            FIELD_STATUS, CircleInvitation.STATUS_DECLINED,
+            FIELD_RESPONDED_AT, System.currentTimeMillis()
+        );
+        
+        // Update in user's personal collection
+        batch.update(
+            db.collection("pendingInvitations")
+                .document(userEmail)
+                .collection("invites")
+                .document(invitationId),
+            FIELD_STATUS, CircleInvitation.STATUS_DECLINED,
+            FIELD_RESPONDED_AT, System.currentTimeMillis()
+        );
+        
+        batch.commit()
             .addOnSuccessListener(aVoid -> {
                 Log.i(TAG, "Invitation declined");
                 callback.onSuccess("Invitation declined");
             })
             .addOnFailureListener(e -> {
                 Log.e(TAG, "Error declining invitation: " + e.getMessage());
+                callback.onError(ERROR_PREFIX + e.getMessage());
+            });
+    }
+    
+    /**
+     * Get pending invitations for a specific circle (creator only)
+     * @param circleId Circle ID
+     * @param callback Callback with list of pending invitations
+     */
+    public void getPendingInvitationsForCircle(String circleId, 
+                                               PendingInvitationsCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return;
+        }
+        
+        Log.i(TAG, "Fetching pending invitations for circle: " + circleId);
+        
+        db.collection(COLLECTION_CIRCLES)
+            .document(circleId)
+            .collection(COLLECTION_INVITATIONS)
+            .whereEqualTo(FIELD_STATUS, CircleInvitation.STATUS_PENDING)
+            .addSnapshotListener((queryDocumentSnapshots, e) -> {
+                if (e != null) {
+                    Log.e(TAG, "Error listening to invitations: " + e.getMessage());
+                    callback.onError(ERROR_PREFIX + e.getMessage());
+                    return;
+                }
+                
+                if (queryDocumentSnapshots == null) {
+                    callback.onInvitationsLoaded(new ArrayList<>());
+                    return;
+                }
+                
+                List<Map<String, Object>> invitations = new ArrayList<>();
+                for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
+                    Map<String, Object> invitation = document.getData();
+                    invitation.put("id", document.getId());
+                    invitations.add(invitation);
+                }
+                
+                Log.i(TAG, "Loaded " + invitations.size() + " pending invitations");
+                callback.onInvitationsLoaded(invitations);
+            });
+    }
+    
+    /**
+     * Cancel a pending invitation (creator only)
+     * @param circleId Circle ID
+     * @param invitationId Invitation ID to cancel
+     * @param callback Callback for result
+     */
+    public void cancelInvitation(String circleId, String invitationId,
+                                OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return;
+        }
+        
+        Log.i(TAG, "Canceling invitation: " + invitationId);
+        
+        db.collection(COLLECTION_CIRCLES)
+            .document(circleId)
+            .collection(COLLECTION_INVITATIONS)
+            .document(invitationId)
+            .delete()
+            .addOnSuccessListener(aVoid -> {
+                Log.i(TAG, "Invitation canceled successfully");
+                callback.onSuccess("Invitation canceled");
+            })
+            .addOnFailureListener(e -> {
+                Log.e(TAG, "Error canceling invitation: " + e.getMessage());
                 callback.onError(ERROR_PREFIX + e.getMessage());
             });
     }
@@ -448,6 +637,172 @@ public class SavingsCircleRepository {
             });
     }
     
+    /**
+     * Get all members of a circle with their details
+     * @param circleId Circle ID
+     * @param callback Callback for results
+     */
+    public void getCircleMembers(String circleId, MemberCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return;
+        }
+        
+        Log.i(TAG, "Fetching members for circle: " + circleId);
+        
+        db.collection(COLLECTION_CIRCLES)
+            .document(circleId)
+            .collection(COLLECTION_MEMBERS)
+            .get()
+            .addOnSuccessListener(queryDocumentSnapshots -> {
+                List<CircleMember> members = new ArrayList<>();
+                
+                for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
+                    try {
+                        CircleMember member = document.toObject(CircleMember.class);
+                        members.add(member);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error parsing member: " + e.getMessage());
+                    }
+                }
+                
+                Log.i(TAG, "Fetched " + members.size() + " members");
+                callback.onSuccess(members);
+            })
+            .addOnFailureListener(e -> {
+                Log.e(TAG, "Error fetching members: " + e.getMessage());
+                callback.onError(ERROR_PREFIX + e.getMessage());
+            });
+    }
+    
+    /**
+     * Add a member to circle (called when invitation accepted)
+     * @param circle The savings circle
+     * @param userId User ID joining
+     * @param userEmail User email
+     * @param callback Callback for result
+     */
+    public void addMemberToCircle(SavingsCircle circle, String userId, String userEmail,
+                                  OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return;
+        }
+        
+        // Create CircleMember using Factory
+        CircleMember member = CircleMemberFactory.createFromInvitationAcceptance(
+            userId, userEmail, circle);
+        
+        if (member == null) {
+            callback.onError("Error creating member record");
+            return;
+        }
+        
+        String memberId = db.collection(COLLECTION_CIRCLES)
+            .document(circle.getCircleId())
+            .collection(COLLECTION_MEMBERS)
+            .document()
+            .getId();
+        
+        Log.i(TAG, "Adding member to circle: " + userEmail);
+        
+        db.collection(COLLECTION_CIRCLES)
+            .document(circle.getCircleId())
+            .collection(COLLECTION_MEMBERS)
+            .document(memberId)
+            .set(member)
+            .addOnSuccessListener(aVoid -> {
+                Log.i(TAG, "Member added successfully");
+                callback.onSuccess("Joined circle successfully");
+            })
+            .addOnFailureListener(e -> {
+                Log.e(TAG, "Error adding member: " + e.getMessage());
+                callback.onError(ERROR_PREFIX + e.getMessage());
+            });
+    }
+    
+    /**
+     * Update member contribution
+     * @param circleId Circle ID
+     * @param memberId Member ID
+     * @param additionalContribution Amount to add
+     * @param callback Callback for result
+     */
+    public void updateMemberContribution(String circleId, String memberId,
+                                        double additionalContribution,
+                                        OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return;
+        }
+        
+        if (additionalContribution <= 0) {
+            callback.onError("Contribution must be greater than 0");
+            return;
+        }
+        
+        Log.i(TAG, "Updating member contribution: " + additionalContribution);
+        
+        // First get the circle to check goal amount
+        getCircleById(circleId, new SingleCircleCallback() {
+            @Override
+            public void onSuccess(SavingsCircle circle) {
+                db.collection(COLLECTION_CIRCLES)
+                    .document(circleId)
+                    .collection(COLLECTION_MEMBERS)
+                    .document(memberId)
+                    .get()
+                    .addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            CircleMember member = documentSnapshot.toObject(CircleMember.class);
+                            if (member != null) {
+                                member.addContribution(additionalContribution);
+                                
+                                // Check if member completed goal within period
+                                long currentTime = System.currentTimeMillis();
+                                if (member.hasCompletedGoal(circle.getGoalAmount(), currentTime)) {
+                                    member.markAsCompleted();
+                                    Log.i(TAG, "Member completed goal! Marking as completed.");
+                                }
+                                
+                                // Update in Firestore
+                                db.collection(COLLECTION_CIRCLES)
+                                    .document(circleId)
+                                    .collection(COLLECTION_MEMBERS)
+                                    .document(memberId)
+                                    .set(member)
+                                    .addOnSuccessListener(aVoid -> {
+                                        Log.i(TAG, "Contribution updated");
+                                        String message = "Contribution updated";
+                                        if (member.isCompleted()) {
+                                            message = "Congratulations! Goal achieved!";
+                                        }
+                                        callback.onSuccess(message);
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        Log.e(TAG, "Error updating contribution: " + e.getMessage());
+                                        callback.onError(ERROR_PREFIX + e.getMessage());
+                                    });
+                            } else {
+                                callback.onError("Member not found");
+                            }
+                        } else {
+                            callback.onError("Member not found");
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e(TAG, "Error fetching member: " + e.getMessage());
+                        callback.onError(ERROR_PREFIX + e.getMessage());
+                    });
+            }
+            
+            @Override
+            public void onError(String error) {
+                callback.onError(error);
+            }
+        });
+    }
+    
     // Callback interfaces (following BudgetRepository pattern)
     
     /**
@@ -483,10 +838,26 @@ public class SavingsCircleRepository {
     }
     
     /**
+     * Callback for member list operations
+     */
+    public interface MemberCallback {
+        void onSuccess(List<CircleMember> members);
+        void onError(String error);
+    }
+    
+    /**
      * Listener interface for real-time circle updates
      */
     public interface CircleUpdateListener {
         void onCircleUpdated(SavingsCircle circle);
+        void onError(String error);
+    }
+    
+    /**
+     * Callback for pending invitations list operations
+     */
+    public interface PendingInvitationsCallback {
+        void onInvitationsLoaded(List<Map<String, Object>> invitations);
         void onError(String error);
     }
 }
