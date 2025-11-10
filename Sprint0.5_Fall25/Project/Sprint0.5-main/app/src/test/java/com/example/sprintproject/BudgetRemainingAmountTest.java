@@ -1,0 +1,192 @@
+package com.example.sprintproject;
+
+import com.example.sprintproject.model.Budget;
+
+import org.junit.Before;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/**
+ * Unit tests for Budget.updateRemainingAmount() method
+ * Tests the calculation and update of remaining budget amount
+ */
+public class BudgetRemainingAmountTest {
+
+    private Budget testBudget;
+
+    @Before
+    public void setUp() {
+        // Create a test budget
+        testBudget = new Budget();
+        testBudget.setBudgetTitle("Test Budget");
+        testBudget.setCategory("Food & Dining");
+        testBudget.setTotalAmount(1000.0);
+        testBudget.setCurrentSpent(0.0);
+        testBudget.setFrequency("monthly");
+    }
+
+    /**
+     * Test 1: updateRemainingAmount calculates correctly when no expenses
+     */
+    @Test
+    public void testUpdateRemainingAmount_NoExpenses() {
+        // Budget: $1000 total, $0 spent
+        testBudget.setTotalAmount(1000.0);
+        testBudget.setCurrentSpent(0.0);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Remaining should equal total amount
+        double expectedRemaining = 1000.0;
+        double actualRemaining = testBudget.getRemainingAmount();
+        
+        assertEquals("Remaining amount should equal total when no expenses", 
+                     expectedRemaining, actualRemaining, 0.01);
+    }
+
+    /**
+     * Test 2: updateRemainingAmount calculates correctly with expenses
+     */
+    @Test
+    public void testUpdateRemainingAmount_WithExpenses() {
+        // Budget: $1000 total, $350 spent
+        testBudget.setTotalAmount(1000.0);
+        testBudget.setCurrentSpent(350.0);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Remaining should be total - spent
+        double expectedRemaining = 650.0;
+        double actualRemaining = testBudget.getRemainingAmount();
+        
+        assertEquals("Remaining amount should be total minus spent", 
+                     expectedRemaining, actualRemaining, 0.01);
+    }
+
+    /**
+     * Test 3: updateRemainingAmount handles zero total amount
+     */
+    @Test
+    public void testUpdateRemainingAmount_ZeroTotalAmount() {
+        // Budget: $0 total, $0 spent
+        testBudget.setTotalAmount(0.0);
+        testBudget.setCurrentSpent(0.0);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Remaining should be 0
+        double expectedRemaining = 0.0;
+        double actualRemaining = testBudget.getRemainingAmount();
+        
+        assertEquals("Remaining amount should be 0 when total is 0", 
+                     expectedRemaining, actualRemaining, 0.01);
+    }
+
+    /**
+     * Test 4: updateRemainingAmount handles over-budget scenario
+     */
+    @Test
+    public void testUpdateRemainingAmount_OverBudget() {
+        // Budget: $500 total, $750 spent (over budget)
+        testBudget.setTotalAmount(500.0);
+        testBudget.setCurrentSpent(750.0);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Remaining should be negative (total - spent)
+        double expectedRemaining = -250.0;
+        double actualRemaining = testBudget.getRemainingAmount();
+        
+        assertEquals("Remaining amount should be negative when over budget", 
+                     expectedRemaining, actualRemaining, 0.01);
+    }
+
+    /**
+     * Test 5: updateRemainingAmount updates correctly after multiple expense additions
+     */
+    @Test
+    public void testUpdateRemainingAmount_AfterMultipleExpenses() {
+        // Budget: $1000 total
+        testBudget.setTotalAmount(1000.0);
+        
+        // Add expenses incrementally
+        testBudget.updateSpentAmount(100.0);
+        testBudget.updateRemainingAmount();
+        assertEquals("After first expense", 900.0, testBudget.getRemainingAmount(), 0.01);
+        
+        testBudget.updateSpentAmount(200.0);
+        testBudget.updateRemainingAmount();
+        assertEquals("After second expense", 700.0, testBudget.getRemainingAmount(), 0.01);
+        
+        testBudget.updateSpentAmount(150.0);
+        testBudget.updateRemainingAmount();
+        assertEquals("After third expense", 550.0, testBudget.getRemainingAmount(), 0.01);
+    }
+
+    /**
+     * Test 6: updateRemainingAmount with decimal amounts
+     */
+    @Test
+    public void testUpdateRemainingAmount_DecimalAmounts() {
+        // Budget: $1000.50 total, $123.75 spent
+        testBudget.setTotalAmount(1000.50);
+        testBudget.setCurrentSpent(123.75);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Remaining should be 876.75
+        double expectedRemaining = 876.75;
+        double actualRemaining = testBudget.getRemainingAmount();
+        
+        assertEquals("Remaining amount should handle decimals correctly", 
+                     expectedRemaining, actualRemaining, 0.01);
+    }
+
+    /**
+     * Test 7: updateRemainingAmount maintains consistency with getRemainingAmount
+     */
+    @Test
+    public void testUpdateRemainingAmount_ConsistencyWithGetter() {
+        // Set values directly
+        testBudget.setTotalAmount(800.0);
+        testBudget.setCurrentSpent(300.0);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Get remaining amount
+        double remaining = testBudget.getRemainingAmount();
+        
+        // Manually calculate expected
+        double expected = 800.0 - 300.0;
+        
+        assertEquals("Remaining amount should match manual calculation", 
+                     expected, remaining, 0.01);
+    }
+
+    /**
+     * Test 8: updateRemainingAmount works with very large amounts
+     */
+    @Test
+    public void testUpdateRemainingAmount_VeryLargeAmounts() {
+        // Budget: $1,000,000 total, $250,000 spent
+        testBudget.setTotalAmount(1000000.0);
+        testBudget.setCurrentSpent(250000.0);
+        
+        // Update remaining amount
+        testBudget.updateRemainingAmount();
+        
+        // Remaining should be $750,000
+        double expectedRemaining = 750000.0;
+        double actualRemaining = testBudget.getRemainingAmount();
+        
+        assertEquals("Remaining amount should handle large amounts correctly", 
+                     expectedRemaining, actualRemaining, 0.01);
+    }
+}
+

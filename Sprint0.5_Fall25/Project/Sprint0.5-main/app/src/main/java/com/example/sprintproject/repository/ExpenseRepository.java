@@ -183,8 +183,10 @@ public class ExpenseRepository {
                 .collection(COLLECTION_EXPENSES)
                 .document(expenseId)
                 .set(expense)
-                .addOnSuccessListener(aVoid ->
-                        callback.onSuccess("Expense created successfully"))
+                .addOnSuccessListener(aVoid -> {
+                    recalculateAffectedBudgets(expense, userId);
+                    callback.onSuccess("Expense created successfully");
+                })
                 .addOnFailureListener(e ->
                         callback.onError("Error creating expense: " + e.getMessage()));
     }
@@ -207,11 +209,34 @@ public class ExpenseRepository {
                 .document(userId)
                 .collection(COLLECTION_EXPENSES)
                 .document(expense.getId())
-                .set(expense, SetOptions.merge())
-                .addOnSuccessListener(aVoid ->
-                        callback.onSuccess("Expense updated successfully"))
+                .get()
+                .addOnSuccessListener(oldExpenseDoc -> {
+                    String oldBudgetRef = null;
+                    if (oldExpenseDoc.exists()) {
+                        Expense oldExpense = oldExpenseDoc.toObject(Expense.class);
+                        if (oldExpense != null) {
+                            oldBudgetRef = oldExpense.getBudgetRef();
+                        }
+                    }
+                    final String finalOldBudgetRef = oldBudgetRef;
+                    
+                    db.collection(COLLECTION_USERS)
+                            .document(userId)
+                            .collection(COLLECTION_EXPENSES)
+                            .document(expense.getId())
+                            .set(expense, SetOptions.merge())
+                            .addOnSuccessListener(aVoid -> {
+                                recalculateAffectedBudgets(expense, userId);
+                                if (finalOldBudgetRef != null && !finalOldBudgetRef.equals(expense.getBudgetRef())) {
+                                    recalculateBudget(finalOldBudgetRef, userId);
+                                }
+                                callback.onSuccess("Expense updated successfully");
+                            })
+                            .addOnFailureListener(e ->
+                                    callback.onError("Error updating expense: " + e.getMessage()));
+                })
                 .addOnFailureListener(e ->
-                        callback.onError("Error updating expense: " + e.getMessage()));
+                        callback.onError("Error fetching expense: " + e.getMessage()));
     }
 
     /**
@@ -231,11 +256,33 @@ public class ExpenseRepository {
                 .document(userId)
                 .collection(COLLECTION_EXPENSES)
                 .document(expenseId)
-                .delete()
-                .addOnSuccessListener(aVoid ->
-                        callback.onSuccess("Expense deleted successfully"))
+                .get()
+                .addOnSuccessListener(expenseDoc -> {
+                    String budgetRef = null;
+                    if (expenseDoc.exists()) {
+                        Expense expense = expenseDoc.toObject(Expense.class);
+                        if (expense != null) {
+                            budgetRef = expense.getBudgetRef();
+                        }
+                    }
+                    final String finalBudgetRef = budgetRef;
+                    
+                    db.collection(COLLECTION_USERS)
+                            .document(userId)
+                            .collection(COLLECTION_EXPENSES)
+                            .document(expenseId)
+                            .delete()
+                            .addOnSuccessListener(aVoid -> {
+                                if (finalBudgetRef != null) {
+                                    recalculateBudget(finalBudgetRef, userId);
+                                }
+                                callback.onSuccess("Expense deleted successfully");
+                            })
+                            .addOnFailureListener(e ->
+                                    callback.onError("Error deleting expense: " + e.getMessage()));
+                })
                 .addOnFailureListener(e ->
-                        callback.onError("Error deleting expense: " + e.getMessage()));
+                        callback.onError("Error fetching expense: " + e.getMessage()));
     }
 
     /**
@@ -355,6 +402,57 @@ public class ExpenseRepository {
                 });
     }
 
+    private void recalculateAffectedBudgets(Expense expense, String userId) {
+        if (expense.getBudgetRef() != null && !expense.getBudgetRef().isEmpty()) {
+            recalculateBudget(expense.getBudgetRef(), userId);
+        } else if (expense.getCategory() != null) {
+            linkExpenseToBudgetAndRecalculate(expense, userId);
+        }
+    }
+    
+    private void linkExpenseToBudgetAndRecalculate(Expense expense, String userId) {
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .collection("budgets")
+                .whereEqualTo("category", expense.getCategory())
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        com.example.sprintproject.model.Budget budget = doc.toObject(com.example.sprintproject.model.Budget.class);
+                        if (budget != null && budget.isActive()) {
+                            String budgetId = doc.getId();
+                            expense.setBudgetRef(budgetId);
+                            
+                            db.collection(COLLECTION_USERS)
+                                    .document(userId)
+                                    .collection(COLLECTION_EXPENSES)
+                                    .document(expense.getId())
+                                    .update("budgetRef", budgetId)
+                                    .addOnSuccessListener(aVoid -> {
+                                        recalculateBudget(budgetId, userId);
+                                    });
+                            
+                            break;
+                        }
+                    }
+                });
+    }
+    
+    private void recalculateBudget(String budgetId, String userId) {
+        BudgetRepository budgetRepo = BudgetRepository.getInstance();
+        budgetRepo.calculateBudgetUtilization(budgetId, new BudgetRepository.SingleBudgetCallback() {
+            @Override
+            public void onSuccess(com.example.sprintproject.model.Budget budget) {
+                // Budget recalculated successfully
+            }
+            
+            @Override
+            public void onError(String error) {
+                // Silently fail - not critical for expense operations
+            }
+        });
+    }
+    
     // Callback interfaces
     public interface ExpenseCallback {
         void onSuccess(List<Expense> expenses);

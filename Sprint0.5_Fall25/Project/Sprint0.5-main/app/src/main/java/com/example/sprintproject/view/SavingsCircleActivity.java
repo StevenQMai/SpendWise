@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.model.CircleInvitation;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.util.IncomingInvitationAdapter;
@@ -50,9 +51,14 @@ public class SavingsCircleActivity extends AppCompatActivity {
     @SuppressWarnings("squid:S1450") // Required for RecyclerView adapter
     private SavingsCircleAdapter adapter;
     
-    private RecyclerView incomingInvitesRecyclerView;
-    private TextView emptyInvitesText;
-    private IncomingInvitationAdapter invitationAdapter;
+    @SuppressWarnings("squid:S1450") // Required for RecyclerView adapter
+    private InvitationAdapter invitationAdapter;
+    
+    @SuppressWarnings("squid:S1450") // Required for UI updates
+    private RecyclerView invitationsRecyclerView;
+    
+    @SuppressWarnings("squid:S1450") // Required for UI updates
+    private View invitationsSection;
     
     private SavingsCircleViewModel viewModel;
     
@@ -78,6 +84,8 @@ public class SavingsCircleActivity extends AppCompatActivity {
         bottomNavigation.setSelectedItemId(R.id.nav_profile);
         
         circlesRecyclerView = findViewById(R.id.circlesRecyclerView);
+        invitationsRecyclerView = findViewById(R.id.invitationsRecyclerView);
+        invitationsSection = findViewById(R.id.invitationsSection);
         emptyStateTextView = findViewById(R.id.emptyStateText);
         loadingProgressBar = findViewById(R.id.loadingProgressBar);
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
@@ -113,8 +121,20 @@ public class SavingsCircleActivity extends AppCompatActivity {
         
         // Observe operation results
         viewModel.getOperationResult().observe(this, result -> {
-            if (result != null && result.startsWith("Error:")) {
-                Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+            if (result != null) {
+                if (result.startsWith("Error:")) {
+                    Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        
+        // Observe pending invitations
+        viewModel.getPendingInvitations().observe(this, invitations -> {
+            if (invitations != null) {
+                invitationAdapter.updateInvitations(invitations);
+                updateInvitationsVisibility(!invitations.isEmpty());
             }
         });
         
@@ -134,9 +154,28 @@ public class SavingsCircleActivity extends AppCompatActivity {
     }
     
     private void setupRecyclerView() {
-        adapter = new SavingsCircleAdapter(new ArrayList<>(), this::onCircleClicked);
+        adapter = new SavingsCircleAdapter(new ArrayList<>(), 
+            this::onCircleClicked);
         circlesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         circlesRecyclerView.setAdapter(adapter);
+        
+        // Setup invitations RecyclerView
+        invitationAdapter = new InvitationAdapter(new ArrayList<>(), 
+            new InvitationAdapter.OnInvitationActionListener() {
+                @Override
+                public void onAccept(CircleInvitation invitation) {
+                    viewModel.acceptInvitation(invitation.getCircleId(), 
+                                             invitation.getInvitationId());
+                }
+                
+                @Override
+                public void onDecline(CircleInvitation invitation) {
+                    viewModel.declineInvitation(invitation.getCircleId(), 
+                                              invitation.getInvitationId());
+                }
+            });
+        invitationsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        invitationsRecyclerView.setAdapter(invitationAdapter);
     }
     
     private void setupIncomingInvitesRecyclerView() {
@@ -192,6 +231,46 @@ public class SavingsCircleActivity extends AppCompatActivity {
         Intent intent = new Intent(this, SavingsCircleDetailsActivity.class);
         intent.putExtra(SavingsCircleDetailsActivity.EXTRA_CIRCLE_ID, circle.getCircleId());
         startActivity(intent);
+    }
+    
+    private void onInviteClicked(SavingsCircle circle) {
+        showSendInvitationDialog(circle);
+    }
+    
+    private void updateInvitationsVisibility(boolean hasInvitations) {
+        if (hasInvitations) {
+            invitationsSection.setVisibility(View.VISIBLE);
+        } else {
+            invitationsSection.setVisibility(View.GONE);
+        }
+    }
+    
+    private void showSendInvitationDialog(SavingsCircle circle) {
+        View dialogView = LayoutInflater.from(this)
+            .inflate(R.layout.dialog_send_invitation, null);
+        
+        TextInputEditText emailInput = dialogView.findViewById(R.id.inviteeEmailInput);
+        
+        new AlertDialog.Builder(this)
+            .setTitle("Invite to " + circle.getGroupName())
+            .setView(dialogView)
+            .setPositiveButton("Send", (dialog, which) -> {
+                String email = emailInput.getText() != null 
+                    ? emailInput.getText().toString().trim() : "";
+                
+                // Validate email
+                String validationError = InputValidator.validateEmailWithMessage(email);
+                if (validationError != null) {
+                    Toast.makeText(this, validationError, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                
+                // Send invitation
+                viewModel.sendInvitation(circle.getCircleId(), email);
+                Toast.makeText(this, "Sending invitation...", Toast.LENGTH_SHORT).show();
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
     }
     
     private void showCreateCircleDialog() {
@@ -258,7 +337,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Refresh circles when returning to this activity
+        // Refresh circles and invitations when returning to this activity
         viewModel.loadUserCircles();
         viewModel.loadPendingInvitations();
     }

@@ -472,7 +472,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        PieDataSet dataSet = new PieDataSet(entries, "Expenses by Category");
+        PieDataSet dataSet = new PieDataSet(entries, "");
         
         // Set consistent colors from ViewModel
         dataSet.setColors(colors);
@@ -486,15 +486,26 @@ public class MainActivity extends AppCompatActivity {
         // Configure chart
         pieChart.setData(data);
         pieChart.setUsePercentValues(true);
-        pieChart.setCenterText("Spending\nBreakdown");
-        pieChart.setCenterTextSize(14f);
+        pieChart.setCenterText("Spending");
+        pieChart.setCenterTextSize(12f);
         pieChart.setDrawHoleEnabled(true);
-        pieChart.setHoleRadius(40f);
-        pieChart.setTransparentCircleRadius(45f);
+        pieChart.setHoleRadius(45f);
+        pieChart.setTransparentCircleRadius(50f);
         pieChart.getDescription().setEnabled(false);
         pieChart.setDrawEntryLabels(true);
         pieChart.setEntryLabelTextSize(10f);
         pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
+        
+        // Configure legend to show only entry labels (category names), not dataset label
+        pieChart.getLegend().setEnabled(true);
+        pieChart.getLegend().setWordWrapEnabled(true);
+        pieChart.getLegend().setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+        pieChart.getLegend().setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
+        pieChart.getLegend().setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        pieChart.getLegend().setDrawInside(false);
+        pieChart.getLegend().setYOffset(10f);
+        pieChart.getLegend().setXOffset(0f);
+        pieChart.getLegend().setTextSize(12f);
         
         // Animate
         pieChart.animateY(1000);
@@ -564,13 +575,11 @@ public class MainActivity extends AppCompatActivity {
         
         // Configure legend
         barChart.getLegend().setEnabled(true);
-        barChart.getLegend().setVerticalAlignment(
-                com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.TOP);
-        barChart.getLegend().setHorizontalAlignment(
-                com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.RIGHT);
-        barChart.getLegend().setOrientation(
-                com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        barChart.getLegend().setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+        barChart.getLegend().setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
+        barChart.getLegend().setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
         barChart.getLegend().setDrawInside(false);
+        barChart.getLegend().setYOffset(10f);
         
         // Animate
         barChart.animateY(1000);
