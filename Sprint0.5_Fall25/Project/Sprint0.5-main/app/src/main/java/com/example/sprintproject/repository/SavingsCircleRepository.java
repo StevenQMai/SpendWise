@@ -53,48 +53,6 @@ public class SavingsCircleRepository {
         return instance;
     }
     
-    // Callback interfaces (following BudgetRepository pattern)
-    
-    /**
-     * Callback for single operation results
-     */
-    public interface OperationCallback {
-        void onSuccess(String message);
-        void onError(String error);
-    }
-    
-    /**
-     * Callback for circle list operations
-     */
-    public interface CircleCallback {
-        void onSuccess(List<SavingsCircle> circles);
-        void onError(String error);
-    }
-    
-    /**
-     * Callback for single circle operations
-     */
-    public interface SingleCircleCallback {
-        void onSuccess(SavingsCircle circle);
-        void onError(String error);
-    }
-    
-    /**
-     * Callback for invitation list operations
-     */
-    public interface InvitationCallback {
-        void onSuccess(List<CircleInvitation> invitations);
-        void onError(String error);
-    }
-    
-    /**
-     * Listener interface for real-time circle updates
-     */
-    public interface CircleUpdateListener {
-        void onCircleUpdated(SavingsCircle circle);
-        void onError(String error);
-    }
-    
     /**
      * Create a new savings circle
      * @param circle Circle to create
@@ -243,6 +201,9 @@ public class SavingsCircleRepository {
     /**
      * Helper method to create invitation document
      * SonarQube: Extracted to reduce complexity
+     * @param circle The savings circle to create invitation for
+     * @param inviteeEmail Email address of person to invite
+     * @param callback Callback for operation result
      */
     private void createInvitationDocument(SavingsCircle circle, String inviteeEmail,
                                          OperationCallback callback) {
@@ -436,6 +397,8 @@ public class SavingsCircleRepository {
     /**
      * Helper method to perform actual deletion
      * SonarQube: Extracted to reduce complexity
+     * @param circleId ID of circle to delete
+     * @param callback Callback for operation result
      */
     private void performCircleDeletion(String circleId, OperationCallback callback) {
         Log.i(TAG, "Deleting circle: " + circleId);
@@ -483,5 +446,47 @@ public class SavingsCircleRepository {
                     }
                 }
             });
+    }
+    
+    // Callback interfaces (following BudgetRepository pattern)
+    
+    /**
+     * Callback for single operation results
+     */
+    public interface OperationCallback {
+        void onSuccess(String message);
+        void onError(String error);
+    }
+    
+    /**
+     * Callback for circle list operations
+     */
+    public interface CircleCallback {
+        void onSuccess(List<SavingsCircle> circles);
+        void onError(String error);
+    }
+    
+    /**
+     * Callback for single circle operations
+     */
+    public interface SingleCircleCallback {
+        void onSuccess(SavingsCircle circle);
+        void onError(String error);
+    }
+    
+    /**
+     * Callback for invitation list operations
+     */
+    public interface InvitationCallback {
+        void onSuccess(List<CircleInvitation> invitations);
+        void onError(String error);
+    }
+    
+    /**
+     * Listener interface for real-time circle updates
+     */
+    public interface CircleUpdateListener {
+        void onCircleUpdated(SavingsCircle circle);
+        void onError(String error);
     }
 }

@@ -4,8 +4,8 @@ import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
-import com.google.firebase.firestore.Source;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -360,6 +360,145 @@ public class BudgetRepository {
                         + e.getMessage()));
     }
 
+    /**
+     * Add sample budgets for first-time users
+     * @param callback callback to handle success or error
+     */
+    public void addSampleBudgets(OperationCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        long currentTime = System.currentTimeMillis();
+
+        // Sample Budget 1 - Food & Dining
+        Budget budget1 = new Budget(
+                "Monthly Food Budget",
+                500.0,
+                "Food & Dining",
+                "monthly",
+                currentTime,
+                userId
+        );
+        budget1.setCurrentSpent(125.50);
+
+        // Sample Budget 2 - Transportation
+        Budget budget2 = new Budget(
+                "Transportation Budget",
+                200.0,
+                "Transportation",
+                "monthly",
+                currentTime,
+                userId
+        );
+        budget2.setCurrentSpent(45.00);
+
+        // Sample Budget 3 - Entertainment
+        Budget budget3 = new Budget(
+                "Entertainment Budget",
+                150.0,
+                "Entertainment",
+                "weekly",
+                currentTime,
+                userId
+        );
+        budget3.setCurrentSpent(30.00);
+
+        // Generate IDs
+        String id1 = db.collection(COLLECTION_USERS).document(userId)
+                .collection(COLLECTION_BUDGETS).document().getId();
+        String id2 = db.collection(COLLECTION_USERS).document(userId)
+                .collection(COLLECTION_BUDGETS).document().getId();
+        String id3 = db.collection(COLLECTION_USERS).document(userId)
+                .collection(COLLECTION_BUDGETS).document().getId();
+
+        budget1.setBudgetId(id1);
+        budget2.setBudgetId(id2);
+        budget3.setBudgetId(id3);
+
+        // Add to Firestore
+        db.collection(COLLECTION_USERS).document(userId)
+                .collection(COLLECTION_BUDGETS).document(id1).set(budget1);
+        db.collection(COLLECTION_USERS).document(userId)
+                .collection(COLLECTION_BUDGETS).document(id2).set(budget2);
+        db.collection(COLLECTION_USERS).document(userId)
+                .collection(COLLECTION_BUDGETS).document(id3).set(budget3)
+                .addOnSuccessListener(aVoid -> callback.onSuccess("Sample budgets added"))
+                .addOnFailureListener(e -> callback.onError("Error adding sample budgets: "
+                        + e.getMessage()));
+    }
+
+    /**
+     * Check if user has any budgets
+     * @param callback callback with result
+     */
+    public void hasBudgets(ExistenceCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onResult(false);
+            return;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .collection(COLLECTION_BUDGETS)
+                .limit(1)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots ->
+                        callback.onResult(!queryDocumentSnapshots.isEmpty()))
+                .addOnFailureListener(e -> callback.onResult(false));
+    }
+
+    /**
+     * Add a real-time listener for budget changes
+     * @param callback callback to handle budget updates or errors
+     * @return ListenerRegistration to remove the listener when done
+     */
+    public ListenerRegistration addBudgetListener(BudgetCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return null;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+        android.util.Log.i(TAG, "Adding real-time listener for budgets: " + userId);
+
+        return db.collection(COLLECTION_USERS)
+                .document(userId)
+                .collection(COLLECTION_BUDGETS)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        android.util.Log.e(TAG, "Budget listener error: " + error.getMessage());
+                        callback.onError("Real-time update error: " + error.getMessage());
+                        return;
+                    }
+
+                    if (snapshot != null) {
+                        List<Budget> budgets = new ArrayList<>();
+                        for (QueryDocumentSnapshot doc : snapshot) {
+                            try {
+                                Budget budget = doc.toObject(Budget.class);
+                                if (budget != null) {
+                                    budget.setBudgetId(doc.getId());
+                                    budgets.add(budget);
+                                }
+                            } catch (Exception e) {
+                                android.util.Log.e(TAG, "Error parsing budget: " + e.getMessage());
+                            }
+                        }
+
+                        // Sort by creation date descending
+                        budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+
+                        android.util.Log.i(TAG, "Real-time update: " + budgets.size() + " budgets");
+                        callback.onSuccess(budgets);
+                    }
+                });
+    }
+
     // Callback interfaces
     public interface BudgetCallback {
         void onSuccess(List<Budget> budgets);
@@ -374,5 +513,9 @@ public class BudgetRepository {
     public interface OperationCallback {
         void onSuccess(String message);
         void onError(String error);
+    }
+
+    public interface ExistenceCallback {
+        void onResult(boolean exists);
     }
 }

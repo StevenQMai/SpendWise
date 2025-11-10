@@ -3,6 +3,7 @@ package com.example.sprintproject.repository;
 import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.SetOptions;
 
@@ -309,6 +310,50 @@ public class ExpenseRepository {
                         + e.getMessage()));
     }
 
+    /**
+     * Add a real-time listener for expense changes
+     * @param callback callback to handle expense updates or errors
+     * @return ListenerRegistration to remove the listener when done
+     */
+    public ListenerRegistration addExpenseListener(ExpenseCallback callback) {
+        if (auth.getCurrentUser() == null) {
+            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            return null;
+        }
+
+        String userId = auth.getCurrentUser().getUid();
+
+        return db.collection(COLLECTION_USERS)
+                .document(userId)
+                .collection(COLLECTION_EXPENSES)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        callback.onError("Real-time update error: " + error.getMessage());
+                        return;
+                    }
+
+                    if (snapshot != null) {
+                        List<Expense> expenses = new ArrayList<>();
+                        for (QueryDocumentSnapshot doc : snapshot) {
+                            try {
+                                Expense expense = doc.toObject(Expense.class);
+                                if (expense != null) {
+                                    expense.setId(doc.getId());
+                                    expenses.add(expense);
+                                }
+                            } catch (Exception e) {
+                                // Log error but continue processing other expenses
+                            }
+                        }
+
+                        // Sort by timestamp descending
+                        expenses.sort((e1, e2) -> Long.compare(e2.getTimestamp(), e1.getTimestamp()));
+
+                        callback.onSuccess(expenses);
+                    }
+                });
+    }
+
     // Callback interfaces
     public interface ExpenseCallback {
         void onSuccess(List<Expense> expenses);
@@ -329,4 +374,3 @@ public class ExpenseRepository {
         void onResult(boolean exists);
     }
 }
-
