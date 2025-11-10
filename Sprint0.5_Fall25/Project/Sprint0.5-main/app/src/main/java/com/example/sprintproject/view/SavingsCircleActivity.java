@@ -136,8 +136,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
     
     private void setupRecyclerView() {
         adapter = new SavingsCircleAdapter(new ArrayList<>(), 
-            this::onCircleClicked, 
-            this::onInviteClicked);
+            this::onCircleClicked);
         circlesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         circlesRecyclerView.setAdapter(adapter);
         
