@@ -403,4 +403,20 @@ public class BudgetExpenseLogicTest {
         // Expense date must be current or in the past
         return !expenseDate.after(currentDate);
     }
+
+    /**
+     * Test 24: Prevent division-by-zero in utilization when total budget is 0
+     */
+    @Test
+    public void testZeroTotalBudget_ProgressIsZero() {
+        // Create a zero-budget scenario
+        testBudget.setTotalAmount(0.0);
+        testBudget.updateSpentAmount(200.0);
+
+        // Even though money was spent, total budget = 0 should safely return 0% progress
+        double utilization = testBudget.calculateProgress();
+
+        assertEquals("Utilization should be 0% when total budget is zero to avoid division-by-zero",
+                0.0, utilization, 0.01);
+    }
 }
