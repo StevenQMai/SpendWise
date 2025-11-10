@@ -362,29 +362,28 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     private void handleCancelInvitation(String invitationId, String inviteeEmail) {
         new AlertDialog.Builder(this)
             .setTitle("Cancel Invitation")
-            .setMessage("Are you sure you want to cancel the invitation to " + inviteeEmail + "?")
+            .setMessage("Are you sure you want to cancel the invitation to "
+                    + inviteeEmail + "?")
             .setPositiveButton("Yes", (dialog, which) -> {
-                repository.cancelInvitation(circleId, invitationId, 
+                repository.cancelInvitation(circleId, invitationId,
                     new SavingsCircleRepository.OperationCallback() {
-                    @Override
-                    public void onSuccess(String message) {
-                        Toast.makeText(SavingsCircleDetailsActivity.this, 
-                                     message, Toast.LENGTH_SHORT).show();
-                        // Invitations will automatically refresh via listener
-                    }
-                    
-                    @Override
-                    public void onError(String error) {
-                        Toast.makeText(SavingsCircleDetailsActivity.this, 
-                                     "Error: " + error, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                        @Override
+                        public void onSuccess(String message) {
+                            Toast.makeText(SavingsCircleDetailsActivity.this,
+                                         message, Toast.LENGTH_SHORT).show();
+                            // Invitations will automatically refresh via listener
+                        }
+                        
+                        @Override
+                        public void onError(String error) {
+                            Toast.makeText(SavingsCircleDetailsActivity.this,
+                                         "Error: " + error, Toast.LENGTH_SHORT).show();
+                        }
+                    });
             })
             .setNegativeButton("No", null)
             .show();
-    }
-    
-    /**
+    }    /**
      * Display circle information in UI
      * @param circle SavingsCircle to display
      */
@@ -431,6 +430,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     
     /**
      * Calculate and display progress including linked expenses
+     * @param circle SavingsCircle to calculate progress for
      */
     private void calculateAndDisplayProgress(SavingsCircle circle) {
         // Get base contributions from members

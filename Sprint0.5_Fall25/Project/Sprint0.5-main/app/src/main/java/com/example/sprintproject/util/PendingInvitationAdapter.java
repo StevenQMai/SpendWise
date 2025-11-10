@@ -24,10 +24,6 @@ public class PendingInvitationAdapter extends
     private List<Map<String, Object>> invitations;
     private OnInvitationActionListener listener;
 
-    public interface OnInvitationActionListener {
-        void onCancelInvitation(String invitationId, String inviteeEmail);
-    }
-
     public PendingInvitationAdapter(OnInvitationActionListener listener) {
         this.invitations = new ArrayList<>();
         this.listener = listener;
@@ -55,6 +51,10 @@ public class PendingInvitationAdapter extends
     @Override
     public int getItemCount() {
         return invitations.size();
+    }
+
+    public interface OnInvitationActionListener {
+        void onCancelInvitation(String invitationId, String inviteeEmail);
     }
 
     class InvitationViewHolder extends RecyclerView.ViewHolder {
