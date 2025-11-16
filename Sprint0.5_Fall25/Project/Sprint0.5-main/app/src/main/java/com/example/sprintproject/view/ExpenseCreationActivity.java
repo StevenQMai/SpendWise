@@ -266,6 +266,10 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Link to selected circle if one was chosen
         if (selectedCircle != null) {
             expense.setCircleRef(selectedCircle.getCircleId());
+            android.util.Log.d("ExpenseCreation", "Linking expense to circle: " 
+                + selectedCircle.getCircleId());
+            android.util.Log.d("ExpenseCreation", "Expense details - Name: " + expense.getName() 
+                + ", Amount: " + expense.getAmount() + ", CircleRef: " + expense.getCircleRef());
             
             // Update circle's member contribution
             String userId = com.google.firebase.auth.FirebaseAuth.getInstance()
@@ -279,6 +283,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                 // For now, we'll update the circle's memberContributions map
                 updateCircleContribution(selectedCircle, userId, expense.getAmount());
             }
+        } else {
+            android.util.Log.d("ExpenseCreation", "No savings circle selected for this expense");
         }
         
         // Link to selected budget if one was chosen (can have both budget and circle)
@@ -391,6 +397,13 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         SimpleDateFormat storageFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
         String formattedDate = storageFormat.format(selectedDate.getTime());
 
+        // Get current user ID
+        String userId = com.google.firebase.auth.FirebaseAuth.getInstance()
+            .getCurrentUser() != null
+            ? com.google.firebase.auth.FirebaseAuth.getInstance()
+                .getCurrentUser().getUid()
+            : null;
+
         // Create expense using default constructor and setters
         Expense expense = new Expense();
         expense.setId(id);
@@ -399,6 +412,10 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         expense.setAmount(amount);
         expense.setCategory(category);
         expense.setDescription(notes);
+        expense.setUserId(userId);
+        
+        // Set timestamp from selected date for proper sorting and filtering
+        expense.setTimestamp(selectedDate.getTimeInMillis());
 
         return expense;
     }
