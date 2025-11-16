@@ -17,6 +17,7 @@ public class Budget {
     private long createdAt;
     private String userId;
     private double remainingAmount;
+    private String circleRef; // Reference to SavingsCircle ID (for group budgets)
 
     // Empty constructor required for Firestore
     public Budget() {
@@ -210,6 +211,14 @@ public class Budget {
 
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+
+    public String getCircleRef() {
+        return circleRef;
+    }
+
+    public void setCircleRef(String circleRef) {
+        this.circleRef = circleRef;
     }
 
     // Budget Window Calculator methods (2-of-3 calculation)
