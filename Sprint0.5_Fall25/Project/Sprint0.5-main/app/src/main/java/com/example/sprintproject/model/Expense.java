@@ -1,5 +1,7 @@
 package com.example.sprintproject.model;
 
+import com.google.firebase.firestore.Exclude;
+
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -51,23 +53,28 @@ public class Expense {
         this.isTaxDeductible = false;
     }
 
+    @Exclude
     public boolean isValidAmount() {
         return amount > 0 && amount <= 1000000;
     }
     
+    @Exclude
     public boolean isValidCategory() {
         return category != null && !category.trim().isEmpty();
     }
     
+    @Exclude
     public boolean isValidExpense() {
         return isValidAmount() && isValidCategory() && name != null && !name.trim().isEmpty();
     }
 
+    @Exclude
     public String getFormattedAmount() {
         DecimalFormat df = new DecimalFormat("#,##0.00");
         return currency + " " + df.format(amount);
     }
     
+    @Exclude
     public String getFormattedDate() {
         try {
             SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
@@ -79,6 +86,7 @@ public class Expense {
         }
     }
     
+    @Exclude
     public String getShortDescription() {
         if (description == null || description.length() <= 50) {
             return description;
@@ -86,18 +94,21 @@ public class Expense {
         return description.substring(0, 47) + "...";
     }
 
+    @Exclude
     public double getAmountInCents() {
         return amount * 100;
     }
     
+    @Exclude
     public boolean isHighPriority() {
         return priority >= 4;
     }
-    
+    @Exclude
     public boolean isLowPriority() {
         return priority <= 2;
     }
     
+    @Exclude
     public String getPriorityString() {
         switch (priority) {
         case 1: return "Low";

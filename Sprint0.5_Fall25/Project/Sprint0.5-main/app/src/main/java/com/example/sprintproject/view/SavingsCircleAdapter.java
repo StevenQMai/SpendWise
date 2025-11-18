@@ -12,7 +12,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.SavingsCircle;
+import com.example.sprintproject.repository.ExpenseRepository;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -93,25 +95,34 @@ public class SavingsCircleAdapter
             frequencyTextView.setText(circle.getFrequency());
             
             double goalAmount = circle.getGoalAmount();
-            double contributions = circle.calculateTotalContributions();
-            double progress = circle.calculateProgress();
+            double baseContributions = circle.calculateTotalContributions();
             
-            // Set status indicator color based on progress (matching budget adapter pattern)
-            GradientDrawable drawable = (GradientDrawable) statusIndicator.getBackground();
-            if (drawable != null) {
-                if (progress >= 100) {
-                    drawable.setColor(Color.parseColor("#4CAF50")); // Green - Completed
-                } else if (progress >= 50) {
-                    drawable.setColor(Color.parseColor("#2196F3")); // Blue - In Progress (>50%)
-                } else {
-                    drawable.setColor(Color.parseColor("#FFC107")); // Yellow - In Progress (<50%)
+            // Initially display base contributions
+            updateProgressUI(baseContributions, goalAmount, circle);
+            
+            // Fetch linked expenses and update UI
+            ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
+            expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
+                @Override
+                public void onSuccess(List<Expense> expenses) {
+                    double linkedExpensesTotal = 0.0;
+                    for (Expense expense : expenses) {
+                        if (circle.getCircleId().equals(expense.getCircleRef())) {
+                            linkedExpensesTotal += expense.getAmount();
+                        }
+                    }
+                    
+                    // Update UI with total including linked expenses
+                    double totalContributions = baseContributions + linkedExpensesTotal;
+                    updateProgressUI(totalContributions, goalAmount, circle);
                 }
-            }
-            
-            // Format amounts
-            goalAmountTextView.setText(String.format(Locale.US, "of $%.2f", goalAmount));
-            progressTextView.setText(String.format(Locale.US, "$%.2f contributed", contributions));
-            progressBar.setProgress((int) progress);
+                
+                @Override
+                public void onError(String error) {
+                    // Keep showing base contributions on error
+                    android.util.Log.e("SavingsCircleAdapter", "Error fetching expenses: " + error);
+                }
+            });
             
             // Member count
             int memberCount = circle.getMemberIds() != null ? circle.getMemberIds().size() : 0;
@@ -128,6 +139,28 @@ public class SavingsCircleAdapter
                     listener.onCircleClick(circle);
                 }
             });
+        }
+        
+        private void updateProgressUI(double contributions, double goalAmount, SavingsCircle circle) {
+            double progress = (contributions / goalAmount) * 100.0;
+            progress = Math.min(100.0, Math.max(0.0, progress));
+            
+            // Set status indicator color based on progress
+            GradientDrawable drawable = (GradientDrawable) statusIndicator.getBackground();
+            if (drawable != null) {
+                if (progress >= 100) {
+                    drawable.setColor(Color.parseColor("#4CAF50")); // Green - Completed
+                } else if (progress >= 50) {
+                    drawable.setColor(Color.parseColor("#2196F3")); // Blue - In Progress (>50%)
+                } else {
+                    drawable.setColor(Color.parseColor("#FFC107")); // Yellow - In Progress (<50%)
+                }
+            }
+            
+            // Format amounts
+            goalAmountTextView.setText(String.format(Locale.US, "of $%.2f", goalAmount));
+            progressTextView.setText(String.format(Locale.US, "$%.2f contributed", contributions));
+            progressBar.setProgress((int) progress);
         }
     }
 }
