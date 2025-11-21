@@ -1,0 +1,177 @@
+package com.example.sprintproject.service;
+
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+
+import com.example.sprintproject.BuildConfig;
+
+import okhttp3.OkHttpClient;
+import okhttp3.logging.HttpLoggingInterceptor;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Service class for interacting with Groq API
+ * Handles AI completion requests, title generation, and summary creation
+ */
+public class OllamaApiService {
+    private static final String TAG = "OllamaApiService";
+    private static final String BASE_URL = "https://api.groq.com/";
+    
+    // API key loaded from local.properties via BuildConfig
+    private static final String API_KEY = BuildConfig.GROQ_API_KEY;
+    
+    // Available Groq models: llama-3.3-70b-versatile, llama-3.1-8b-instant, mixtral-8x7b-32768
+    private static final String DEFAULT_MODEL = "llama-3.1-8b-instant";
+    private static final int TIMEOUT_SECONDS = 30;
+
+    private static OllamaApiService instance;
+    private final OllamaApi api;
+
+    private OllamaApiService() {
+        // Configure logging
+        HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
+        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+
+        // Configure OkHttp client with timeouts
+        OkHttpClient client = new OkHttpClient.Builder()
+                .addInterceptor(logging)
+                .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build();
+
+        // Build Retrofit instance
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(client)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+
+        api = retrofit.create(OllamaApi.class);
+    }
+
+    public static synchronized OllamaApiService getInstance() {
+        if (instance == null) {
+            instance = new OllamaApiService();
+        }
+        return instance;
+    }
+
+    /**
+     * Send a prompt to Groq and get AI response
+     */
+    public void sendPrompt(String prompt, ApiCallback callback) {
+        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt);
+        
+        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<OllamaResponse> call, 
+                                 @NonNull Response<OllamaResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    String aiResponse = response.body().getResponse();
+                    Log.d(TAG, "AI Response received: " + aiResponse);
+                    callback.onSuccess(aiResponse);
+                } else {
+                    Log.e(TAG, "API Error: " + response.code());
+                    callback.onError("API returned error code: " + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<OllamaResponse> call, @NonNull Throwable t) {
+                Log.e(TAG, "API Call Failed: " + t.getMessage());
+                callback.onError("Failed to connect to AI service: " + t.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Generate a conversation title based on first user message
+     */
+    public void generateTitle(String firstMessage, TitleCallback callback) {
+        String prompt = "Generate a short, descriptive title (maximum 5 words) for a financial advice conversation that starts with: \"" 
+                + firstMessage + "\". Return ONLY the title, nothing else.";
+        
+        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.5);
+        
+        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<OllamaResponse> call, 
+                                 @NonNull Response<OllamaResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    String title = response.body().getResponse().trim();
+                    // Clean up title (remove quotes, limit length)
+                    title = title.replaceAll("^\"|\"$", "").trim();
+                    if (title.length() > 50) {
+                        title = title.substring(0, 47) + "...";
+                    }
+                    Log.d(TAG, "Generated title: " + title);
+                    callback.onSuccess(title);
+                } else {
+                    Log.e(TAG, "Title generation error: " + response.code());
+                    callback.onError("Failed to generate title");
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<OllamaResponse> call, @NonNull Throwable t) {
+                Log.e(TAG, "Title generation failed: " + t.getMessage());
+                callback.onError("Failed to generate title: " + t.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Create a summary of conversation messages
+     */
+    public void createSummary(String conversationText, SummaryCallback callback) {
+        String prompt = "Summarize the following financial advice conversation in 2-3 sentences, " +
+                "focusing on key topics and recommendations:\n\n" + conversationText;
+        
+        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.3);
+        
+        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<OllamaResponse> call, 
+                                 @NonNull Response<OllamaResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    String summary = response.body().getResponse().trim();
+                    Log.d(TAG, "Generated summary: " + summary);
+                    callback.onSuccess(summary);
+                } else {
+                    Log.e(TAG, "Summary generation error: " + response.code());
+                    callback.onError("Failed to generate summary");
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<OllamaResponse> call, @NonNull Throwable t) {
+                Log.e(TAG, "Summary generation failed: " + t.getMessage());
+                callback.onError("Failed to generate summary: " + t.getMessage());
+            }
+        });
+    }
+
+    // Callback interfaces
+    public interface ApiCallback {
+        void onSuccess(String response);
+        void onError(String error);
+    }
+
+    public interface TitleCallback {
+        void onSuccess(String title);
+        void onError(String error);
+    }
+
+    public interface SummaryCallback {
+        void onSuccess(String summary);
+        void onError(String error);
+    }
+}
