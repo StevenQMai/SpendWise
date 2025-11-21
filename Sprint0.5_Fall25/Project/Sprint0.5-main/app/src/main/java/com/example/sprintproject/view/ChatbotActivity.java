@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -14,12 +15,14 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.ChatConversation;
-import com.example.sprintproject.viewmodel.ChatbotViewModelNew;
+import com.example.sprintproject.viewmodel.ChatbotViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.textfield.TextInputEditText;
 
 /**
  * Activity for AI-powered chatbot interface
@@ -34,8 +37,11 @@ public class ChatbotActivity extends AppCompatActivity {
     private RecyclerView chatRecyclerView;
     private ProgressBar loadingIndicator;
     
-    private ChatbotViewModelNew viewModel;
+    private ChatbotViewModel viewModel;
+    private ChatMessageAdapter messageAdapter;
     private String selectedReferenceConversationId = null;
+    private static final String PREFS_NAME = "ChatbotPrefs";
+    private static final String KEY_CURRENT_CONVERSATION_ID = "current_conversation_id";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +49,7 @@ public class ChatbotActivity extends AppCompatActivity {
         setContentView(R.layout.activity_chatbot);
 
         // Initialize ViewModel
-        viewModel = new ViewModelProvider(this).get(ChatbotViewModelNew.class);
+        viewModel = new ViewModelProvider(this).get(ChatbotViewModel.class);
 
         // Initialize views
         bottomNavigation = findViewById(R.id.bottomNavigation);
@@ -66,8 +72,50 @@ public class ChatbotActivity extends AppCompatActivity {
         setupReferenceButton();
         setupBottomNavigation();
         
-        // Start new conversation
-        viewModel.startNewConversation();
+        // Restore existing conversation or start new one
+        restoreOrStartConversation();
+    }
+    
+    /**
+     * Restore existing conversation if available, otherwise start a new one
+     */
+    private void restoreOrStartConversation() {
+        // First check if ViewModel already has a current conversation (survived config change)
+        ChatConversation existingConversation = viewModel.getCurrentConversation().getValue();
+        if (existingConversation != null && existingConversation.getConversationId() != null) {
+            // Conversation already loaded in ViewModel, just observe it
+            observeCurrentConversation();
+            return;
+        }
+        
+        // Check SharedPreferences for saved conversation ID
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String savedConversationId = prefs.getString(KEY_CURRENT_CONVERSATION_ID, null);
+        
+        if (savedConversationId != null && !savedConversationId.isEmpty()) {
+            // Try to load the saved conversation
+            viewModel.loadConversation(savedConversationId);
+            observeCurrentConversation();
+        } else {
+            // No saved conversation, start a new one
+            viewModel.startNewConversation();
+            observeCurrentConversation();
+        }
+    }
+    
+    /**
+     * Observe current conversation to save its ID when it changes
+     */
+    private void observeCurrentConversation() {
+        viewModel.getCurrentConversation().observe(this, conversation -> {
+            if (conversation != null && conversation.getConversationId() != null) {
+                // Save conversation ID to SharedPreferences
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                prefs.edit()
+                    .putString(KEY_CURRENT_CONVERSATION_ID, conversation.getConversationId())
+                    .apply();
+            }
+        });
     }
     
     /**
@@ -85,10 +133,11 @@ public class ChatbotActivity extends AppCompatActivity {
     private void setupObservers() {
         // Observe messages
         viewModel.getMessages().observe(this, messages -> {
-            RecyclerView.Adapter<?> adapter = chatRecyclerView.getAdapter();
-            if (adapter instanceof ChatMessageAdapter) {
-                ((ChatMessageAdapter) adapter).setMessages(messages);
-                chatRecyclerView.scrollToPosition(messages.size() - 1);
+            if (messages != null) {
+                messageAdapter.setMessages(messages);
+                if (messages.size() > 0) {
+                    chatRecyclerView.scrollToPosition(messages.size() - 1);
+                }
             }
         });
         
@@ -98,10 +147,19 @@ public class ChatbotActivity extends AppCompatActivity {
             sendButton.setEnabled(!isLoading);
         });
         
-        // Observe errors
+        // Observe errors - if conversation load fails, start a new one
         viewModel.getErrorState().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
-                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                // If error is about loading conversation, try starting a new one
+                if (error.contains("Failed to load conversation") || error.contains("not found")) {
+                    // Clear the invalid conversation ID
+                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                    prefs.edit().remove(KEY_CURRENT_CONVERSATION_ID).apply();
+                    // Start a new conversation
+                    viewModel.startNewConversation();
+                } else {
+                    Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                }
             }
         });
     }
@@ -209,9 +267,26 @@ public class ChatbotActivity extends AppCompatActivity {
         historyRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         historyRecyclerView.setAdapter(conversationAdapter);
         
+        // Set current conversation ID for highlighting
+        ChatConversation current = viewModel.getCurrentConversation().getValue();
+        if (current != null) {
+            conversationAdapter.setCurrentConversationId(current.getConversationId());
+        }
+        
         conversationAdapter.setOnConversationClickListener(conversation -> {
             viewModel.loadConversation(conversation.getConversationId());
             dialog.dismiss();
+        });
+        
+        conversationAdapter.setOnTitleEditClickListener(conversation -> {
+            showEditTitleDialog(conversation, conversationAdapter);
+        });
+        
+        // Observe current conversation to update highlight
+        viewModel.getCurrentConversation().observe(this, conversation -> {
+            if (conversation != null) {
+                conversationAdapter.setCurrentConversationId(conversation.getConversationId());
+            }
         });
         
         // Load conversation history
@@ -223,6 +298,9 @@ public class ChatbotActivity extends AppCompatActivity {
         
         // Setup buttons
         newConversationButton.setOnClickListener(v -> {
+            // Clear saved conversation ID when starting a new conversation
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().remove(KEY_CURRENT_CONVERSATION_ID).apply();
             viewModel.startNewConversation();
             dialog.dismiss();
         });
@@ -230,6 +308,45 @@ public class ChatbotActivity extends AppCompatActivity {
         closeDialogButton.setOnClickListener(v -> dialog.dismiss());
         
         dialog.show();
+    }
+    
+    /**
+     * Shows a dialog to edit conversation title
+     */
+    private void showEditTitleDialog(ChatConversation conversation, ConversationAdapter adapter) {
+        View dialogView = LayoutInflater.from(this)
+                .inflate(R.layout.dialog_edit_text, null);
+        
+        TextInputEditText titleInput = dialogView.findViewById(R.id.editText);
+        String currentTitle = conversation.getTitle();
+        if (currentTitle != null && !currentTitle.isEmpty() && !currentTitle.equals("New Conversation")) {
+            titleInput.setText(currentTitle);
+            // Select all text for easy editing
+            titleInput.post(() -> titleInput.selectAll());
+        }
+        
+        new AlertDialog.Builder(this)
+                .setTitle("Edit Title")
+                .setView(dialogView)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String newTitle = titleInput.getText() != null 
+                        ? titleInput.getText().toString().trim() : "";
+                    
+                    if (newTitle.isEmpty()) {
+                        Toast.makeText(this, "Title cannot be empty", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    
+                    // Update title via ViewModel
+                    viewModel.updateConversationTitle(conversation.getConversationId(), newTitle);
+                    
+                    // Refresh conversation history to show updated title
+                    viewModel.loadConversationHistory();
+                    
+                    Toast.makeText(this, "Title updated", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /**

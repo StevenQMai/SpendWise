@@ -3,9 +3,11 @@ package com.example.sprintproject.view;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
@@ -19,18 +21,54 @@ import java.util.Locale;
 /**
  * Adapter for displaying conversation history in a RecyclerView
  * Shows conversation title, summary, date, and message count
+ * Supports title editing and active conversation highlighting
  */
 public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapter.ConversationViewHolder> {
     
     private final List<ChatConversation> conversations = new ArrayList<>();
     private OnConversationClickListener listener;
+    private OnTitleEditClickListener editListener;
+    private String currentConversationId; // For highlighting active conversation
     
     public interface OnConversationClickListener {
         void onConversationClick(ChatConversation conversation);
     }
     
+    public interface OnTitleEditClickListener {
+        void onTitleEditClick(ChatConversation conversation);
+    }
+    
     public void setOnConversationClickListener(OnConversationClickListener listener) {
         this.listener = listener;
+    }
+    
+    public void setOnTitleEditClickListener(OnTitleEditClickListener listener) {
+        this.editListener = listener;
+    }
+    
+    /**
+     * Set the current conversation ID to highlight it in the list
+     */
+    public void setCurrentConversationId(String conversationId) {
+        String oldId = this.currentConversationId;
+        this.currentConversationId = conversationId;
+        // Notify changed for both old and new items
+        if (oldId != null) {
+            for (int i = 0; i < conversations.size(); i++) {
+                if (conversations.get(i).getConversationId().equals(oldId)) {
+                    notifyItemChanged(i);
+                    break;
+                }
+            }
+        }
+        if (conversationId != null) {
+            for (int i = 0; i < conversations.size(); i++) {
+                if (conversations.get(i).getConversationId().equals(conversationId)) {
+                    notifyItemChanged(i);
+                    break;
+                }
+            }
+        }
     }
     
     @NonNull
@@ -44,7 +82,9 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
     @Override
     public void onBindViewHolder(@NonNull ConversationViewHolder holder, int position) {
         ChatConversation conversation = conversations.get(position);
-        holder.bind(conversation, listener);
+        boolean isActive = conversation.getConversationId() != null && 
+                          conversation.getConversationId().equals(currentConversationId);
+        holder.bind(conversation, listener, editListener, isActive);
     }
     
     @Override
@@ -68,6 +108,9 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
         private final TextView summaryText;
         private final TextView dateText;
         private final TextView messageCountText;
+        private final ImageButton editButton;
+        private final View activeIndicator;
+        private final View itemContainer;
         
         ConversationViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -75,10 +118,54 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
             summaryText = itemView.findViewById(R.id.conversationSummary);
             dateText = itemView.findViewById(R.id.conversationDate);
             messageCountText = itemView.findViewById(R.id.messageCount);
+            editButton = itemView.findViewById(R.id.editTitleButton);
+            activeIndicator = itemView.findViewById(R.id.activeIndicator);
+            // Get the inner container (the LinearLayout with padding at index 1, after activeIndicator)
+            ViewGroup root = (ViewGroup) itemView;
+            itemContainer = root.getChildAt(1);
         }
         
-        void bind(ChatConversation conversation, OnConversationClickListener listener) {
-            titleText.setText(conversation.getTitle());
+        void bind(ChatConversation conversation, OnConversationClickListener listener, 
+                 OnTitleEditClickListener editListener, boolean isActive) {
+            // Set title with fallback
+            String title = conversation.getTitle();
+            if (title == null || title.isEmpty()) {
+                title = "New Conversation";
+            }
+            titleText.setText(title);
+            
+            // Highlight active conversation with clear visual indicators
+            if (isActive) {
+                // Show prominent left border indicator (4dp purple bar)
+                activeIndicator.setVisibility(View.VISIBLE);
+                activeIndicator.setBackgroundColor(ContextCompat.getColor(itemView.getContext(), 
+                    R.color.darkPurple));
+                
+                // Add subtle background tint to the content container for better visibility
+                if (itemContainer != null) {
+                    android.graphics.drawable.ColorDrawable bg = new android.graphics.drawable.ColorDrawable(
+                        ContextCompat.getColor(itemView.getContext(), R.color.darkPurple));
+                    bg.setAlpha(30); // ~12% opacity for subtle highlight
+                    itemContainer.setBackground(bg);
+                }
+                
+                // Make title stand out with purple color and bold
+                titleText.setTextColor(ContextCompat.getColor(itemView.getContext(), 
+                    R.color.darkPurple));
+                titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+            } else {
+                // Hide indicator and reset styling
+                activeIndicator.setVisibility(View.GONE);
+                
+                if (itemContainer != null) {
+                    itemContainer.setBackgroundColor(ContextCompat.getColor(itemView.getContext(), 
+                        android.R.color.transparent));
+                }
+                
+                // Use standard dark color for readability
+                titleText.setTextColor(0xFF1A1A1A);
+                titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+            }
             
             String summary = conversation.getSummary();
             if (summary != null && !summary.isEmpty()) {
@@ -93,11 +180,30 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
             
             messageCountText.setText(conversation.getMessageCount() + " messages");
             
+            // Setup click listener for conversation
             itemView.setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onConversationClick(conversation);
                 }
             });
+            
+            // Setup edit button (if present)
+            if (editButton != null) {
+                editButton.setVisibility(View.VISIBLE);
+                editButton.setOnClickListener(v -> {
+                    if (editListener != null) {
+                        editListener.onTitleEditClick(conversation);
+                    }
+                });
+                // Also support long-press on title for editing
+                titleText.setOnLongClickListener(v -> {
+                    if (editListener != null) {
+                        editListener.onTitleEditClick(conversation);
+                        return true;
+                    }
+                    return false;
+                });
+            }
         }
     }
 }
