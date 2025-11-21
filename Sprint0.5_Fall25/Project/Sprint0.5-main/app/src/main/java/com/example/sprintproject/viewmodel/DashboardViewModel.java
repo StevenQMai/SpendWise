@@ -165,29 +165,35 @@ public class DashboardViewModel extends ViewModel {
         });
         
         // Listener for expenses that gets updated in real time
-        expenseListener = expenseRepository.addExpenseListener(new ExpenseRepository.ExpenseCallback() {
-            @Override
-            public void onSuccess(List<Expense> expenses) {
-                budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
+        expenseListener = expenseRepository.addExpenseListener(
+                new ExpenseRepository.ExpenseCallback() {
                     @Override
-                    public void onSuccess(List<Budget> budgets) {
-                        processBudgetDataWithExpenses(budgets, expenses, DashboardViewModel.this.currentTimeMillis);
-                        isLoading.setValue(false);
+                    public void onSuccess(List<Expense> expenses) {
+                        budgetRepository.getBudgetsSorted(
+                                new BudgetRepository.BudgetCallback() {
+                                    @Override
+                                    public void onSuccess(List<Budget> budgets) {
+                                        processBudgetDataWithExpenses(budgets,
+                                                expenses,
+                                                DashboardViewModel.this.currentTimeMillis);
+                                        isLoading.setValue(false);
+                                    }
+                                    
+                                    @Override
+                                    public void onError(String error) {
+                                        processBudgetDataWithExpenses(new ArrayList<>(),
+                                                expenses,
+                                                DashboardViewModel.this.currentTimeMillis);
+                                        isLoading.setValue(false);
+                                    }
+                                });
                     }
                     
                     @Override
                     public void onError(String error) {
-                        processBudgetDataWithExpenses(new ArrayList<>(), expenses, DashboardViewModel.this.currentTimeMillis);
-                        isLoading.setValue(false);
+                        // If expense listener fails, budget listener will handle updates
                     }
                 });
-            }
-            
-            @Override
-            public void onError(String error) {
-                // If expense listener fails, budget listener will handle updates
-            }
-        });
     }
     
     /**
@@ -359,6 +365,9 @@ public class DashboardViewModel extends ViewModel {
         Map<String, Double> totalSpentByCategory = new HashMap<>(); // Budget's currentSpent
         Map<String, Double> budgetByCategory = new HashMap<>();
         
+        // Track individual budgets for bar chart (not aggregated by category)
+        List<Budget> activeBudgets = new ArrayList<>();
+        
         // Get current month's start and end timestamps for expense filtering
         long[] currentMonthRange = getCurrentMonthRange(currentTimeMillis);
         long monthStart = currentMonthRange[0];
@@ -385,11 +394,14 @@ public class DashboardViewModel extends ViewModel {
                 totalBudgeted += budgeted;
                 totalBudgetedForRemaining += budgeted;
                 
-                // Aggregate budgets by category
+                // Store individual budget for bar chart
+                activeBudgets.add(budget);
+                
+                // Aggregate budgets by category (for pie chart and category breakdown)
                 budgetByCategory.put(category,
                     budgetByCategory.getOrDefault(category, 0.0) + budgeted);
                 
-                // Aggregate budget's currentSpent by category (for bar chart)
+                // Aggregate budget's currentSpent by category (for category breakdown)
                 totalSpentByCategory.put(category,
                     totalSpentByCategory.getOrDefault(category, 0.0) + currentSpent);
                 
@@ -465,8 +477,8 @@ public class DashboardViewModel extends ViewModel {
         
         // Prepare chart data
         preparePieChartData(spentByCategory); // Current month for pie
-        prepareBarChartData(totalSpentByCategory, budgetByCategory);
-        // All-time spent vs budget for stacked bar
+        prepareBarChartDataIndividual(activeBudgets);
+        // Show individual budgets in bar chart (not aggregated)
     }
     
     /**
@@ -610,6 +622,58 @@ public class DashboardViewModel extends ViewModel {
                 labels.add(category);
                 
                 // Assign color if not already assigned
+                if (!categoryColorMap.containsKey(category)) {
+                    categoryColorMap.put(category,
+                            availableColors[nextColorIndex % availableColors.length]);
+                    nextColorIndex++;
+                }
+                colors.add(categoryColorMap.get(category));
+                
+                index++;
+            }
+        }
+        
+        barChartBudgetData.postValue(budgetEntries); // Background bars (opaque)
+        barChartData.postValue(spentEntries); // Foreground bars (solid)
+        barChartLabels.postValue(labels);
+        // Update colors for bar chart
+        if (!colors.isEmpty()) {
+            barChartColors.postValue(colors);
+        }
+    }
+    
+    /**
+     * Prepare bar chart data showing individual budgets (not aggregated by category)
+     * This allows multiple budgets per category to be displayed separately
+     * @param budgets List of active Budget objects
+     */
+    private void prepareBarChartDataIndividual(List<Budget> budgets) {
+        List<BarEntry> spentEntries = new ArrayList<>();
+        List<BarEntry> budgetEntries = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        
+        int index = 0;
+        
+        // Process each budget individually
+        for (Budget budget : budgets) {
+            String category = budget.getCategory();
+            String budgetTitle = budget.getBudgetTitle();
+            float budgeted = (float) budget.getTotalAmount();
+            float spent = (float) budget.getCurrentSpent();
+            
+            if (budgeted > 0f) {
+                // Create separate entries for budget (background) and spent (foreground)
+                budgetEntries.add(new BarEntry(index, budgeted));
+                spentEntries.add(new BarEntry(index, spent));
+                
+                // Use budget title as label (truncate if too long)
+                String label = budgetTitle.length() > 12 
+                    ? budgetTitle.substring(0, 12) + "..." 
+                    : budgetTitle;
+                labels.add(label);
+                
+                // Assign color based on category (consistent colors for same category)
                 if (!categoryColorMap.containsKey(category)) {
                     categoryColorMap.put(category,
                             availableColors[nextColorIndex % availableColors.length]);

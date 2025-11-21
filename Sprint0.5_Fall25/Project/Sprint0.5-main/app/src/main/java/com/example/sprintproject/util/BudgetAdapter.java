@@ -84,9 +84,13 @@ public class BudgetAdapter extends RecyclerView.Adapter<BudgetAdapter.BudgetView
 
         public void bind(Budget budget, OnBudgetClickListener listener) {
             try {
-                // Set title
-                budgetTitle.setText(budget.getBudgetTitle() != null
-                        ? budget.getBudgetTitle() : "Untitled Budget");
+                // Set title with group indicator if linked to savings circle
+                String title = budget.getBudgetTitle() != null
+                        ? budget.getBudgetTitle() : "Untitled Budget";
+                if (budget.getCircleRef() != null && !budget.getCircleRef().isEmpty()) {
+                    title = "👥 " + title; // Add group icon for circle-linked budgets
+                }
+                budgetTitle.setText(title);
 
                 // Set category and frequency
                 categoryText.setText(budget.getCategory() != null

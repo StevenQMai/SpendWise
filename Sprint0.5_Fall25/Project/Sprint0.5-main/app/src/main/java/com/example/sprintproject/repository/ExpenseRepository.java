@@ -227,7 +227,8 @@ public class ExpenseRepository {
                             .set(expense, SetOptions.merge())
                             .addOnSuccessListener(aVoid -> {
                                 recalculateAffectedBudgets(expense, userId);
-                                if (finalOldBudgetRef != null && !finalOldBudgetRef.equals(expense.getBudgetRef())) {
+                                if (finalOldBudgetRef != null
+                                    && !finalOldBudgetRef.equals(expense.getBudgetRef())) {
                                     recalculateBudget(finalOldBudgetRef, userId);
                                 }
                                 callback.onSuccess("Expense updated successfully");
@@ -418,7 +419,8 @@ public class ExpenseRepository {
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
-                        com.example.sprintproject.model.Budget budget = doc.toObject(com.example.sprintproject.model.Budget.class);
+                        com.example.sprintproject.model.Budget budget =
+                            doc.toObject(com.example.sprintproject.model.Budget.class);
                         if (budget != null && budget.isActive()) {
                             String budgetId = doc.getId();
                             expense.setBudgetRef(budgetId);
@@ -440,17 +442,18 @@ public class ExpenseRepository {
     
     private void recalculateBudget(String budgetId, String userId) {
         BudgetRepository budgetRepo = BudgetRepository.getInstance();
-        budgetRepo.calculateBudgetUtilization(budgetId, new BudgetRepository.SingleBudgetCallback() {
-            @Override
-            public void onSuccess(com.example.sprintproject.model.Budget budget) {
-                // Budget recalculated successfully
-            }
-            
-            @Override
-            public void onError(String error) {
-                // Silently fail - not critical for expense operations
-            }
-        });
+        budgetRepo.calculateBudgetUtilization(budgetId,
+            new BudgetRepository.SingleBudgetCallback() {
+                @Override
+                public void onSuccess(com.example.sprintproject.model.Budget budget) {
+                    // Budget recalculated successfully
+                }
+                
+                @Override
+                public void onError(String error) {
+                    // Silently fail - not critical for expense operations
+                }
+            });
     }
     
     // Callback interfaces

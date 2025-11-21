@@ -399,9 +399,6 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
             : "Unknown");
         frequencyText.setText(frequencyDisplay);
         
-        // Calculate total including linked expenses
-        calculateAndDisplayProgress(circle);
-        
         // Update member adapter with goal amount
         memberAdapter.updateGoalAmount(circle.getGoalAmount());
         
@@ -426,6 +423,9 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         } else {
             notesText.setVisibility(View.GONE);
         }
+        
+        // Calculate total including linked expenses (async - will update UI when loaded)
+        calculateAndDisplayProgress(circle);
     }
     
     /**
@@ -435,18 +435,31 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     private void calculateAndDisplayProgress(SavingsCircle circle) {
         // Get base contributions from members
         double baseContributions = circle.calculateTotalContributions();
+        android.util.Log.d("SavingsCircleDetails", "Base contributions: " + baseContributions);
         
         // Fetch linked expenses and add their amounts
         ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
             @Override
             public void onSuccess(List<Expense> expenses) {
+                android.util.Log.d("SavingsCircleDetails", "Total expenses fetched: " 
+                    + expenses.size());
+                
                 double linkedExpensesTotal = 0.0;
+                int linkedCount = 0;
                 for (Expense expense : expenses) {
+                    android.util.Log.d("SavingsCircleDetails", "Checking expense: " 
+                        + expense.getName() + ", circleRef: " + expense.getCircleRef());
                     if (circleId.equals(expense.getCircleRef())) {
                         linkedExpensesTotal += expense.getAmount();
+                        linkedCount++;
+                        android.util.Log.d("SavingsCircleDetails", "MATCHED - Adding expense: " 
+                            + expense.getName() + ", amount: " + expense.getAmount());
                     }
                 }
+                
+                android.util.Log.d("SavingsCircleDetails", "Linked expenses found: " 
+                    + linkedCount + ", total: " + linkedExpensesTotal);
                 
                 // Calculate total with linked expenses
                 double totalContributed = baseContributions + linkedExpensesTotal;

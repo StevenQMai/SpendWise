@@ -16,7 +16,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.CategoryBudgetAdapter;
-import com.example.sprintproject.util.DashboardCircleAdapter;
 import com.example.sprintproject.util.DateManager;
 
 import android.app.DatePickerDialog;
@@ -60,9 +59,9 @@ public class MainActivity extends AppCompatActivity {
     private CategoryBudgetAdapter categoryAdapter;
     private ImageView categoryDropdownIcon;
     private View categoryDivider;
-    private RecyclerView savingsCirclesRecyclerView;
-    private TextView emptyCirclesText;
-    private DashboardCircleAdapter circleAdapter;
+    // private RecyclerView savingsCirclesRecyclerView;
+    // private TextView emptyCirclesText;
+    // private DashboardCircleAdapter circleAdapter;
     private SimpleDateFormat dateFormat;
     private DashboardViewModel viewModel;
     private boolean isCategoryExpanded = false;
@@ -121,12 +120,12 @@ public class MainActivity extends AppCompatActivity {
         categoryBreakdownHeader.setOnClickListener(v -> toggleCategoryExpanded());
         
         // Initialize savings circles RecyclerView
-        savingsCirclesRecyclerView = findViewById(R.id.savingsCirclesRecyclerView);
-        emptyCirclesText = findViewById(R.id.emptyCirclesText);
-        circleAdapter = new DashboardCircleAdapter(this);
-        LinearLayoutManager circleLayoutManager = new LinearLayoutManager(this);
-        savingsCirclesRecyclerView.setLayoutManager(circleLayoutManager);
-        savingsCirclesRecyclerView.setAdapter(circleAdapter);
+        // savingsCirclesRecyclerView = findViewById(R.id.savingsCirclesRecyclerView);
+        // emptyCirclesText = findViewById(R.id.emptyCirclesText);
+        // circleAdapter = new DashboardCircleAdapter(this);
+        // LinearLayoutManager circleLayoutManager = new LinearLayoutManager(this);
+        // savingsCirclesRecyclerView.setLayoutManager(circleLayoutManager);
+        // savingsCirclesRecyclerView.setAdapter(circleAdapter);
         
         dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
@@ -304,16 +303,16 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Observe savings circles
-        viewModel.getSavingsCircles().observe(this, circles -> {
-            if (circles != null && !circles.isEmpty()) {
-                circleAdapter.setCircles(circles);
-                savingsCirclesRecyclerView.setVisibility(View.VISIBLE);
-                emptyCirclesText.setVisibility(View.GONE);
-            } else {
-                savingsCirclesRecyclerView.setVisibility(View.GONE);
-                emptyCirclesText.setVisibility(View.VISIBLE);
-            }
-        });
+        // viewModel.getSavingsCircles().observe(this, circles -> {
+        //     if (circles != null && !circles.isEmpty()) {
+        //         circleAdapter.setCircles(circles);
+        //         savingsCirclesRecyclerView.setVisibility(View.VISIBLE);
+        //         emptyCirclesText.setVisibility(View.GONE);
+        //     } else {
+        //         savingsCirclesRecyclerView.setVisibility(View.GONE);
+        //         emptyCirclesText.setVisibility(View.VISIBLE);
+        //     }
+        // });
     }
 
     /**
@@ -499,9 +498,12 @@ public class MainActivity extends AppCompatActivity {
         // Configure legend to show only entry labels (category names), not dataset label
         pieChart.getLegend().setEnabled(true);
         pieChart.getLegend().setWordWrapEnabled(true);
-        pieChart.getLegend().setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
-        pieChart.getLegend().setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
-        pieChart.getLegend().setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        pieChart.getLegend().setVerticalAlignment(
+            com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+        pieChart.getLegend().setHorizontalAlignment(
+            com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
+        pieChart.getLegend().setOrientation(
+            com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
         pieChart.getLegend().setDrawInside(false);
         pieChart.getLegend().setYOffset(10f);
         pieChart.getLegend().setXOffset(0f);
@@ -575,9 +577,12 @@ public class MainActivity extends AppCompatActivity {
         
         // Configure legend
         barChart.getLegend().setEnabled(true);
-        barChart.getLegend().setVerticalAlignment(com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
-        barChart.getLegend().setHorizontalAlignment(com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
-        barChart.getLegend().setOrientation(com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
+        barChart.getLegend().setVerticalAlignment(
+            com.github.mikephil.charting.components.Legend.LegendVerticalAlignment.BOTTOM);
+        barChart.getLegend().setHorizontalAlignment(
+            com.github.mikephil.charting.components.Legend.LegendHorizontalAlignment.CENTER);
+        barChart.getLegend().setOrientation(
+            com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
         barChart.getLegend().setDrawInside(false);
         barChart.getLegend().setYOffset(10f);
         

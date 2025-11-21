@@ -19,46 +19,55 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Title -->
-        <TextView
-            android:id="@+id/pageTitle"
+        <!-- Title and History Button -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="SpendWise Chatbot"
-            android:textSize="25sp"
-            android:textStyle="bold"
-            android:textColor="@color/black"
-            android:gravity="center" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-        <!-- Chat Messages Area -->
-        <ScrollView
-            android:id="@+id/chatScrollView"
+            <TextView
+                android:id="@+id/pageTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="SpendWise Chatbot"
+                android:textSize="25sp"
+                android:textStyle="bold"
+                android:textColor="@color/black"
+                android:gravity="center" />
+
+            <Button
+                android:id="@+id/historyButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="History"
+                android:textSize="12sp"
+                android:backgroundTint="@color/darkPurple"
+                android:textColor="@android:color/white"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp" />
+
+        </LinearLayout>
+
+        <!-- Chat Messages Area with RecyclerView -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chatRecyclerView"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:background="@android:color/white"
             android:padding="16dp"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="16dp"
+            android:clipToPadding="false" />
 
-            <LinearLayout
-                android:id="@+id/chatMessagesContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <!-- Welcome message -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="🤖 Hi! I'm SpendWise, your personal finance assistant. How can I help you today?"
-                    android:textSize="14sp"
-                    android:textColor="#333333"
-                    android:background="#E8F5E9"
-                    android:padding="12dp"
-                    android:layout_marginBottom="8dp" />
-
-            </LinearLayout>
-        </ScrollView>
+        <!-- Loading Indicator -->
+        <ProgressBar
+            android:id="@+id/loadingIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:visibility="gone" />
 
         <!-- Input Bar -->
         <LinearLayout
@@ -71,6 +80,17 @@
             android:background="@android:color/white"
             android:padding="8dp"
             android:elevation="4dp">
+
+            <Button
+                android:id="@+id/referenceButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:text="@"
+                android:textSize="16sp"
+                android:backgroundTint="@color/darkPurple"
+                android:textColor="@android:color/white"
+                android:padding="0dp"
+                android:layout_marginEnd="4dp" />
 
             <EditText
                 android:id="@+id/inputMessage"
