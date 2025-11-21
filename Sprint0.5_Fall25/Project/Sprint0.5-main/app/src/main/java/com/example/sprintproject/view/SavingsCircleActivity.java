@@ -32,6 +32,8 @@ import java.util.ArrayList;
 
 public class SavingsCircleActivity extends AppCompatActivity {
 
+    private static final String BUTTON_TEXT_CANCEL = "Cancel";
+
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private BottomNavigationView bottomNavigation;
     
@@ -174,7 +176,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
                 viewModel.acceptInvitation(circleId, invitationId);
                 Toast.makeText(this, "Joining circle...", Toast.LENGTH_SHORT).show();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     
@@ -186,7 +188,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
                 viewModel.declineInvitation(circleId, invitationId);
                 Toast.makeText(this, "Invitation declined", Toast.LENGTH_SHORT).show();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     
@@ -210,18 +212,6 @@ public class SavingsCircleActivity extends AppCompatActivity {
         Intent intent = new Intent(this, SavingsCircleDetailsActivity.class);
         intent.putExtra(SavingsCircleDetailsActivity.EXTRA_CIRCLE_ID, circle.getCircleId());
         startActivity(intent);
-    }
-    
-    private void onInviteClicked(SavingsCircle circle) {
-        showSendInvitationDialog(circle);
-    }
-    
-    private void updateInvitationsVisibility(boolean hasInvitations) {
-        if (hasInvitations) {
-            invitationsSection.setVisibility(View.VISIBLE);
-        } else {
-            invitationsSection.setVisibility(View.GONE);
-        }
     }
     
     private void showSendInvitationDialog(SavingsCircle circle) {
@@ -248,7 +238,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
                 viewModel.sendInvitation(circle.getCircleId(), email);
                 Toast.makeText(this, "Sending invitation...", Toast.LENGTH_SHORT).show();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     

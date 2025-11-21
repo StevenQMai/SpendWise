@@ -20,6 +20,7 @@ import java.util.Date;
 public class BudgetExpenseLogicTest {
 
     private static final String CATEGORY_FOOD = "Food & Dining";
+    private static final String TEST_DATE = "2025-10-19";
 
     private Budget testBudget;
     private Date currentDate;
@@ -65,7 +66,7 @@ public class BudgetExpenseLogicTest {
 //     * Test 2: Calculate correct utilization percentage with 50% spent
 //     */
     @Test
-    public void testUtilizationPercentage_HalfSpent() {
+    public void testUtilizationPercentageHalfSpent() {
         testBudget.updateSpentAmount(250.0);
         
         double expectedUtilization = 50.0;
@@ -129,7 +130,7 @@ public class BudgetExpenseLogicTest {
      * Test 6: No surplus when over budget
      */
     @Test
-    public void testSurplusCalculation_OverBudget() {
+    public void testSurplusCalculationOverBudget() {
         testBudget.updateSpentAmount(600.0);
         
         // Set end date to past
@@ -243,7 +244,7 @@ public class BudgetExpenseLogicTest {
      * Test 14: Budget Window Calculator - Calculate total from spent and remaining
      */
     @Test
-    public void testBudgetCalculator_CalculateTotal() {
+    public void testBudgetCalculatorCalculateTotal() {
         Double totalBudget = null;
         Double spentToDate = 300.0;
         Double remaining = 200.0;
@@ -281,10 +282,10 @@ public class BudgetExpenseLogicTest {
     }
 
     /**
-     * Test 18: Budget status check - over budget
+     * Test 17: Budget status check - completed when under budget
      */
     @Test
-    public void testBudgetStatusOverBudget() {
+    public void testBudgetStatusCompleted() {
         testBudget.updateSpentAmount(400.0);
         
         // Manually set end date to past
@@ -302,7 +303,7 @@ public class BudgetExpenseLogicTest {
      * Test 18: Budget status updates correctly when over budget
      */
     @Test
-    public void testBudgetStatus_OverBudget() {
+    public void testBudgetStatusOverBudget() {
         testBudget.updateSpentAmount(600.0);
         
         // Manually set end date to past
@@ -320,15 +321,15 @@ public class BudgetExpenseLogicTest {
      */
     @Test
     public void testTooLargeAmount() {
-        Expense expense = new Expense("6", "Laptop", "2025-10-19", 2000000, "Electronics", "Work laptop");
+        Expense expense = new Expense("6", "Laptop", TEST_DATE, 2000000, "Electronics", "Work laptop");
         assertFalse(expense.isValidAmount());
     }
     /**
      * Test 20: Reject Null expense.
      */
     @Test
-    public void nullName_isInvalid() {
-        Expense e = new Expense("4", null, "2025-10-19", 12.75, "Food", "test");
+    public void nullNameIsInvalid() {
+        Expense e = new Expense("4", null, TEST_DATE, 12.75, "Food", "test");
         assertFalse(e.isValidExpense());
     }
 
@@ -336,7 +337,7 @@ public class BudgetExpenseLogicTest {
      * Test 19: Prevent negative expense amounts from affecting total spent
      */
     @Test
-    public void testNegativeExpenseAmount_Ignored() {
+    public void testNegativeExpenseAmountIgnored() {
         testBudget.updateSpentAmount(200.0);
         double before = testBudget.getCurrentSpent();
 
@@ -352,7 +353,7 @@ public class BudgetExpenseLogicTest {
      * even if currentSpent is mistakenly negative.
      */
     @Test
-    public void testCalculateProgress_NeverNegative() {
+    public void testCalculateProgressNeverNegative() {
         // Simulate a corrupted state with negative spending
         testBudget.setCurrentSpent(-100.0);
 
@@ -380,10 +381,10 @@ public class BudgetExpenseLogicTest {
      * Test 22: Reject expense with empty category or zero/negative amount
      */
     @Test
-    public void testExpenseValidation_InvalidCategoryOrAmount() {
-        Expense invalidExpense1 = new Expense("7", "Coffee", "2025-10-19", 5.0, "", "Missing category");
-        Expense invalidExpense2 = new Expense("8", "Groceries", "2025-10-19", 0.0, "Food", "Zero amount");
-        Expense invalidExpense3 = new Expense("9", "Shoes", "2025-10-19", -25.0, "Clothing", "Negative amount");
+    public void testExpenseValidationInvalidCategoryOrAmount() {
+        Expense invalidExpense1 = new Expense("7", "Coffee", TEST_DATE, 5.0, "", "Missing category");
+        Expense invalidExpense2 = new Expense("8", "Groceries", TEST_DATE, 0.0, "Food", "Zero amount");
+        Expense invalidExpense3 = new Expense("9", "Shoes", TEST_DATE, -25.0, "Clothing", "Negative amount");
 
         assertFalse("Expense with empty category should be invalid", invalidExpense1.isValidExpense());
         assertFalse("Expense with zero amount should be invalid", invalidExpense2.isValidExpense());
@@ -398,17 +399,17 @@ public class BudgetExpenseLogicTest {
             return false;
         }
         
-        Date currentDate = new Date();
+        Date today = new Date();
         
         // Expense date must be current or in the past
-        return !expenseDate.after(currentDate);
+        return !expenseDate.after(today);
     }
 
     /**
      * Test 24: Prevent division-by-zero in utilization when total budget is 0
      */
     @Test
-    public void testZeroTotalBudget_ProgressIsZero() {
+    public void testZeroTotalBudgetProgressIsZero() {
         // Create a zero-budget scenario
         testBudget.setTotalAmount(0.0);
         testBudget.updateSpentAmount(200.0);

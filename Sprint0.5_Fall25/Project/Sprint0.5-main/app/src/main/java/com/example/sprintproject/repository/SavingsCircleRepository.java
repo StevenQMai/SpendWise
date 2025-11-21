@@ -27,6 +27,10 @@ public class SavingsCircleRepository {
     private static final String ERROR_CIRCLE_NOT_FOUND = "Circle not found";
     private static final String ERROR_NOT_CREATOR = "Only the creator can perform this action";
     private static final String ERROR_PREFIX = "Error: ";
+    private static final String SUCCESS_CIRCLE_CREATED = "Circle created successfully!";
+    private static final String LOG_FETCHED = "Fetched ";
+    private static final String COLLECTION_PENDING_INVITATIONS = "pendingInvitations";
+    private static final String COLLECTION_INVITES = "invites";
     
     private static final String COLLECTION_CIRCLES = "savingsCircles";
     private static final String COLLECTION_INVITATIONS = "invitations";
@@ -34,7 +38,6 @@ public class SavingsCircleRepository {
     private static final String FIELD_MEMBER_IDS = "memberIds";
     private static final String FIELD_STATUS = "status";
     private static final String FIELD_RESPONDED_AT = "respondedAt";
-    private static final String FIELD_INVITEE_EMAIL = "inviteeEmail";
     
     private static SavingsCircleRepository instance;
     private final FirebaseFirestore db;
@@ -107,15 +110,15 @@ public class SavingsCircleRepository {
                         .set(creatorMember)
                         .addOnSuccessListener(aVoid2 -> {
                             Log.i(TAG, "Creator member record created");
-                            callback.onSuccess("Circle created successfully!");
+                            callback.onSuccess(SUCCESS_CIRCLE_CREATED);
                         })
                         .addOnFailureListener(e -> {
                             Log.e(TAG, "Error creating member record: " + e.getMessage());
                             // Circle was created, just notify success
-                            callback.onSuccess("Circle created successfully!");
+                            callback.onSuccess(SUCCESS_CIRCLE_CREATED);
                         });
                 } else {
-                    callback.onSuccess("Circle created successfully!");
+                    callback.onSuccess(SUCCESS_CIRCLE_CREATED);
                 }
             })
             .addOnFailureListener(e -> {
@@ -152,7 +155,7 @@ public class SavingsCircleRepository {
                     }
                 }
                 
-                Log.i(TAG, "Fetched " + circles.size() + " circles");
+                Log.i(TAG, LOG_FETCHED + circles.size() + " circles");
                 callback.onSuccess(circles);
             })
             .addOnFailureListener(e -> {
@@ -272,9 +275,9 @@ public class SavingsCircleRepository {
                 // Then store in user's personal invitations
                 // Store in a collection that can be queried by email:
                 // pendingInvitations/{inviteeEmail}/invites/{invitationId}
-                db.collection("pendingInvitations")
+                db.collection(COLLECTION_PENDING_INVITATIONS)
                     .document(inviteeEmail)
-                    .collection("invites")
+                    .collection(COLLECTION_INVITES)
                     .document(invitationId)
                     .set(invitation)
                     .addOnSuccessListener(aVoid2 -> {
@@ -316,9 +319,9 @@ public class SavingsCircleRepository {
         Log.i(TAG, "Querying path: pendingInvitations/" + userEmail + "/invites");
         
         // First, check if there are ANY invitations (for debugging)
-        db.collection("pendingInvitations")
+        db.collection(COLLECTION_PENDING_INVITATIONS)
             .document(userEmail)
-            .collection("invites")
+            .collection(COLLECTION_INVITES)
             .get()
             .addOnSuccessListener(allDocs -> {
                 Log.i(TAG, "Total invitations in collection (all statuses): "
@@ -330,9 +333,9 @@ public class SavingsCircleRepository {
             });
         
         // Query the user's personal invitations: pendingInvitations/{email}/invites
-        db.collection("pendingInvitations")
+        db.collection(COLLECTION_PENDING_INVITATIONS)
             .document(userEmail)
-            .collection("invites")
+            .collection(COLLECTION_INVITES)
             .whereEqualTo(FIELD_STATUS, CircleInvitation.STATUS_PENDING)
             .get()
             .addOnSuccessListener(queryDocumentSnapshots -> {
@@ -353,7 +356,7 @@ public class SavingsCircleRepository {
                     }
                 }
                 
-                Log.i(TAG, "Fetched " + invitations.size() + " invitations");
+                Log.i(TAG, LOG_FETCHED + invitations.size() + " invitations");
                 callback.onSuccess(invitations);
             })
             .addOnFailureListener(e -> {
@@ -382,9 +385,9 @@ public class SavingsCircleRepository {
         
         // First get the invitation from user's personal collection to get frequency
         // This avoids permission issues since user can read their own invitations
-        db.collection("pendingInvitations")
+        db.collection(COLLECTION_PENDING_INVITATIONS)
             .document(userEmail)
-            .collection("invites")
+            .collection(COLLECTION_INVITES)
             .document(invitationId)
             .get()
             .addOnSuccessListener(invitationDoc -> {
@@ -460,9 +463,9 @@ public class SavingsCircleRepository {
         
         // Update invitation status in user's personal collection
         batch.update(
-            db.collection("pendingInvitations")
+            db.collection(COLLECTION_PENDING_INVITATIONS)
                 .document(userEmail)
-                .collection("invites")
+                .collection(COLLECTION_INVITES)
                 .document(invitationId),
             FIELD_STATUS, CircleInvitation.STATUS_ACCEPTED,
             FIELD_RESPONDED_AT, System.currentTimeMillis()
@@ -533,9 +536,9 @@ public class SavingsCircleRepository {
         
         // Update in user's personal collection
         batch.update(
-            db.collection("pendingInvitations")
+            db.collection(COLLECTION_PENDING_INVITATIONS)
                 .document(userEmail)
-                .collection("invites")
+                .collection(COLLECTION_INVITES)
                 .document(invitationId),
             FIELD_STATUS, CircleInvitation.STATUS_DECLINED,
             FIELD_RESPONDED_AT, System.currentTimeMillis()
@@ -739,7 +742,7 @@ public class SavingsCircleRepository {
                     }
                 }
                 
-                Log.i(TAG, "Fetched " + members.size() + " members");
+                Log.i(TAG, LOG_FETCHED + members.size() + " members");
                 callback.onSuccess(members);
             })
             .addOnFailureListener(e -> {

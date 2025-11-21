@@ -31,7 +31,7 @@ public class ExpenseFormattingTest {
      * Test 1: getFormattedAmount formats correctly with default currency
      */
     @Test
-    public void testGetFormattedAmount_DefaultCurrency() {
+    public void testGetFormattedAmountDefaultCurrency() {
         testExpense.setAmount(1234.56);
         testExpense.setCurrency("USD");
         
@@ -48,7 +48,7 @@ public class ExpenseFormattingTest {
      * Test 2: getFormattedAmount handles small amounts correctly
      */
     @Test
-    public void testGetFormattedAmount_SmallAmount() {
+    public void testGetFormattedAmountSmallAmount() {
         testExpense.setAmount(5.50);
         testExpense.setCurrency("USD");
         
@@ -62,7 +62,7 @@ public class ExpenseFormattingTest {
      * Test 3: getFormattedAmount handles large amounts with commas
      */
     @Test
-    public void testGetFormattedAmount_LargeAmount() {
+    public void testGetFormattedAmountLargeAmount() {
         testExpense.setAmount(1234567.89);
         testExpense.setCurrency("USD");
         
@@ -77,7 +77,7 @@ public class ExpenseFormattingTest {
      * Test 4: getFormattedDate formats date correctly
      */
     @Test
-    public void testGetFormattedDate_ValidDate() {
+    public void testGetFormattedDateValidDate() {
         testExpense.setDate("2024-10-15");
         
         String formatted = testExpense.getFormattedDate();
@@ -95,7 +95,7 @@ public class ExpenseFormattingTest {
      * Test 5: getFormattedDate handles invalid date gracefully
      */
     @Test
-    public void testGetFormattedDate_InvalidDate() {
+    public void testGetFormattedDateInvalidDate() {
         testExpense.setDate("invalid-date");
         
         String formatted = testExpense.getFormattedDate();
@@ -109,7 +109,7 @@ public class ExpenseFormattingTest {
      * Test 6: getShortDescription truncates long descriptions
      */
     @Test
-    public void testGetShortDescription_LongDescription() {
+    public void testGetShortDescriptionLongDescription() {
         String longDescription = "This is a very long description that exceeds " +
                                 "fifty characters and should be truncated with ellipsis";
         testExpense.setDescription(longDescription);
@@ -127,7 +127,7 @@ public class ExpenseFormattingTest {
      * Test 7: getShortDescription returns full description if short
      */
     @Test
-    public void testGetShortDescription_ShortDescription() {
+    public void testGetShortDescriptionShortDescription() {
         String shortDescription = "Short description";
         testExpense.setDescription(shortDescription);
         
@@ -141,7 +141,7 @@ public class ExpenseFormattingTest {
      * Test 8: getShortDescription handles null description
      */
     @Test
-    public void testGetShortDescription_NullDescription() {
+    public void testGetShortDescriptionNullDescription() {
         testExpense.setDescription(null);
         
         String result = testExpense.getShortDescription();
@@ -153,7 +153,7 @@ public class ExpenseFormattingTest {
      * Test 9: getAmountInCents converts correctly
      */
     @Test
-    public void testGetAmountInCents_ConvertsCorrectly() {
+    public void testGetAmountInCentsConvertsCorrectly() {
         testExpense.setAmount(12.34);
         
         double cents = testExpense.getAmountInCents();
@@ -166,7 +166,7 @@ public class ExpenseFormattingTest {
      * Test 10: isHighPriority identifies high priority expenses
      */
     @Test
-    public void testIsHighPriority_HighPriority() {
+    public void testIsHighPriorityHighPriority() {
         testExpense.setPriority(4);
         assertTrue("Priority 4 should be high", testExpense.isHighPriority());
         
@@ -178,7 +178,7 @@ public class ExpenseFormattingTest {
      * Test 11: isHighPriority identifies non-high priority expenses
      */
     @Test
-    public void testIsHighPriority_LowPriority() {
+    public void testIsHighPriorityLowPriority() {
         testExpense.setPriority(3);
         assertFalse("Priority 3 should not be high", testExpense.isHighPriority());
         
@@ -190,7 +190,7 @@ public class ExpenseFormattingTest {
      * Test 12: isLowPriority identifies low priority expenses
      */
     @Test
-    public void testIsLowPriority_LowPriority() {
+    public void testIsLowPriorityLowPriority() {
         testExpense.setPriority(1);
         assertTrue("Priority 1 should be low", testExpense.isLowPriority());
         
@@ -202,7 +202,7 @@ public class ExpenseFormattingTest {
      * Test 13: getPriorityString returns correct string
      */
     @Test
-    public void testGetPriorityString_AllLevels() {
+    public void testGetPriorityStringAllLevels() {
         testExpense.setPriority(1);
         assertEquals("Low", testExpense.getPriorityString());
         
@@ -223,7 +223,7 @@ public class ExpenseFormattingTest {
      * Test 14: getPriorityString handles invalid priority
      */
     @Test
-    public void testGetPriorityString_InvalidPriority() {
+    public void testGetPriorityStringInvalidPriority() {
         testExpense.setPriority(99);
         
         String result = testExpense.getPriorityString();
@@ -236,7 +236,7 @@ public class ExpenseFormattingTest {
      * Test 15: getFormattedAmount handles null currency gracefully
      */
     @Test
-    public void testGetFormattedAmount_NullCurrency() {
+    public void testGetFormattedAmountNullCurrency() {
         testExpense.setAmount(99.99);
         testExpense.setCurrency(null);
 
@@ -253,7 +253,7 @@ public class ExpenseFormattingTest {
      * Test 16: getAmountInCents handles zero and rounding edge cases
      */
     @Test
-    public void testGetAmountInCents_ZeroAndRounding() {
+    public void testGetAmountInCentsZeroAndRounding() {
         testExpense.setAmount(0.0);
         assertEquals("Zero amount should convert to 0 cents", 
                     0.0, testExpense.getAmountInCents(), 0.01);
@@ -267,7 +267,7 @@ public class ExpenseFormattingTest {
      * Test 17: getFormattedAmount handles negative amounts correctly
      */
     @Test
-    public void testGetFormattedAmount_NegativeAmount() {
+    public void testGetFormattedAmountNegativeAmount() {
         testExpense.setAmount(-25.00);
         testExpense.setCurrency("USD");
 

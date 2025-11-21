@@ -28,7 +28,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public class ChatbotActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
-    private EditText inputMessage;
     private Button sendButton;
     private Button historyButton;
     private Button referenceButton;
@@ -36,7 +35,6 @@ public class ChatbotActivity extends AppCompatActivity {
     private ProgressBar loadingIndicator;
     
     private ChatbotViewModelNew viewModel;
-    private ChatMessageAdapter messageAdapter;
     private String selectedReferenceConversationId = null;
 
     @Override
@@ -49,7 +47,7 @@ public class ChatbotActivity extends AppCompatActivity {
 
         // Initialize views
         bottomNavigation = findViewById(R.id.bottomNavigation);
-        inputMessage = findViewById(R.id.inputMessage);
+        EditText inputMessage = findViewById(R.id.inputMessage);
         sendButton = findViewById(R.id.sendButton);
         historyButton = findViewById(R.id.historyButton);
         referenceButton = findViewById(R.id.referenceButton);
@@ -76,7 +74,7 @@ public class ChatbotActivity extends AppCompatActivity {
      * Configures the RecyclerView for chat messages
      */
     private void setupRecyclerView() {
-        messageAdapter = new ChatMessageAdapter();
+        ChatMessageAdapter messageAdapter = new ChatMessageAdapter();
         chatRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         chatRecyclerView.setAdapter(messageAdapter);
     }
@@ -87,8 +85,11 @@ public class ChatbotActivity extends AppCompatActivity {
     private void setupObservers() {
         // Observe messages
         viewModel.getMessages().observe(this, messages -> {
-            messageAdapter.setMessages(messages);
-            chatRecyclerView.scrollToPosition(messages.size() - 1);
+            RecyclerView.Adapter<?> adapter = chatRecyclerView.getAdapter();
+            if (adapter instanceof ChatMessageAdapter) {
+                ((ChatMessageAdapter) adapter).setMessages(messages);
+                chatRecyclerView.scrollToPosition(messages.size() - 1);
+            }
         });
         
         // Observe loading state
@@ -109,6 +110,7 @@ public class ChatbotActivity extends AppCompatActivity {
      * Configures the send button to send messages
      */
     private void setupSendButton() {
+        EditText inputMessage = findViewById(R.id.inputMessage);
         sendButton.setOnClickListener(v -> {
             String message = inputMessage.getText().toString().trim();
             if (!TextUtils.isEmpty(message)) {
@@ -167,10 +169,9 @@ public class ChatbotActivity extends AppCompatActivity {
         viewModel.getConversationHistory().observe(this, conversations -> {
             // Filter out current conversation
             ChatConversation current = viewModel.getCurrentConversation().getValue();
-            if (current != null && conversations != null) {
+            if (current != null && conversations != null)
                 conversations.removeIf(conv -> 
                     conv.getConversationId().equals(current.getConversationId()));
-            }
             conversationAdapter.setConversations(conversations);
         });
         

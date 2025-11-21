@@ -27,6 +27,8 @@ import java.util.Map;
  */
 public class DashboardViewModel extends ViewModel {
     
+    private static final String TAG = "DashboardViewModel";
+    
     private final BudgetRepository budgetRepository;
     private final ExpenseRepository expenseRepository;
     private final SavingsCircleRepository circleRepository;
@@ -219,25 +221,6 @@ public class DashboardViewModel extends ViewModel {
     }
     
     /**
-     * Load savings circles for the current user
-     * Fetches user circles and updates LiveData
-     */
-    private void loadSavingsCircles() {
-        circleRepository.getUserCircles(new SavingsCircleRepository.CircleCallback() {
-            @Override
-            public void onSuccess(List<SavingsCircle> circles) {
-                savingsCircles.setValue(circles);
-            }
-            
-            @Override
-            public void onError(String error) {
-                // Circles are optional, don't block dashboard loading
-                savingsCircles.setValue(new ArrayList<>());
-            }
-        });
-    }
-    
-    /**
      * Check if user has data, if not seed with sample data
      */
     private void checkAndSeedData() {
@@ -302,12 +285,12 @@ public class DashboardViewModel extends ViewModel {
      * @param currentTimeMillis Current timestamp in milliseconds
      */
     private void processBudgetData(List<Budget> budgets, long currentTimeMillis) {
-        double totalBudgeted = 0.0;
         double totalSpentAmount = 0.0;
         Map<String, Double> spentByCategory = new HashMap<>();
         Map<String, Double> budgetByCategory = new HashMap<>();
         
         // Filter budgets that are active in the current period
+        double totalBudgeted = 0.0;
         for (Budget budget : budgets) {
             boolean isActive = isInCurrentPeriod(budget, currentTimeMillis);
             
@@ -373,9 +356,9 @@ public class DashboardViewModel extends ViewModel {
         long monthStart = currentMonthRange[0];
         long monthEnd = currentMonthRange[1];
         
-        android.util.Log.d("DashboardViewModel", "=== PROCESSING BUDGETS ===");
-        android.util.Log.d("DashboardViewModel", "Current time: " + currentTimeMillis);
-        android.util.Log.d("DashboardViewModel", "Month range: " + monthStart + " to " + monthEnd);
+        android.util.Log.d(TAG, "=== PROCESSING BUDGETS ===");
+        android.util.Log.d(TAG, "Current time: " + currentTimeMillis);
+        android.util.Log.d(TAG, "Month range: " + monthStart + " to " + monthEnd);
         
         // Process ALL budgets that haven't ended yet (for bar chart and remaining calculation)
         for (Budget budget : budgets) {
@@ -387,7 +370,7 @@ public class DashboardViewModel extends ViewModel {
                 double budgeted = budget.getTotalAmount();
                 double currentSpent = budget.getCurrentSpent();
                 
-                android.util.Log.d("DashboardViewModel", "Active Budget - Category: "
+                android.util.Log.d(TAG, "Active Budget - Category: "
                         + category + ", Amount: " + budgeted + ", CurrentSpent: "
                         + currentSpent + ", EndDate: " + budget.getEndDate());
                 

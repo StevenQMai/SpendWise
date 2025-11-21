@@ -30,7 +30,6 @@ public class ExpenseLogActivity extends AppCompatActivity {
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private TextView emptyStateText;
     private RecyclerView expensesRecyclerView;
-    private SwipeRefreshLayout swipeRefreshLayout;
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private FloatingActionButton fabCreateExpense;
     private BottomNavigationView bottomNavigation;
@@ -70,7 +69,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
     private boolean initializeViews() {
         emptyStateText = findViewById(R.id.emptyStateText);
         expensesRecyclerView = findViewById(R.id.expensesRecyclerView);
-        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
+        SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         fabCreateExpense = findViewById(R.id.fabCreateExpense);
         bottomNavigation = findViewById(R.id.bottomNavigation);
 

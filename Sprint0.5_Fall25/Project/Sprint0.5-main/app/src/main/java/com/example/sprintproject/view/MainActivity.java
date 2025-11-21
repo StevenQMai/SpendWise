@@ -49,19 +49,13 @@ import com.github.mikephil.charting.formatter.PercentFormatter;
 public class MainActivity extends AppCompatActivity {
 
     private BottomNavigationView bottomNavigation;
-    private SwipeRefreshLayout swipeRefreshLayout;
     private TextView tvCurrentDate;
-    private TextView tvTotalSpent;
-    private TextView tvRemaining;
     private TextView categoryCount;
     private TextView categoryEmptyText;
     private RecyclerView categoryRecyclerView;
     private CategoryBudgetAdapter categoryAdapter;
     private ImageView categoryDropdownIcon;
     private View categoryDivider;
-    // private RecyclerView savingsCirclesRecyclerView;
-    // private TextView emptyCirclesText;
-    // private DashboardCircleAdapter circleAdapter;
     private SimpleDateFormat dateFormat;
     private DashboardViewModel viewModel;
     private boolean isCategoryExpanded = false;
@@ -90,7 +84,7 @@ public class MainActivity extends AppCompatActivity {
         btnLogout.setOnClickListener(v -> AppUtils.logoutAndRestart(this));
 
         // Initialize SwipeRefreshLayout
-        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
+        SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         swipeRefreshLayout.setOnRefreshListener(() -> {
             Toast.makeText(this, "Refreshing dashboard...", Toast.LENGTH_SHORT).show();
             loadDashboardData();
@@ -98,8 +92,8 @@ public class MainActivity extends AppCompatActivity {
 
         ImageButton btnCalendar = findViewById(R.id.btnCalendar);
         tvCurrentDate = findViewById(R.id.tvCurrentDate);
-        tvTotalSpent = findViewById(R.id.tvTotalSpent);
-        tvRemaining = findViewById(R.id.tvRemaining);
+        TextView tvTotalSpent = findViewById(R.id.tvTotalSpent);
+        TextView tvRemaining = findViewById(R.id.tvRemaining);
         
         // Initialize category breakdown UI components
         categoryCount = findViewById(R.id.categoryCount);
@@ -118,14 +112,6 @@ public class MainActivity extends AppCompatActivity {
         
         // Set up collapsible category breakdown
         categoryBreakdownHeader.setOnClickListener(v -> toggleCategoryExpanded());
-        
-        // Initialize savings circles RecyclerView
-        // savingsCirclesRecyclerView = findViewById(R.id.savingsCirclesRecyclerView);
-        // emptyCirclesText = findViewById(R.id.emptyCirclesText);
-        // circleAdapter = new DashboardCircleAdapter(this);
-        // LinearLayoutManager circleLayoutManager = new LinearLayoutManager(this);
-        // savingsCirclesRecyclerView.setLayoutManager(circleLayoutManager);
-        // savingsCirclesRecyclerView.setAdapter(circleAdapter);
         
         dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
@@ -266,6 +252,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Observe total spent
+        TextView tvTotalSpent = findViewById(R.id.tvTotalSpent);
         viewModel.getTotalSpent().observe(this, spent -> {
             if (spent != null) {
                 tvTotalSpent.setText(String.format(Locale.getDefault(),
@@ -274,6 +261,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Observe total remaining
+        TextView tvRemaining = findViewById(R.id.tvRemaining);
         viewModel.getTotalRemaining().observe(this, remaining -> {
             if (remaining != null) {
                 tvRemaining.setText(String.format(Locale.getDefault(),
@@ -289,6 +277,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Observe loading state
+        SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         viewModel.getIsLoading().observe(this, isLoading -> {
             if (swipeRefreshLayout != null) {
                 swipeRefreshLayout.setRefreshing(isLoading != null && isLoading);

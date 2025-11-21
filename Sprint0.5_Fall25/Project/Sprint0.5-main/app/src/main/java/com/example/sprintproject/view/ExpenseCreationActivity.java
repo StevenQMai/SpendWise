@@ -29,6 +29,8 @@ import com.example.sprintproject.viewmodel.ExpenseViewModel;
 
 public class ExpenseCreationActivity extends AppCompatActivity {
 
+    private static final String TAG = "ExpenseCreation";
+
     private BottomNavigationView bottomNavigation;
     private TextInputEditText etExpenseName;
     private TextInputEditText etAmount;
@@ -266,9 +268,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Link to selected circle if one was chosen
         if (selectedCircle != null) {
             expense.setCircleRef(selectedCircle.getCircleId());
-            android.util.Log.d("ExpenseCreation", "Linking expense to circle: " 
+            android.util.Log.d(TAG, "Linking expense to circle: " 
                 + selectedCircle.getCircleId());
-            android.util.Log.d("ExpenseCreation", "Expense details - Name: " + expense.getName() 
+            android.util.Log.d(TAG, "Expense details - Name: " + expense.getName() 
                 + ", Amount: " + expense.getAmount() + ", CircleRef: " + expense.getCircleRef());
             
             // Update circle's member contribution
@@ -284,7 +286,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                 updateCircleContribution(selectedCircle, userId, expense.getAmount());
             }
         } else {
-            android.util.Log.d("ExpenseCreation", "No savings circle selected for this expense");
+            android.util.Log.d(TAG, "No savings circle selected for this expense");
         }
         
         // Link to selected budget if one was chosen (can have both budget and circle)

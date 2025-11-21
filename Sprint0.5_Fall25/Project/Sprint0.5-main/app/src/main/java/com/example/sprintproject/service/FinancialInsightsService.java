@@ -19,7 +19,6 @@ import java.util.Map;
  * Handles custom command execution and data formatting for AI
  */
 public class FinancialInsightsService {
-    private static final String TAG = "FinancialInsights";
     private static FinancialInsightsService instance;
     
     private final BudgetRepository budgetRepository;
