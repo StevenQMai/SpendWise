@@ -7,7 +7,7 @@ import java.util.Calendar;
 
 public class BudgetActiveStatusTest {
     @Test
-    public void testIsActive_CurrentPeriod() {
+    public void testIsActiveCurrentPeriod() {
         Budget budget = new Budget();
         Calendar cal = Calendar.getInstance();
         budget.setStartDate(cal.getTimeInMillis());
@@ -16,7 +16,7 @@ public class BudgetActiveStatusTest {
         assertTrue(budget.isActive());
     }
     @Test
-    public void testIsActive_PastPeriod() {
+    public void testIsActivePastPeriod() {
         Budget budget = new Budget();
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_MONTH, -14);
@@ -26,7 +26,7 @@ public class BudgetActiveStatusTest {
         assertFalse(budget.isActive());
     }
     @Test
-    public void testIsActive_FuturePeriod() {
+    public void testIsActiveFuturePeriod() {
         Budget budget = new Budget();
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_MONTH, 7);

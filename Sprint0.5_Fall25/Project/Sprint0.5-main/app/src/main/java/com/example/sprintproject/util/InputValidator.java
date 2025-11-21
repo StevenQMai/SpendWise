@@ -154,7 +154,7 @@ public class InputValidator {
             }
             return null;
         } catch (NumberFormatException e) {
-            return "Please enter a valid number";
+            return ERROR_INVALID_NUMBER;
         }
     }
 

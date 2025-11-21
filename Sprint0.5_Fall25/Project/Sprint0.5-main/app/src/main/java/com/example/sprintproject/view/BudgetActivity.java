@@ -33,7 +33,6 @@ public class BudgetActivity extends AppCompatActivity {
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private TextView emptyStateText;
     private RecyclerView budgetsRecyclerView;
-    private SwipeRefreshLayout swipeRefreshLayout;
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private FloatingActionButton fabCreateBudget;
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
@@ -75,7 +74,7 @@ public class BudgetActivity extends AppCompatActivity {
     private boolean initializeViews() {
         emptyStateText = findViewById(R.id.emptyStateText);
         budgetsRecyclerView = findViewById(R.id.budgetsRecyclerView);
-        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
+        SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         fabCreateBudget = findViewById(R.id.fabCreateBudget);
         btnRefreshLinks = findViewById(R.id.btnRefreshLinks);
         bottomNavigation = findViewById(R.id.bottomNavigation);

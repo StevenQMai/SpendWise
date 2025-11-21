@@ -23,7 +23,6 @@ import java.util.Locale;
 public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapter.ConversationViewHolder> {
     
     private final List<ChatConversation> conversations = new ArrayList<>();
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
     private OnConversationClickListener listener;
     
     public interface OnConversationClickListener {

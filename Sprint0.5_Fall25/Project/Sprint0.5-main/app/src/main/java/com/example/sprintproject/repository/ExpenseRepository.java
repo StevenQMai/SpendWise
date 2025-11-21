@@ -16,6 +16,7 @@ import java.util.List;
  */
 public class ExpenseRepository {
     private static final String ERROR_USER_NOT_AUTHENTICATED = "User not authenticated";
+    private static final String ERROR_FETCHING_EXPENSE = "Error fetching expense: ";
     private static final String COLLECTION_USERS = "users";
     private static final String COLLECTION_EXPENSES = "expenses";
     
@@ -152,7 +153,7 @@ public class ExpenseRepository {
                     }
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error fetching expense: " + e.getMessage()));
+                        callback.onError(ERROR_FETCHING_EXPENSE + e.getMessage()));
     }
 
     /**
@@ -237,7 +238,7 @@ public class ExpenseRepository {
                                     callback.onError("Error updating expense: " + e.getMessage()));
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error fetching expense: " + e.getMessage()));
+                        callback.onError(ERROR_FETCHING_EXPENSE + e.getMessage()));
     }
 
     /**
@@ -283,7 +284,7 @@ public class ExpenseRepository {
                                     callback.onError("Error deleting expense: " + e.getMessage()));
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error fetching expense: " + e.getMessage()));
+                        callback.onError(ERROR_FETCHING_EXPENSE + e.getMessage()));
     }
 
     /**

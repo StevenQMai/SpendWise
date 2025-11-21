@@ -45,8 +45,8 @@ public class CommandParser {
         }
 
         // Budget status
-        if (Pattern.compile("\\b(budget|budgets?)\\b.*\\b(status|how|doing|progress)").matcher(lowerInput).find() ||
-            Pattern.compile("\\b(how am i|how\'s my)\\b.*\\b(budget|budgets?)").matcher(lowerInput).find()) {
+        if (Pattern.compile("\\b(budgets?)\\b.*\\b(status|how|doing|progress)").matcher(lowerInput).find() ||
+            Pattern.compile("\\b(how am i|how's my)\\b.*\\b(budgets?)").matcher(lowerInput).find()) {
             return CommandType.BUDGET_STATUS;
         }
 

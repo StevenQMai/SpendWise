@@ -29,7 +29,7 @@ public class BudgetRemainingAmountTest {
      * Test 1: updateRemainingAmount calculates correctly when no expenses
      */
     @Test
-    public void testUpdateRemainingAmount_NoExpenses() {
+    public void testUpdateRemainingAmountNoExpenses() {
         // Budget: $1000 total, $0 spent
         testBudget.setTotalAmount(1000.0);
         testBudget.setCurrentSpent(0.0);
@@ -49,7 +49,7 @@ public class BudgetRemainingAmountTest {
      * Test 2: updateRemainingAmount calculates correctly with expenses
      */
     @Test
-    public void testUpdateRemainingAmount_WithExpenses() {
+    public void testUpdateRemainingAmountWithExpenses() {
         // Budget: $1000 total, $350 spent
         testBudget.setTotalAmount(1000.0);
         testBudget.setCurrentSpent(350.0);
@@ -69,7 +69,7 @@ public class BudgetRemainingAmountTest {
      * Test 3: updateRemainingAmount handles zero total amount
      */
     @Test
-    public void testUpdateRemainingAmount_ZeroTotalAmount() {
+    public void testUpdateRemainingAmountZeroTotalAmount() {
         // Budget: $0 total, $0 spent
         testBudget.setTotalAmount(0.0);
         testBudget.setCurrentSpent(0.0);
@@ -89,7 +89,7 @@ public class BudgetRemainingAmountTest {
      * Test 4: updateRemainingAmount handles over-budget scenario
      */
     @Test
-    public void testUpdateRemainingAmount_OverBudget() {
+    public void testUpdateRemainingAmountOverBudget() {
         // Budget: $500 total, $750 spent (over budget)
         testBudget.setTotalAmount(500.0);
         testBudget.setCurrentSpent(750.0);
@@ -109,7 +109,7 @@ public class BudgetRemainingAmountTest {
      * Test 5: updateRemainingAmount updates correctly after multiple expense additions
      */
     @Test
-    public void testUpdateRemainingAmount_AfterMultipleExpenses() {
+    public void testUpdateRemainingAmountAfterMultipleExpenses() {
         // Budget: $1000 total
         testBudget.setTotalAmount(1000.0);
         
@@ -131,7 +131,7 @@ public class BudgetRemainingAmountTest {
      * Test 6: updateRemainingAmount with decimal amounts
      */
     @Test
-    public void testUpdateRemainingAmount_DecimalAmounts() {
+    public void testUpdateRemainingAmountDecimalAmounts() {
         // Budget: $1000.50 total, $123.75 spent
         testBudget.setTotalAmount(1000.50);
         testBudget.setCurrentSpent(123.75);
@@ -151,7 +151,7 @@ public class BudgetRemainingAmountTest {
      * Test 7: updateRemainingAmount maintains consistency with getRemainingAmount
      */
     @Test
-    public void testUpdateRemainingAmount_ConsistencyWithGetter() {
+    public void testUpdateRemainingAmountConsistencyWithGetter() {
         // Set values directly
         testBudget.setTotalAmount(800.0);
         testBudget.setCurrentSpent(300.0);
@@ -173,7 +173,7 @@ public class BudgetRemainingAmountTest {
      * Test 8: updateRemainingAmount works with very large amounts
      */
     @Test
-    public void testUpdateRemainingAmount_VeryLargeAmounts() {
+    public void testUpdateRemainingAmountVeryLargeAmounts() {
         // Budget: $1,000,000 total, $250,000 spent
         testBudget.setTotalAmount(1000000.0);
         testBudget.setCurrentSpent(250000.0);

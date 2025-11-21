@@ -44,6 +44,8 @@ import java.util.Map;
  */
 public class SavingsCircleDetailsActivity extends AppCompatActivity {
     
+    private static final String TAG = "SavingsCircleDetails";
+    private static final String BUTTON_TEXT_CANCEL = "Cancel";
     public static final String EXTRA_CIRCLE_ID = "circle_id";
     
     private TextView groupNameText;
@@ -64,7 +66,6 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     private TextView emptyExpensesText;
     private Button btnInviteMember;
     private FloatingActionButton fabActions;
-    private ProgressBar loadingProgressBar;
     
     private SavingsCircleViewModel viewModel;
     private SavingsCircleRepository repository;
@@ -118,7 +119,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         emptyExpensesText = findViewById(R.id.emptyExpensesText);
         btnInviteMember = findViewById(R.id.btnInviteMember);
         fabActions = findViewById(R.id.fabActions);
-        loadingProgressBar = findViewById(R.id.loadingProgressBar);
+        ProgressBar loadingProgressBar = findViewById(R.id.loadingProgressBar);
         currentMembers = new ArrayList<>();
     }
     
@@ -146,6 +147,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         });
         
         // Observe loading state
+        ProgressBar loadingProgressBar = findViewById(R.id.loadingProgressBar);
         viewModel.getIsLoading().observe(this, isLoading -> {
             if (isLoading != null) {
                 loadingProgressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
@@ -364,7 +366,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
             .setTitle("Cancel Invitation")
             .setMessage("Are you sure you want to cancel the invitation to "
                     + inviteeEmail + "?")
-            .setPositiveButton("Yes", (dialog, which) -> {
+            .setPositiveButton("Yes", (dialog, which) ->
                 repository.cancelInvitation(circleId, invitationId,
                     new SavingsCircleRepository.OperationCallback() {
                         @Override
@@ -379,8 +381,8 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
                             Toast.makeText(SavingsCircleDetailsActivity.this,
                                          "Error: " + error, Toast.LENGTH_SHORT).show();
                         }
-                    });
-            })
+                    })
+            )
             .setNegativeButton("No", null)
             .show();
     }    /**
@@ -435,30 +437,30 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     private void calculateAndDisplayProgress(SavingsCircle circle) {
         // Get base contributions from members
         double baseContributions = circle.calculateTotalContributions();
-        android.util.Log.d("SavingsCircleDetails", "Base contributions: " + baseContributions);
+        android.util.Log.d(TAG, "Base contributions: " + baseContributions);
         
         // Fetch linked expenses and add their amounts
         ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
             @Override
             public void onSuccess(List<Expense> expenses) {
-                android.util.Log.d("SavingsCircleDetails", "Total expenses fetched: " 
+                android.util.Log.d(TAG, "Total expenses fetched: " 
                     + expenses.size());
                 
                 double linkedExpensesTotal = 0.0;
                 int linkedCount = 0;
                 for (Expense expense : expenses) {
-                    android.util.Log.d("SavingsCircleDetails", "Checking expense: " 
+                    android.util.Log.d(TAG, "Checking expense: " 
                         + expense.getName() + ", circleRef: " + expense.getCircleRef());
                     if (circleId.equals(expense.getCircleRef())) {
                         linkedExpensesTotal += expense.getAmount();
                         linkedCount++;
-                        android.util.Log.d("SavingsCircleDetails", "MATCHED - Adding expense: " 
+                        android.util.Log.d(TAG, "MATCHED - Adding expense: " 
                             + expense.getName() + ", amount: " + expense.getAmount());
                     }
                 }
                 
-                android.util.Log.d("SavingsCircleDetails", "Linked expenses found: " 
+                android.util.Log.d(TAG, "Linked expenses found: " 
                     + linkedCount + ", total: " + linkedExpensesTotal);
                 
                 // Calculate total with linked expenses
@@ -546,11 +548,11 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
                              Toast.LENGTH_SHORT).show();
                 
                 // Reload pending invitations after a short delay to show the new invitation
-                pendingInvitationsRecyclerView.postDelayed(() -> {
-                    loadPendingInvitations();
-                }, 500);
+                pendingInvitationsRecyclerView.postDelayed(() ->
+                    loadPendingInvitations()
+                , 500);
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     
@@ -561,11 +563,10 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle("Circle Actions")
             .setItems(new String[]{"Delete Circle"}, (dialog, which) -> {
-                if (which == 0) {
+                if (which == 0)
                     confirmDeleteCircle();
-                }
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     
@@ -584,7 +585,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
                 // Go back after a short delay
                 membersRecyclerView.postDelayed(() -> finish(), 1500);
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     

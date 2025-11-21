@@ -26,11 +26,9 @@ public class LinkedExpenseAdapter extends
         RecyclerView.Adapter<LinkedExpenseAdapter.ExpenseViewHolder> {
 
     private List<Expense> expenses;
-    private final Context context;
 
     public LinkedExpenseAdapter(Context context) {
         this.expenses = new ArrayList<>();
-        this.context = context;
     }
 
     public void setExpenses(List<Expense> expenses) {

@@ -27,6 +27,9 @@ public class OllamaApiService {
     // API key loaded from local.properties via BuildConfig
     private static final String API_KEY = BuildConfig.GROQ_API_KEY;
     
+    // Authorization header prefix
+    private static final String AUTH_BEARER = "Bearer ";
+    
     // Available Groq models: llama-3.3-70b-versatile, llama-3.1-8b-instant, mixtral-8x7b-32768
     private static final String DEFAULT_MODEL = "llama-3.1-8b-instant";
     private static final int TIMEOUT_SECONDS = 30;
@@ -70,7 +73,7 @@ public class OllamaApiService {
     public void sendPrompt(String prompt, ApiCallback callback) {
         OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt);
         
-        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+        api.generateCompletion(AUTH_BEARER + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
             @Override
             public void onResponse(@NonNull Call<OllamaResponse> call, 
                                  @NonNull Response<OllamaResponse> response) {
@@ -101,14 +104,14 @@ public class OllamaApiService {
         
         OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.5);
         
-        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+        api.generateCompletion(AUTH_BEARER + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
             @Override
             public void onResponse(@NonNull Call<OllamaResponse> call, 
                                  @NonNull Response<OllamaResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     String title = response.body().getResponse().trim();
                     // Clean up title (remove quotes, limit length)
-                    title = title.replaceAll("^\"|\"$", "").trim();
+                    title = title.replaceAll("(^\"|\"$)", "").trim();
                     if (title.length() > 50) {
                         title = title.substring(0, 47) + "...";
                     }
@@ -137,7 +140,7 @@ public class OllamaApiService {
         
         OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.3);
         
-        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+        api.generateCompletion(AUTH_BEARER + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
             @Override
             public void onResponse(@NonNull Call<OllamaResponse> call, 
                                  @NonNull Response<OllamaResponse> response) {

@@ -25,8 +25,11 @@ public class OllamaResponse {
     @SerializedName("usage")
     private Usage usage;
 
-    // Empty constructor
+    /**
+     * Empty constructor required by Gson for JSON deserialization
+     */
     public OllamaResponse() {
+        // Required for Gson
     }
 
     // Get response text from first choice

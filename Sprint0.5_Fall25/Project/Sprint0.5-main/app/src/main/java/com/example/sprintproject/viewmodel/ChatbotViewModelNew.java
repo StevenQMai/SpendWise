@@ -25,6 +25,8 @@ import java.util.List;
 public class ChatbotViewModelNew extends ViewModel {
     private static final String TAG = "ChatbotViewModel";
     private static final int SUMMARY_THRESHOLD = 10; // Generate summary after 10 messages
+    private static final String ROLE_ASSISTANT = "assistant";
+    private static final String ROLE_USER = "user";
 
     // Repositories and Services
     private final ChatRepository chatRepository;
@@ -91,7 +93,7 @@ public class ChatbotViewModelNew extends ViewModel {
                 // Add welcome message as placeholder
                 ChatMessage welcomeMessage = new ChatMessage(
                     newConversation.getConversationId(),
-                    "assistant",
+                    ROLE_ASSISTANT,
                     "Hi! I'm SpendWise, your personal finance assistant.\n\n" +
                     "I can help you with:\n" +
                     "- Weekly spending summaries\n" +
@@ -194,7 +196,7 @@ public class ChatbotViewModelNew extends ViewModel {
         // Create user message
         ChatMessage userMessage = new ChatMessage(
                 currentConversation.getValue().getConversationId(),
-                "user",
+                ROLE_USER,
                 userInput.trim()
         );
 
@@ -372,7 +374,7 @@ public class ChatbotViewModelNew extends ViewModel {
                 // Create assistant message
                 ChatMessage assistantMessage = new ChatMessage(
                         currentConversation.getValue().getConversationId(),
-                        "assistant",
+                        ROLE_ASSISTANT,
                         response.trim()
                 );
 
@@ -415,7 +417,7 @@ public class ChatbotViewModelNew extends ViewModel {
 
         ChatMessage errorMessage = new ChatMessage(
                 currentConversation.getValue().getConversationId(),
-                "assistant",
+                ROLE_ASSISTANT,
                 userMessage,
                 true
         );

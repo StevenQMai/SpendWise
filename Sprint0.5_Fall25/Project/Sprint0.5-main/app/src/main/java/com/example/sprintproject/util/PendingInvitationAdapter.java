@@ -71,7 +71,6 @@ public class PendingInvitationAdapter extends
 
         public void bind(Map<String, Object> invitation) {
             String inviteeEmail = (String) invitation.get("inviteeEmail");
-            String status = (String) invitation.get("status");
             String invitationId = (String) invitation.get("id");
             Object invitedAtObj = invitation.get("invitedAt");
 

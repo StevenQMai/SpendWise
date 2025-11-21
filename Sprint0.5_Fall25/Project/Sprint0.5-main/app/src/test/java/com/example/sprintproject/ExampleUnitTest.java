@@ -15,6 +15,9 @@ import com.example.sprintproject.model.Expense;
 public class ExampleUnitTest {
     private static final String TEST_DATE = "2024-10-18";
     private static final String CATEGORY_FOOD = "Food & Dining";
+    private static final String TITLE_COFFEE = "Coffee";
+    private static final String DESC_MORNING_COFFEE = "Morning coffee";
+    private static final String CATEGORY_TRANSPORTATION = "Transportation";
 
     @Test
     public void additionIsCorrect() {
@@ -44,11 +47,11 @@ public class ExampleUnitTest {
         // A valid expense with all required fields 
         Expense expense = new Expense(
                 "expense123",
-                "Coffee",
+                TITLE_COFFEE,
                 TEST_DATE,
                 5.50,
                 CATEGORY_FOOD,
-                "Morning coffee"
+                DESC_MORNING_COFFEE
         );
 
         boolean isValid = expense.isValidExpense();
@@ -62,11 +65,11 @@ public class ExampleUnitTest {
         // Testing an expense with 0 amount
         Expense expense = new Expense(
                 "expense123",
-                "Coffee",
+                TITLE_COFFEE,
                 TEST_DATE,
                 0.0,  // Expense with amount = 0 -> should be invalid
                 CATEGORY_FOOD,
-                "Morning coffee"
+                DESC_MORNING_COFFEE
         );
         boolean isValid = expense.isValidAmount();
 
@@ -104,7 +107,7 @@ public class ExampleUnitTest {
                 null,  // Null title should be invalid
                 TEST_DATE,
                 15.99,
-                "Transportation",
+                CATEGORY_TRANSPORTATION,
                 "Bus fare"
         );
 
@@ -113,7 +116,7 @@ public class ExampleUnitTest {
                 "",  
                 TEST_DATE,
                 15.99,
-                "Transportation",
+                CATEGORY_TRANSPORTATION,
                 "Bus fare"
         );
 
@@ -135,7 +138,7 @@ public class ExampleUnitTest {
             "Emergency Repair",
             TEST_DATE,
             250.00,
-            "Transportation",
+            CATEGORY_TRANSPORTATION,
             "Car breakdown repair"
         );
         highPriorityExpense.setPriority(4);
@@ -146,11 +149,11 @@ public class ExampleUnitTest {
         // low priority expense (priority <= 2)
         Expense lowPriorityExpense = new Expense(
             "expense002",
-            "Coffee",
+            TITLE_COFFEE,
             TEST_DATE,
             5.50,
             CATEGORY_FOOD,
-            "Morning coffee"
+            DESC_MORNING_COFFEE
         );
         lowPriorityExpense.setPriority(1);
         

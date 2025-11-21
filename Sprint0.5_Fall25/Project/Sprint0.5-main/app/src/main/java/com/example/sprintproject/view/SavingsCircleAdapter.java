@@ -52,8 +52,7 @@ public class SavingsCircleAdapter
     
     @Override
     public void onBindViewHolder(@NonNull CircleViewHolder holder, int position) {
-        SavingsCircle circle = circles.get(position);
-        holder.bind(circle, listener);
+        holder.bind(circles.get(position), listener);
     }
     
     @Override
