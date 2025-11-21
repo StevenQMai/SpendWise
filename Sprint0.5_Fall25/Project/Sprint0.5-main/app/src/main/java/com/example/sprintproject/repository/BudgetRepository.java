@@ -268,6 +268,9 @@ public class BudgetRepository {
                                 updateBudget(budget, new OperationCallback() {
                                     @Override
                                     public void onSuccess(String message) {
+                                        // Check for budget warnings after successful update
+                                        com.example.sprintproject.service.BudgetWarningService
+                                            .getInstance().checkBudget(budget);
                                         callback.onSuccess(budget);
                                     }
 

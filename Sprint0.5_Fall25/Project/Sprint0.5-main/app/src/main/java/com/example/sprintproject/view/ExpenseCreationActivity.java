@@ -89,6 +89,22 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Set default date to today
         setDefaultDate();
     }
+    
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Set this activity as current for showing budget warnings
+        com.example.sprintproject.service.BudgetWarningService.getInstance()
+            .setCurrentActivity(this);
+    }
+    
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Clear activity reference when paused
+        com.example.sprintproject.service.BudgetWarningService.getInstance()
+            .clearCurrentActivity();
+    }
 
     private void initializeViews() {
         etExpenseName = findViewById(R.id.etExpenseName);
@@ -298,7 +314,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
             budgetRepository.updateBudget(selectedBudget, new BudgetRepository.OperationCallback() {
                 @Override
                 public void onSuccess(String message) {
-                    // Budget updated successfully
+                    // Budget updated successfully - check for warnings
+                    com.example.sprintproject.service.BudgetWarningService.getInstance()
+                        .checkBudget(selectedBudget);
                 }
 
                 @Override

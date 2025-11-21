@@ -447,7 +447,8 @@ public class ExpenseRepository {
             new BudgetRepository.SingleBudgetCallback() {
                 @Override
                 public void onSuccess(com.example.sprintproject.model.Budget budget) {
-                    // Budget recalculated successfully
+                    // Budget recalculated successfully - check for warnings
+                    com.example.sprintproject.service.BudgetWarningService.getInstance().checkBudget(budget);
                 }
                 
                 @Override
