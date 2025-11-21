@@ -328,6 +328,10 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         
+        // Set this activity as current for showing budget warnings
+        com.example.sprintproject.service.BudgetWarningService.getInstance()
+            .setCurrentActivity(this);
+        
         // Update date display when returning to this activity
         if (tvCurrentDate != null && dateFormat != null) {
             DateManager dateManager = DateManager.getInstance(this);
@@ -335,6 +339,14 @@ public class MainActivity extends AppCompatActivity {
         }
         // Reload dashboard data when returning
         loadDashboardData();
+    }
+    
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Clear activity reference when paused
+        com.example.sprintproject.service.BudgetWarningService.getInstance()
+            .clearCurrentActivity();
     }
 
     private void setupBottomNavigation() {
