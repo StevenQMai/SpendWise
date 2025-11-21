@@ -22,7 +22,7 @@ import java.util.List;
  * Handles conversations, AI integration, and custom financial commands
  * Maintains MVVM separation with all business logic in ViewModel
  */
-public class ChatbotViewModelNew extends ViewModel {
+public class ChatbotViewModel extends ViewModel {
     private static final String TAG = "ChatbotViewModel";
     private static final int SUMMARY_THRESHOLD = 10; // Generate summary after 10 messages
 
@@ -40,7 +40,7 @@ public class ChatbotViewModelNew extends ViewModel {
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<String> loadingMessage = new MutableLiveData<>("Processing...");
 
-    public ChatbotViewModelNew() {
+    public ChatbotViewModel() {
         chatRepository = ChatRepository.getInstance();
         aiService = OllamaApiService.getInstance();
         insightsService = FinancialInsightsService.getInstance();
@@ -219,11 +219,6 @@ public class ChatbotViewModelNew extends ViewModel {
 
         // Update conversation metadata
         updateConversationMetadata();
-
-        // Generate title if this is the first message
-        if (currentConversation.getValue().getMessageCount() == 0) {
-            generateConversationTitle(userInput);
-        }
     }
 
     /**
@@ -366,6 +361,21 @@ public class ChatbotViewModelNew extends ViewModel {
      * Send prompt to Ollama AI
      */
     private void sendToAI(String prompt) {
+        // Store the last user message for title generation
+        String lastUserMessage = null;
+        List<ChatMessage> currentMessagesList = messages.getValue();
+        if (currentMessagesList != null && !currentMessagesList.isEmpty()) {
+            // Find the last user message
+            for (int i = currentMessagesList.size() - 1; i >= 0; i--) {
+                ChatMessage msg = currentMessagesList.get(i);
+                if ("user".equals(msg.getRole())) {
+                    lastUserMessage = msg.getContent();
+                    break;
+                }
+            }
+        }
+        final String userMessageForTitle = lastUserMessage;
+        
         aiService.sendPrompt(prompt, new OllamaApiService.ApiCallback() {
             @Override
             public void onSuccess(String response) {
@@ -385,6 +395,16 @@ public class ChatbotViewModelNew extends ViewModel {
                 chatRepository.saveMessage(assistantMessage, null);
 
                 isLoading.setValue(false);
+
+                // Generate title after first AI response (when clear intent is established)
+                ChatConversation conversation = currentConversation.getValue();
+                if (conversation != null && 
+                    (conversation.getTitle() == null || 
+                     conversation.getTitle().equals("New Conversation") ||
+                     conversation.getMessageCount() == 1) &&
+                    userMessageForTitle != null) {
+                    generateConversationTitleFromContext(userMessageForTitle, response.trim());
+                }
 
                 // Check if we should generate summary
                 if (currentMessages.size() >= SUMMARY_THRESHOLD && 
@@ -450,6 +470,62 @@ public class ChatbotViewModelNew extends ViewModel {
                 // Not critical, continue with default title
             }
         });
+    }
+    
+    /**
+     * Generate conversation title from user message and AI response context
+     * Creates more descriptive 3-6 word titles capturing conversation essence
+     */
+    private void generateConversationTitleFromContext(String userMessage, String aiResponse) {
+        aiService.generateTitleFromContext(userMessage, aiResponse, new OllamaApiService.TitleCallback() {
+            @Override
+            public void onSuccess(String title) {
+                ChatConversation conversation = currentConversation.getValue();
+                if (conversation != null) {
+                    conversation.setTitle(title);
+                    chatRepository.saveConversation(conversation, null);
+                    currentConversation.setValue(conversation);
+                    Log.d(TAG, "Generated contextual title: " + title);
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                Log.w(TAG, "Failed to generate contextual title: " + error);
+                // Fallback to simple title generation
+                if (userMessage != null) {
+                    generateConversationTitle(userMessage);
+                }
+            }
+        });
+    }
+    
+    /**
+     * Update conversation title manually
+     */
+    public void updateConversationTitle(String conversationId, String newTitle) {
+        ChatConversation conversation = currentConversation.getValue();
+        if (conversation != null && conversation.getConversationId().equals(conversationId)) {
+            conversation.setTitle(newTitle);
+            chatRepository.saveConversation(conversation, null);
+            currentConversation.setValue(conversation);
+            Log.d(TAG, "Updated title: " + newTitle);
+        } else {
+            // Load conversation first if not current
+            chatRepository.getConversationById(conversationId, new ChatRepository.SingleConversationCallback() {
+                @Override
+                public void onSuccess(ChatConversation conv) {
+                    conv.setTitle(newTitle);
+                    chatRepository.saveConversation(conv, null);
+                    Log.d(TAG, "Updated title for conversation: " + newTitle);
+                }
+
+                @Override
+                public void onError(String error) {
+                    Log.e(TAG, "Failed to update title: " + error);
+                }
+            });
+        }
     }
 
     /**

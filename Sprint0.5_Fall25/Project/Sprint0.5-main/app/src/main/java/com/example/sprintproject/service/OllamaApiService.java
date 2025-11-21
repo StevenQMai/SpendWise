@@ -127,6 +127,46 @@ public class OllamaApiService {
             }
         });
     }
+    
+    /**
+     * Generate a conversation title based on first user message and AI response
+     * Creates more descriptive 3-6 word titles capturing conversation intent
+     */
+    public void generateTitleFromContext(String userMessage, String aiResponse, TitleCallback callback) {
+        String prompt = "Generate a concise, descriptive title (3-6 words) for a financial advice conversation.\n\n" +
+                "User asked: \"" + userMessage + "\"\n\n" +
+                "AI responded about: " + (aiResponse.length() > 200 ? aiResponse.substring(0, 200) + "..." : aiResponse) + "\n\n" +
+                "Return ONLY the title (3-6 words), nothing else. Make it specific and helpful for identifying the conversation topic.";
+        
+        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.5);
+        
+        api.generateCompletion("Bearer " + API_KEY, request).enqueue(new Callback<OllamaResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<OllamaResponse> call, 
+                                 @NonNull Response<OllamaResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    String title = response.body().getResponse().trim();
+                    // Clean up title (remove quotes, limit length, ensure 3-6 words)
+                    title = title.replaceAll("^\"|\"$", "").trim();
+                    // Truncate to reasonable length if needed
+                    if (title.length() > 60) {
+                        title = title.substring(0, 57) + "...";
+                    }
+                    Log.d(TAG, "Generated contextual title: " + title);
+                    callback.onSuccess(title);
+                } else {
+                    Log.e(TAG, "Title generation error: " + response.code());
+                    callback.onError("Failed to generate title");
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<OllamaResponse> call, @NonNull Throwable t) {
+                Log.e(TAG, "Title generation failed: " + t.getMessage());
+                callback.onError("Failed to generate title: " + t.getMessage());
+            }
+        });
+    }
 
     /**
      * Create a summary of conversation messages
