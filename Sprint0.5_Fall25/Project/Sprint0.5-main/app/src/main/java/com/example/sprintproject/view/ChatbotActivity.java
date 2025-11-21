@@ -122,7 +122,7 @@ public class ChatbotActivity extends AppCompatActivity {
      * Configures the RecyclerView for chat messages
      */
     private void setupRecyclerView() {
-        ChatMessageAdapter messageAdapter = new ChatMessageAdapter();
+        messageAdapter = new ChatMessageAdapter();
         chatRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         chatRecyclerView.setAdapter(messageAdapter);
     }
