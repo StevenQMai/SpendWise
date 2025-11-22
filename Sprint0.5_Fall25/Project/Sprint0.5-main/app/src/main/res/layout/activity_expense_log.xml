@@ -19,6 +19,22 @@
         android:padding="16dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/btnRefreshExpenses" />
+
+    <!-- Refresh Button -->
+    <ImageButton
+        android:id="@+id/btnRefreshExpenses"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="16dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_popup_sync"
+        android:contentDescription="Refresh expenses"
+        android:scaleType="centerInside"
+        android:padding="8dp"
+        android:tint="#4CAF50"
+        app:layout_constraintTop_toTopOf="@id/headerText"
+        app:layout_constraintBottom_toBottomOf="@id/headerText"
         app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- SwipeRefreshLayout for scrolling -->

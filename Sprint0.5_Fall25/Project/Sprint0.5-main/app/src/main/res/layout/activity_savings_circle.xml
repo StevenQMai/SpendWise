@@ -5,12 +5,42 @@
     android:layout_height="match_parent"
     android:background="@color/surface_background">
 
+    <!-- Header -->
+    <TextView
+        android:id="@+id/headerText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Savings Circles"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:textColor="#333333"
+        android:padding="16dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/btnRefreshCircles" />
+
+    <!-- Refresh Button -->
+    <ImageButton
+        android:id="@+id/btnRefreshCircles"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="16dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_popup_sync"
+        android:contentDescription="Refresh savings circles"
+        android:scaleType="centerInside"
+        android:padding="8dp"
+        android:tint="#4CAF50"
+        app:layout_constraintTop_toTopOf="@id/headerText"
+        app:layout_constraintBottom_toBottomOf="@id/headerText"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- Main Content Area -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshLayout"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/headerText"
         app:layout_constraintBottom_toTopOf="@+id/bottomNavigation"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -19,16 +49,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
-
-            <!-- Header -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Savings Circles"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:padding="16dp"
-                android:gravity="center"/>
 
             <!-- Pending Invitations Section -->
             <LinearLayout

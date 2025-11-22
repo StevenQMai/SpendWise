@@ -3,6 +3,7 @@ package com.example.sprintproject.view;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,6 +33,8 @@ public class ExpenseLogActivity extends AppCompatActivity {
     private RecyclerView expensesRecyclerView;
     @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
     private FloatingActionButton fabCreateExpense;
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
+    private ImageButton btnRefreshExpenses;
     private BottomNavigationView bottomNavigation;
 
     private ExpenseViewModel expenseViewModel;
@@ -71,6 +74,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
         expensesRecyclerView = findViewById(R.id.expensesRecyclerView);
         SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         fabCreateExpense = findViewById(R.id.fabCreateExpense);
+        btnRefreshExpenses = findViewById(R.id.btnRefreshExpenses);
         bottomNavigation = findViewById(R.id.bottomNavigation);
 
         if (expensesRecyclerView == null) {
@@ -83,6 +87,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
         // Setup SwipeRefreshLayout
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setOnRefreshListener(() -> {
+                Toast.makeText(this, "Refreshing expenses...", Toast.LENGTH_SHORT).show();
                 expenseViewModel.fetchExpenses();
                 swipeRefreshLayout.setRefreshing(false);
             });
@@ -148,7 +153,17 @@ public class ExpenseLogActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
         setupFabClickListener();
+        setupRefreshButtonClickListener();
         setupBottomNavigation();
+    }
+    
+    private void setupRefreshButtonClickListener() {
+        if (btnRefreshExpenses != null) {
+            btnRefreshExpenses.setOnClickListener(v -> {
+                Toast.makeText(this, "Refreshing expenses...", Toast.LENGTH_SHORT).show();
+                expenseViewModel.fetchExpenses();
+            });
+        }
     }
 
     private void setupFabClickListener() {

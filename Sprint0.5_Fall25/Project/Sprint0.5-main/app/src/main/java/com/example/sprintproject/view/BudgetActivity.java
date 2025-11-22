@@ -89,6 +89,7 @@ public class BudgetActivity extends AppCompatActivity {
         // Setup SwipeRefreshLayout
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setOnRefreshListener(() -> {
+                Toast.makeText(this, "Refreshing budgets...", Toast.LENGTH_SHORT).show();
                 budgetViewModel.fetchBudgets();
                 swipeRefreshLayout.setRefreshing(false);
             });

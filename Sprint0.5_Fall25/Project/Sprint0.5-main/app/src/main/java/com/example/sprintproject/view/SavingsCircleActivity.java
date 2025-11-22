@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -49,6 +50,9 @@ public class SavingsCircleActivity extends AppCompatActivity {
     @SuppressWarnings("squid:S1450") // Required for refresh functionality
     private SwipeRefreshLayout swipeRefreshLayout;
     
+    @SuppressWarnings("squid:S1450") // Required for Activity lifecycle management
+    private ImageButton btnRefreshCircles;
+    
     @SuppressWarnings("squid:S1450") // Required for RecyclerView adapter
     private SavingsCircleAdapter adapter;
     
@@ -80,6 +84,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
         setupRecyclerView();
         setupIncomingInvitesRecyclerView();
         setupFab();
+        setupRefreshButtonClickListener();
         setupBottomNavigation();
         
         // Defer loading circles to avoid blocking UI
@@ -99,9 +104,11 @@ public class SavingsCircleActivity extends AppCompatActivity {
         
         incomingInvitesRecyclerView = findViewById(R.id.incomingInvitesRecyclerView);
         emptyInvitesText = findViewById(R.id.emptyInvitesText);
+        btnRefreshCircles = findViewById(R.id.btnRefreshCircles);
         
         // Setup swipe to refresh
         swipeRefreshLayout.setOnRefreshListener(() -> {
+            Toast.makeText(this, "Refreshing savings circles...", Toast.LENGTH_SHORT).show();
             viewModel.loadUserCircles();
             viewModel.loadPendingInvitations();
         });
@@ -195,6 +202,16 @@ public class SavingsCircleActivity extends AppCompatActivity {
     private void setupFab() {
         FloatingActionButton fab = findViewById(R.id.fabCreateCircle);
         fab.setOnClickListener(v -> showCreateCircleDialog());
+    }
+    
+    private void setupRefreshButtonClickListener() {
+        if (btnRefreshCircles != null) {
+            btnRefreshCircles.setOnClickListener(v -> {
+                Toast.makeText(this, "Refreshing savings circles...", Toast.LENGTH_SHORT).show();
+                viewModel.loadUserCircles();
+                viewModel.loadPendingInvitations();
+            });
+        }
     }
     
     private void updateEmptyState(boolean isEmpty) {
