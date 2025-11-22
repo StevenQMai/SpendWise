@@ -188,5 +188,47 @@ public class BudgetRemainingAmountTest {
         assertEquals("Remaining amount should handle large amounts correctly", 
                      expectedRemaining, actualRemaining, 0.01);
     }
-}
+
+    /**
+     * Test 9: this methods handles situations with negative amounts
+     */
+    @Test
+    public void testUpdateRemainingAmountLessThan0Spent() {
+
+        testBudget.setTotalAmount(10.0);
+        testBudget.setCurrentSpent((-55.0));
+
+        testBudget.updateRemainingAmount();
+
+        double goal = 65.0;
+
+        double reality = testBudget.getRemainingAmount();
+
+        assertEquals("The reamaining amount should increase when you spend negative money!", goal, reality, 0.01);
+
+    }
+
+    /**
+     * Test 10: this helps update the remaining amount once you reset how much you have spent
+     */
+    @Test
+    public void testUpdateRemainingSpentAfterResetAmount() {
+        testBudget.setTotalAmount(600.0);
+        testBudget.setCurrentSpent((155.0));
+
+        testBudget.updateRemainingAmount();
+
+
+        testBudget.setCurrentSpent(0.0);
+        testBudget.updateRemainingAmount();
+
+
+        double expectedGoal = 600.0;
+
+        double realityGoal = testBudget.getRemainingAmount();
+        assertEquals("The remaining should reset back to the orgial total after the amount is spent/reset! ", expectedGoal, realityGoal, 0.01);
+    }
+
+
+    }
 
