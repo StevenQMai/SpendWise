@@ -321,6 +321,10 @@ public class MainActivity extends AppCompatActivity {
         com.example.sprintproject.service.BudgetWarningService.getInstance()
             .setCurrentActivity(this);
         
+        // Set this activity as current for showing savings circle warnings
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .setCurrentActivity(this);
+        
         // Update date display when returning to this activity
         if (tvCurrentDate != null && dateFormat != null) {
             DateManager dateManager = DateManager.getInstance(this);
@@ -335,6 +339,8 @@ public class MainActivity extends AppCompatActivity {
         super.onPause();
         // Clear activity reference when paused
         com.example.sprintproject.service.BudgetWarningService.getInstance()
+            .clearCurrentActivity();
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
             .clearCurrentActivity();
     }
 

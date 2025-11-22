@@ -7,12 +7,14 @@ import com.example.sprintproject.model.CircleMember;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.util.CircleMemberFactory;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -823,14 +825,18 @@ public class SavingsCircleRepository {
         getCircleById(circleId, new SingleCircleCallback() {
             @Override
             public void onSuccess(SavingsCircle circle) {
+                // Query members collection to find member by memberId field (not document ID)
                 db.collection(COLLECTION_CIRCLES)
                     .document(circleId)
                     .collection(COLLECTION_MEMBERS)
-                    .document(memberId)
+                    .whereEqualTo("memberId", memberId)
                     .get()
-                    .addOnSuccessListener(documentSnapshot -> {
-                        if (documentSnapshot.exists()) {
-                            CircleMember member = documentSnapshot.toObject(CircleMember.class);
+                    .addOnSuccessListener(queryDocumentSnapshots -> {
+                        if (!queryDocumentSnapshots.isEmpty()) {
+                            // Get the first matching member document
+                            DocumentSnapshot memberDoc = queryDocumentSnapshots.getDocuments().get(0);
+                            CircleMember member = memberDoc.toObject(CircleMember.class);
+                            
                             if (member != null) {
                                 member.addContribution(additionalContribution);
                                 
@@ -843,19 +849,40 @@ public class SavingsCircleRepository {
                                         "Member completed goal! Marking as completed.");
                                 }
                                 
-                                // Update in Firestore
+                                // Update in Firestore using the document ID from the query
+                                String memberDocId = memberDoc.getId();
                                 db.collection(COLLECTION_CIRCLES)
                                     .document(circleId)
                                     .collection(COLLECTION_MEMBERS)
-                                    .document(memberId)
+                                    .document(memberDocId)
                                     .set(member)
                                     .addOnSuccessListener(aVoid -> {
                                         Log.i(TAG, "Contribution updated");
-                                        String message = "Contribution updated";
-                                        if (member.isCompleted()) {
-                                            message = "Congratulations! Goal achieved!";
-                                        }
-                                        callback.onSuccess(message);
+                                        // Make message effectively final for use in inner class
+                                        final String message = member.isCompleted() 
+                                            ? "Congratulations! Goal achieved!" 
+                                            : "Contribution updated";
+                                        
+                                        // Update circle's memberContributions map
+                                        updateCircleMemberContributions(circleId, memberId, 
+                                            member.getContribution());
+                                        
+                                        // Fetch updated circle and check for warnings
+                                        getCircleById(circleId, new SingleCircleCallback() {
+                                            @Override
+                                            public void onSuccess(SavingsCircle updatedCircle) {
+                                                // Check for warnings after contribution update
+                                                com.example.sprintproject.service.SavingsCircleWarningService
+                                                    .getInstance().checkCircle(updatedCircle);
+                                                callback.onSuccess(message);
+                                            }
+                                            
+                                            @Override
+                                            public void onError(String error) {
+                                                // Still call success callback even if warning check fails
+                                                callback.onSuccess(message);
+                                            }
+                                        });
                                     })
                                     .addOnFailureListener(e -> {
                                         Log.e(TAG, "Error updating contribution: "
@@ -866,6 +893,7 @@ public class SavingsCircleRepository {
                                 callback.onError("Member not found");
                             }
                         } else {
+                            Log.w(TAG, "No member found with memberId: " + memberId);
                             callback.onError("Member not found");
                         }
                     })
@@ -880,6 +908,45 @@ public class SavingsCircleRepository {
                 callback.onError(error);
             }
         });
+    }
+    
+    /**
+     * Update circle's memberContributions map by recalculating from all members
+     * @param circleId Circle ID
+     * @param memberId Member ID (userId) to update
+     * @param newContribution New contribution amount for this member
+     */
+    private void updateCircleMemberContributions(String circleId, String memberId, 
+                                                 double newContribution) {
+        // Get all members and recalculate the memberContributions map
+        db.collection(COLLECTION_CIRCLES)
+            .document(circleId)
+            .collection(COLLECTION_MEMBERS)
+            .get()
+            .addOnSuccessListener(queryDocumentSnapshots -> {
+                Map<String, Double> memberContributions = new HashMap<>();
+                
+                for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                    CircleMember member = doc.toObject(CircleMember.class);
+                    if (member != null && member.getMemberId() != null) {
+                        memberContributions.put(member.getMemberId(), member.getContribution());
+                    }
+                }
+                
+                // Update the circle document with the new memberContributions map
+                db.collection(COLLECTION_CIRCLES)
+                    .document(circleId)
+                    .update("memberContributions", memberContributions)
+                    .addOnSuccessListener(aVoid -> {
+                        Log.i(TAG, "Circle memberContributions map updated");
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.e(TAG, "Error updating memberContributions map: " + e.getMessage());
+                    });
+            })
+            .addOnFailureListener(e -> {
+                Log.e(TAG, "Error fetching members for contribution update: " + e.getMessage());
+            });
     }
     
     // Callback interfaces (following BudgetRepository pattern)
