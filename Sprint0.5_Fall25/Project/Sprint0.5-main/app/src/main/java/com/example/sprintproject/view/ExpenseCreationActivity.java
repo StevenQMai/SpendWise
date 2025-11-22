@@ -308,22 +308,36 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Link to selected budget if one was chosen (can have both budget and circle)
         if (selectedBudget != null) {
             expense.setBudgetRef(selectedBudget.getBudgetId());
-            // Update budget's spent amount
+            // Update budget's spent amount locally
             selectedBudget.updateSpentAmount(expense.getAmount());
-            // Update the budget in Firestore
-            budgetRepository.updateBudget(selectedBudget, new BudgetRepository.OperationCallback() {
-                @Override
-                public void onSuccess(String message) {
-                    // Budget updated successfully - check for warnings
-                    com.example.sprintproject.service.BudgetWarningService.getInstance()
-                        .checkBudget(selectedBudget);
-                }
+            // Recalculate budget utilization from all expenses (ensures accuracy)
+            budgetRepository.calculateBudgetUtilization(selectedBudget.getBudgetId(),
+                new BudgetRepository.SingleBudgetCallback() {
+                    @Override
+                    public void onSuccess(Budget updatedBudget) {
+                        // Budget recalculated and updated - warning check happens in repository
+                        android.util.Log.d(TAG, "Budget recalculated: " + updatedBudget.getBudgetTitle() + 
+                            " | Spent: " + updatedBudget.getCurrentSpent() + 
+                            " | Progress: " + updatedBudget.calculateProgress() + "%");
+                    }
 
-                @Override
-                public void onError(String error) {
-                    // Log error but don't prevent expense creation
-                }
-            });
+                    @Override
+                    public void onError(String error) {
+                        // Fallback: update budget manually and check
+                        budgetRepository.updateBudget(selectedBudget, new BudgetRepository.OperationCallback() {
+                            @Override
+                            public void onSuccess(String message) {
+                                com.example.sprintproject.service.BudgetWarningService.getInstance()
+                                    .checkBudget(selectedBudget);
+                            }
+
+                            @Override
+                            public void onError(String error2) {
+                                // Log error but don't prevent expense creation
+                            }
+                        });
+                    }
+                });
         } else if (selectedCircle == null) {
             // Link expense to budgets by category if no specific budget or circle selected
             AppUtils.linkExpenseToBudgets(expense);
