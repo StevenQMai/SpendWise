@@ -96,6 +96,9 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         // Set this activity as current for showing budget warnings
         com.example.sprintproject.service.BudgetWarningService.getInstance()
             .setCurrentActivity(this);
+        // Set this activity as current for showing savings circle warnings
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .setCurrentActivity(this);
     }
     
     @Override
@@ -103,6 +106,8 @@ public class ExpenseCreationActivity extends AppCompatActivity {
         super.onPause();
         // Clear activity reference when paused
         com.example.sprintproject.service.BudgetWarningService.getInstance()
+            .clearCurrentActivity();
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
             .clearCurrentActivity();
     }
 
@@ -361,6 +366,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                 public void onSuccess(String message) {
                     // Member contribution updated successfully
                     // Auto-completion will be triggered if goal is met
+                    // Warning check is handled in repository after update
                 }
                 
                 @Override

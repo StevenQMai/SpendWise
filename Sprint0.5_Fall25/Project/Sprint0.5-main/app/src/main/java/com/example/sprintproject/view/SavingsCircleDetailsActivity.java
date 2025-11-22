@@ -592,6 +592,11 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        
+        // Set this activity as current for showing savings circle warnings
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .setCurrentActivity(this);
+        
         // Reload members when returning to this screen
         loadMembers();
         
@@ -601,6 +606,20 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         // Update current time in adapter
         long currentTime = DateManager.getInstance(this).getCurrentTimeMillis();
         memberAdapter.updateCurrentTime(currentTime);
+        
+        // Check current circle for warnings on refresh
+        if (circleId != null && currentCircle != null) {
+            com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+                .checkCircle(currentCircle);
+        }
+    }
+    
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Clear activity reference when paused
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .clearCurrentActivity();
     }
     
     @Override

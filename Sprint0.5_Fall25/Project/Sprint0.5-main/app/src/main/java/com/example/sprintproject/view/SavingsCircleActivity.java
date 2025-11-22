@@ -306,9 +306,26 @@ public class SavingsCircleActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        
+        // Set this activity as current for showing savings circle warnings
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .setCurrentActivity(this);
+        
         // Refresh circles and invitations when returning to this activity
         viewModel.loadUserCircles();
         viewModel.loadPendingInvitations();
+        
+        // Check all circles for warnings on refresh
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .checkAllCircles();
+    }
+    
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Clear activity reference when paused
+        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
+            .clearCurrentActivity();
     }
 
     //bottom navigation for savings circle
