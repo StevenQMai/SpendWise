@@ -105,6 +105,20 @@ public class ChatbotViewModel extends ViewModel {
                     false
                 );
                 
+                // Save welcome message to Firestore so it persists across page switches
+                chatRepository.saveMessage(welcomeMessage, new ChatRepository.OperationCallback() {
+                    @Override
+                    public void onSuccess(String message) {
+                        Log.d(TAG, "Welcome message saved to Firestore");
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        Log.e(TAG, "Failed to save welcome message: " + error);
+                        // Still show the message in UI even if save fails
+                    }
+                });
+                
                 List<ChatMessage> initialMessages = new ArrayList<>();
                 initialMessages.add(welcomeMessage);
                 messages.setValue(initialMessages);

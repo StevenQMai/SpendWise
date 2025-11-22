@@ -40,26 +40,36 @@
             <Button
                 android:id="@+id/historyButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="40dp"
+                android:minWidth="40dp"
                 android:text="History"
-                android:textSize="12sp"
+                android:textSize="16sp"
                 android:backgroundTint="@color/darkPurple"
                 android:textColor="@android:color/white"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp" />
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="0dp" />
 
         </LinearLayout>
 
-        <!-- Chat Messages Area with RecyclerView -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/chatRecyclerView"
+        <!-- Chat Messages Area with SwipeRefreshLayout -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeRefreshLayout"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@android:color/white"
-            android:padding="16dp"
-            android:layout_marginTop="16dp"
-            android:clipToPadding="false" />
+            android:layout_marginTop="16dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/chatRecyclerView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/white"
+                android:padding="16dp"
+                android:clipToPadding="false" />
+
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
         <!-- Loading Indicator -->
         <ProgressBar
