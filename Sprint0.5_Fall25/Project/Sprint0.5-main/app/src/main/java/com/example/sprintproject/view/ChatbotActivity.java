@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -36,6 +37,7 @@ public class ChatbotActivity extends AppCompatActivity {
     private Button referenceButton;
     private RecyclerView chatRecyclerView;
     private ProgressBar loadingIndicator;
+    private SwipeRefreshLayout swipeRefreshLayout;
     
     private ChatbotViewModel viewModel;
     private ChatMessageAdapter messageAdapter;
@@ -59,6 +61,7 @@ public class ChatbotActivity extends AppCompatActivity {
         referenceButton = findViewById(R.id.referenceButton);
         chatRecyclerView = findViewById(R.id.chatRecyclerView);
         loadingIndicator = findViewById(R.id.loadingIndicator);
+        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
 
         // Setup RecyclerView
         setupRecyclerView();
@@ -70,6 +73,7 @@ public class ChatbotActivity extends AppCompatActivity {
         setupSendButton();
         setupHistoryButton();
         setupReferenceButton();
+        setupSwipeRefresh();
         setupBottomNavigation();
         
         // Restore existing conversation or start new one
@@ -138,6 +142,10 @@ public class ChatbotActivity extends AppCompatActivity {
                 if (messages.size() > 0) {
                     chatRecyclerView.scrollToPosition(messages.size() - 1);
                 }
+                // Stop swipe refresh when messages are loaded
+                if (swipeRefreshLayout != null) {
+                    swipeRefreshLayout.setRefreshing(false);
+                }
             }
         });
         
@@ -145,6 +153,10 @@ public class ChatbotActivity extends AppCompatActivity {
         viewModel.getIsLoading().observe(this, isLoading -> {
             loadingIndicator.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             sendButton.setEnabled(!isLoading);
+            // Stop swipe refresh when loading completes
+            if (!isLoading && swipeRefreshLayout != null) {
+                swipeRefreshLayout.setRefreshing(false);
+            }
         });
         
         // Observe errors - if conversation load fails, start a new one
@@ -194,6 +206,29 @@ public class ChatbotActivity extends AppCompatActivity {
      */
     private void setupReferenceButton() {
         referenceButton.setOnClickListener(v -> showReferenceDialog());
+    }
+    
+    /**
+     * Configures swipe-to-refresh functionality
+     */
+    private void setupSwipeRefresh() {
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setOnRefreshListener(() -> {
+                Toast.makeText(this, "Refreshing conversation...", Toast.LENGTH_SHORT).show();
+                
+                // Get current conversation ID
+                ChatConversation currentConversation = viewModel.getCurrentConversation().getValue();
+                if (currentConversation != null && currentConversation.getConversationId() != null) {
+                    // Reload existing conversation
+                    viewModel.loadConversation(currentConversation.getConversationId());
+                } else {
+                    // Start new conversation if none exists
+                    viewModel.startNewConversation();
+                }
+                
+                // Stop refreshing when messages are loaded (handled in observer)
+            });
+        }
     }
     
     /**
