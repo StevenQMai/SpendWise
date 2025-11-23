@@ -23,31 +23,33 @@ import java.util.Locale;
  * Shows conversation title, summary, date, and message count
  * Supports title editing and active conversation highlighting
  */
-public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapter.ConversationViewHolder> {
+public class ConversationAdapter
+        extends RecyclerView.Adapter<ConversationAdapter.ConversationViewHolder> {
     
     private final List<ChatConversation> conversations = new ArrayList<>();
     private OnConversationClickListener listener;
     private OnTitleEditClickListener editListener;
     private String currentConversationId; // For highlighting active conversation
     
-    public interface OnConversationClickListener {
-        void onConversationClick(ChatConversation conversation);
-    }
-    
-    public interface OnTitleEditClickListener {
-        void onTitleEditClick(ChatConversation conversation);
-    }
-    
+    /**
+     * Set conversation click listener
+     * @param listener The listener
+     */
     public void setOnConversationClickListener(OnConversationClickListener listener) {
         this.listener = listener;
     }
     
+    /**
+     * Set title edit click listener
+     * @param listener The listener
+     */
     public void setOnTitleEditClickListener(OnTitleEditClickListener listener) {
         this.editListener = listener;
     }
     
     /**
      * Set the current conversation ID to highlight it in the list
+     * @param conversationId The conversation ID
      */
     public void setCurrentConversationId(String conversationId) {
         String oldId = this.currentConversationId;
@@ -82,8 +84,9 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
     @Override
     public void onBindViewHolder(@NonNull ConversationViewHolder holder, int position) {
         ChatConversation conversation = conversations.get(position);
-        boolean isActive = conversation.getConversationId() != null && 
-                          conversation.getConversationId().equals(currentConversationId);
+        boolean isActive = conversation.getConversationId() != null
+                && conversation.getConversationId()
+                .equals(currentConversationId);
         holder.bind(conversation, listener, editListener, isActive);
     }
     
@@ -94,6 +97,7 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
     
     /**
      * Updates the conversation list
+     * @param newConversations The new conversations
      */
     public void setConversations(List<ChatConversation> newConversations) {
         conversations.clear();
@@ -101,6 +105,14 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
             conversations.addAll(newConversations);
         }
         notifyDataSetChanged();
+    }
+    
+    public interface OnConversationClickListener {
+        void onConversationClick(ChatConversation conversation);
+    }
+    
+    public interface OnTitleEditClickListener {
+        void onTitleEditClick(ChatConversation conversation);
     }
     
     static class ConversationViewHolder extends RecyclerView.ViewHolder {
@@ -120,7 +132,8 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
             messageCountText = itemView.findViewById(R.id.messageCount);
             editButton = itemView.findViewById(R.id.editTitleButton);
             activeIndicator = itemView.findViewById(R.id.activeIndicator);
-            // Get the inner container (the LinearLayout with padding at index 1, after activeIndicator)
+            // Get the inner container (the LinearLayout with padding
+            // at index 1, after activeIndicator)
             ViewGroup root = (ViewGroup) itemView;
             itemContainer = root.getChildAt(1);
         }
@@ -138,28 +151,33 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
             if (isActive) {
                 // Show prominent left border indicator (4dp purple bar)
                 activeIndicator.setVisibility(View.VISIBLE);
-                activeIndicator.setBackgroundColor(ContextCompat.getColor(itemView.getContext(), 
-                    R.color.darkPurple));
+                activeIndicator.setBackgroundColor(
+                        ContextCompat.getColor(itemView.getContext(), 
+                        R.color.darkPurple));
                 
                 // Add subtle background tint to the content container for better visibility
                 if (itemContainer != null) {
-                    android.graphics.drawable.ColorDrawable bg = new android.graphics.drawable.ColorDrawable(
-                        ContextCompat.getColor(itemView.getContext(), R.color.darkPurple));
+                    android.graphics.drawable.ColorDrawable bg =
+                            new android.graphics.drawable.ColorDrawable(
+                            ContextCompat.getColor(itemView.getContext(),
+                            R.color.darkPurple));
                     bg.setAlpha(30); // ~12% opacity for subtle highlight
                     itemContainer.setBackground(bg);
                 }
                 
                 // Make title stand out with purple color and bold
-                titleText.setTextColor(ContextCompat.getColor(itemView.getContext(), 
-                    R.color.darkPurple));
+                titleText.setTextColor(
+                        ContextCompat.getColor(itemView.getContext(), 
+                        R.color.darkPurple));
                 titleText.setTypeface(null, android.graphics.Typeface.BOLD);
             } else {
                 // Hide indicator and reset styling
                 activeIndicator.setVisibility(View.GONE);
                 
                 if (itemContainer != null) {
-                    itemContainer.setBackgroundColor(ContextCompat.getColor(itemView.getContext(), 
-                        android.R.color.transparent));
+                    itemContainer.setBackgroundColor(
+                            ContextCompat.getColor(itemView.getContext(), 
+                            android.R.color.transparent));
                 }
                 
                 // Use standard dark color for readability
@@ -175,7 +193,8 @@ public class ConversationAdapter extends RecyclerView.Adapter<ConversationAdapte
                 summaryText.setVisibility(View.GONE);
             }
             
-            SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
+            SimpleDateFormat dateFormat =
+                    new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
             dateText.setText(dateFormat.format(conversation.getCreatedAt()));
             
             messageCountText.setText(conversation.getMessageCount() + " messages");

@@ -549,8 +549,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
                 
                 // Reload pending invitations after a short delay to show the new invitation
                 pendingInvitationsRecyclerView.postDelayed(() ->
-                    loadPendingInvitations()
-                , 500);
+                        loadPendingInvitations(), 500);
             })
             .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
@@ -563,8 +562,9 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle("Circle Actions")
             .setItems(new String[]{"Delete Circle"}, (dialog, which) -> {
-                if (which == 0)
+                if (which == 0) {
                     confirmDeleteCircle();
+                }
             })
             .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();

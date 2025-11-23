@@ -16,7 +16,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.sprintproject.R;
@@ -214,11 +213,14 @@ public class ChatbotActivity extends AppCompatActivity {
     private void setupSwipeRefresh() {
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setOnRefreshListener(() -> {
-                Toast.makeText(this, "Refreshing conversation...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Refreshing conversation...",
+                        Toast.LENGTH_SHORT).show();
                 
                 // Get current conversation ID
-                ChatConversation currentConversation = viewModel.getCurrentConversation().getValue();
-                if (currentConversation != null && currentConversation.getConversationId() != null) {
+                ChatConversation currentConversation =
+                        viewModel.getCurrentConversation().getValue();
+                if (currentConversation != null
+                        && currentConversation.getConversationId() != null) {
                     // Reload existing conversation
                     viewModel.loadConversation(currentConversation.getConversationId());
                 } else {
@@ -242,7 +244,8 @@ public class ChatbotActivity extends AppCompatActivity {
                 .setView(dialogView)
                 .create();
         
-        RecyclerView referenceRecyclerView = dialogView.findViewById(R.id.referenceConversationRecyclerView);
+        RecyclerView referenceRecyclerView =
+                dialogView.findViewById(R.id.referenceConversationRecyclerView);
         Button skipButton = dialogView.findViewById(R.id.skipReferenceButton);
         Button cancelButton = dialogView.findViewById(R.id.cancelReferenceButton);
         
@@ -252,9 +255,11 @@ public class ChatbotActivity extends AppCompatActivity {
         referenceRecyclerView.setAdapter(conversationAdapter);
         
         conversationAdapter.setOnConversationClickListener(conversation -> {
-            selectedReferenceConversationId = conversation.getConversationId();
+            selectedReferenceConversationId =
+                    conversation.getConversationId();
             referenceButton.setText("@+"); // Show that reference is selected
-            Toast.makeText(this, "Reference: " + conversation.getTitle(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Reference: " + conversation.getTitle(),
+                    Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
         
@@ -262,9 +267,10 @@ public class ChatbotActivity extends AppCompatActivity {
         viewModel.getConversationHistory().observe(this, conversations -> {
             // Filter out current conversation
             ChatConversation current = viewModel.getCurrentConversation().getValue();
-            if (current != null && conversations != null)
-                conversations.removeIf(conv -> 
-                    conv.getConversationId().equals(current.getConversationId()));
+            if (current != null && conversations != null) {
+                conversations.removeIf(conv ->
+                        conv.getConversationId().equals(current.getConversationId()));
+            }
             conversationAdapter.setConversations(conversations);
         });
         
@@ -293,7 +299,8 @@ public class ChatbotActivity extends AppCompatActivity {
                 .setView(dialogView)
                 .create();
         
-        RecyclerView historyRecyclerView = dialogView.findViewById(R.id.conversationHistoryRecyclerView);
+        RecyclerView historyRecyclerView =
+                dialogView.findViewById(R.id.conversationHistoryRecyclerView);
         Button newConversationButton = dialogView.findViewById(R.id.newConversationButton);
         Button closeDialogButton = dialogView.findViewById(R.id.closeDialogButton);
         
@@ -303,7 +310,8 @@ public class ChatbotActivity extends AppCompatActivity {
         historyRecyclerView.setAdapter(conversationAdapter);
         
         // Set current conversation ID for highlighting
-        ChatConversation current = viewModel.getCurrentConversation().getValue();
+        ChatConversation current =
+                viewModel.getCurrentConversation().getValue();
         if (current != null) {
             conversationAdapter.setCurrentConversationId(current.getConversationId());
         }
@@ -347,14 +355,18 @@ public class ChatbotActivity extends AppCompatActivity {
     
     /**
      * Shows a dialog to edit conversation title
+     * @param conversation The conversation to edit
+     * @param adapter The conversation adapter
      */
-    private void showEditTitleDialog(ChatConversation conversation, ConversationAdapter adapter) {
+    private void showEditTitleDialog(ChatConversation conversation,
+                                      ConversationAdapter adapter) {
         View dialogView = LayoutInflater.from(this)
                 .inflate(R.layout.dialog_edit_text, null);
         
         TextInputEditText titleInput = dialogView.findViewById(R.id.editText);
         String currentTitle = conversation.getTitle();
-        if (currentTitle != null && !currentTitle.isEmpty() && !currentTitle.equals("New Conversation")) {
+        if (currentTitle != null && !currentTitle.isEmpty()
+                && !currentTitle.equals("New Conversation")) {
             titleInput.setText(currentTitle);
             // Select all text for easy editing
             titleInput.post(() -> titleInput.selectAll());

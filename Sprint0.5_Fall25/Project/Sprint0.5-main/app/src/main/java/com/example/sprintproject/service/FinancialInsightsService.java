@@ -1,7 +1,5 @@
 package com.example.sprintproject.service;
 
-import android.util.Log;
-
 import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.repository.BudgetRepository;
@@ -40,6 +38,7 @@ public class FinancialInsightsService {
 
     /**
      * Summarize weekly spending
+     * @param callback Callback for result
      */
     public void summarizeWeeklySpending(InsightCallback callback) {
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
@@ -53,8 +52,11 @@ public class FinancialInsightsService {
 
                 for (Expense expense : expenses) {
                     if (expense.getTimestamp() >= oneWeekAgo) {
-                        String category = expense.getCategory() != null ? expense.getCategory() : "Uncategorized";
-                        categoryTotals.put(category, categoryTotals.getOrDefault(category, 0.0) + expense.getAmount());
+                        String category = expense.getCategory() != null
+                                ? expense.getCategory() : "Uncategorized";
+                        categoryTotals.put(category,
+                                categoryTotals.getOrDefault(category, 0.0)
+                                + expense.getAmount());
                         totalSpent += expense.getAmount();
                         expenseCount++;
                     }
@@ -66,15 +68,18 @@ public class FinancialInsightsService {
                 }
 
                 StringBuilder insight = new StringBuilder();
-                insight.append("This week, you spent ").append(currencyFormat.format(totalSpent))
-                       .append(" across ").append(expenseCount).append(" transactions.\n\n");
+                insight.append("This week, you spent ")
+                        .append(currencyFormat.format(totalSpent))
+                        .append(" across ").append(expenseCount)
+                        .append(" transactions.\n\n");
                 insight.append("Breakdown by category:\n");
                 
                 for (Map.Entry<String, Double> entry : categoryTotals.entrySet()) {
                     double percentage = (entry.getValue() / totalSpent) * 100;
                     insight.append("- ").append(entry.getKey()).append(": ")
-                           .append(currencyFormat.format(entry.getValue()))
-                           .append(" (").append(String.format("%.1f", percentage)).append("%)\n");
+                            .append(currencyFormat.format(entry.getValue()))
+                            .append(" (").append(String.format("%.1f", percentage))
+                            .append("%\n");
                 }
 
                 callback.onSuccess(insight.toString());
@@ -89,6 +94,7 @@ public class FinancialInsightsService {
 
     /**
      * Suggest cost-cutting opportunities
+     * @param callback Callback for result
      */
     public void suggestCostCutting(InsightCallback callback) {
         budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
@@ -127,11 +133,13 @@ public class FinancialInsightsService {
                 if (utilization > 80) {
                     foundHighUtilization = true;
                     analysis.append("⚠️ ").append(budget.getBudgetTitle())
-                           .append(" is at ").append(String.format("%.1f", utilization))
-                           .append("% utilization (")
-                           .append(currencyFormat.format(budget.getCurrentSpent()))
-                           .append(" of ").append(currencyFormat.format(budget.getTotalAmount()))
-                           .append(")\n");
+                            .append(" is at ")
+                            .append(String.format("%.1f", utilization))
+                            .append("% utilization (")
+                            .append(currencyFormat.format(budget.getCurrentSpent()))
+                            .append(" of ")
+                            .append(currencyFormat.format(budget.getTotalAmount()))
+                            .append(")\n");
                 }
             }
         }
@@ -143,8 +151,10 @@ public class FinancialInsightsService {
         // Analyze recurring expenses
         Map<String, Double> categorySpending = new HashMap<>();
         for (Expense expense : expenses) {
-            String category = expense.getCategory() != null ? expense.getCategory() : "Uncategorized";
-            categorySpending.put(category, categorySpending.getOrDefault(category, 0.0) + expense.getAmount());
+            String category = expense.getCategory() != null
+                    ? expense.getCategory() : "Uncategorized";
+            categorySpending.put(category,
+                    categorySpending.getOrDefault(category, 0.0) + expense.getAmount());
         }
 
         // Find top spending categories
@@ -152,14 +162,16 @@ public class FinancialInsightsService {
         categorySpending.entrySet().stream()
                 .sorted((e1, e2) -> Double.compare(e2.getValue(), e1.getValue()))
                 .limit(3)
-                .forEach(entry -> analysis.append("- ").append(entry.getKey()).append(": ")
-                        .append(currencyFormat.format(entry.getValue())).append("\n"));
+                .forEach(entry -> analysis.append("- ").append(entry.getKey())
+                        .append(": ").append(currencyFormat.format(entry.getValue()))
+                        .append("\n"));
 
         callback.onSuccess(analysis.toString());
     }
 
     /**
      * Compare current month to last month
+     * @param callback Callback for result
      */
     public void compareToLastMonth(InsightCallback callback) {
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
@@ -182,8 +194,9 @@ public class FinancialInsightsService {
                     if (expenseYear == currentYear && expenseMonth == currentMonth) {
                         currentMonthTotal += expense.getAmount();
                         currentMonthCount++;
-                    } else if ((expenseYear == currentYear && expenseMonth == currentMonth - 1) ||
-                               (expenseYear == currentYear - 1 && currentMonth == 0 && expenseMonth == 11)) {
+                    } else if ((expenseYear == currentYear && expenseMonth == currentMonth - 1)
+                            || (expenseYear == currentYear - 1 && currentMonth == 0
+                            && expenseMonth == 11)) {
                         lastMonthTotal += expense.getAmount();
                         lastMonthCount++;
                     }
@@ -191,23 +204,31 @@ public class FinancialInsightsService {
 
                 StringBuilder comparison = new StringBuilder();
                 comparison.append("Monthly Comparison:\n\n");
-                comparison.append("Current Month: ").append(currencyFormat.format(currentMonthTotal))
-                         .append(" (").append(currentMonthCount).append(" transactions)\n");
-                comparison.append("Last Month: ").append(currencyFormat.format(lastMonthTotal))
-                         .append(" (").append(lastMonthCount).append(" transactions)\n\n");
+                comparison.append("Current Month: ")
+                        .append(currencyFormat.format(currentMonthTotal))
+                        .append(" (").append(currentMonthCount)
+                        .append(" transactions)\n");
+                comparison.append("Last Month: ")
+                        .append(currencyFormat.format(lastMonthTotal))
+                        .append(" (").append(lastMonthCount)
+                        .append(" transactions)\n\n");
 
                 if (lastMonthTotal > 0) {
                     double difference = currentMonthTotal - lastMonthTotal;
                     double percentChange = (difference / lastMonthTotal) * 100;
                     
                     if (difference > 0) {
-                        comparison.append("You spent ").append(currencyFormat.format(difference))
-                                 .append(" MORE this month (").append(String.format("%.1f", percentChange))
-                                 .append("% increase)");
+                        comparison.append("You spent ")
+                                .append(currencyFormat.format(difference))
+                                .append(" MORE this month (")
+                                .append(String.format("%.1f", percentChange))
+                                .append("% increase)");
                     } else if (difference < 0) {
-                        comparison.append("You spent ").append(currencyFormat.format(Math.abs(difference)))
-                                 .append(" LESS this month (").append(String.format("%.1f", Math.abs(percentChange)))
-                                 .append("% decrease) - Great job!");
+                        comparison.append("You spent ")
+                                .append(currencyFormat.format(Math.abs(difference)))
+                                .append(" LESS this month (")
+                                .append(String.format("%.1f", Math.abs(percentChange)))
+                                .append("% decrease) - Great job!");
                     } else {
                         comparison.append("Your spending is consistent with last month.");
                     }
@@ -227,13 +248,15 @@ public class FinancialInsightsService {
 
     /**
      * Get budget status overview
+     * @param callback Callback for result
      */
     public void getBudgetStatus(InsightCallback callback) {
         budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
             @Override
             public void onSuccess(List<Budget> budgets) {
                 if (budgets.isEmpty()) {
-                    callback.onSuccess("You haven't created any budgets yet. Set up a budget to start tracking your spending!");
+                    callback.onSuccess("You haven't created any budgets yet. "
+                            + "Set up a budget to start tracking your spending!");
                     return;
                 }
 
@@ -246,7 +269,8 @@ public class FinancialInsightsService {
 
                 for (Budget budget : budgets) {
                     if (budget.getTotalAmount() > 0) {
-                        double utilization = (budget.getCurrentSpent() / budget.getTotalAmount()) * 100;
+                        double utilization = (budget.getCurrentSpent()
+                                / budget.getTotalAmount()) * 100;
                         String emoji;
                         
                         if (utilization >= 100) {
@@ -260,10 +284,14 @@ public class FinancialInsightsService {
                             onTrack++;
                         }
 
-                        status.append(emoji).append(" ").append(budget.getBudgetTitle()).append(": ")
-                              .append(currencyFormat.format(budget.getCurrentSpent()))
-                              .append(" / ").append(currencyFormat.format(budget.getTotalAmount()))
-                              .append(" (").append(String.format("%.1f", utilization)).append("%)\n");
+                        status.append(emoji).append(" ").append(budget.getBudgetTitle())
+                                .append(": ")
+                                .append(currencyFormat.format(budget.getCurrentSpent()))
+                                .append(" / ")
+                                .append(currencyFormat.format(budget.getTotalAmount()))
+                                .append(" (")
+                                .append(String.format("%.1f", utilization))
+                                .append("%\n");
                     }
                 }
 

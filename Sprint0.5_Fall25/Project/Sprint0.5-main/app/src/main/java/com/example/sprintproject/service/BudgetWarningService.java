@@ -1,8 +1,6 @@
 package com.example.sprintproject.service;
 
 import android.app.Activity;
-import android.app.Application;
-import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -19,7 +17,6 @@ import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.repository.BudgetRepository;
 
 import java.text.NumberFormat;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -41,12 +38,16 @@ public class BudgetWarningService {
     private final NumberFormat currencyFormat;
     
     // Notification queue to prevent overlapping pop-ups
-    private final Queue<BudgetWarning> warningQueue = new ConcurrentLinkedQueue<>();
-    private final Map<String, Long> lastWarningTime = new HashMap<>(); // Track last warning per budget
-    private static final long WARNING_COOLDOWN_MS = 30000; // 30 seconds between warnings for same budget
+    private final Queue<BudgetWarning> warningQueue =
+            new ConcurrentLinkedQueue<>();
+    // Track last warning per budget
+    private final Map<String, Long> lastWarningTime = new HashMap<>();
+    // 30 seconds between warnings for same budget
+    private static final long WARNING_COOLDOWN_MS = 30000;
     
     // Track which budgets have already been warned (to avoid duplicate warnings)
-    private final Map<String, Double> warnedBudgets = new HashMap<>(); // budgetId -> last warned percentage
+    // budgetId -> last warned percentage
+    private final Map<String, Double> warnedBudgets = new HashMap<>();
     
     // Current activity reference for showing banners
     private Activity currentActivity;
@@ -71,10 +72,12 @@ public class BudgetWarningService {
     /**
      * Set the current activity for showing dialogs
      * Should be called from each activity's onResume()
+     * @param activity The activity to set as current
      */
     public void setCurrentActivity(Activity activity) {
         this.currentActivity = activity;
-        Log.d(TAG, "Activity set: " + (activity != null ? activity.getClass().getSimpleName() : "null"));
+        Log.d(TAG, "Activity set: "
+                + (activity != null ? activity.getClass().getSimpleName() : "null"));
         // Process any queued warnings when activity becomes available (on UI thread)
         if (activity != null && !warningQueue.isEmpty() && !isShowingBanner) {
             activity.runOnUiThread(() -> {
@@ -114,17 +117,18 @@ public class BudgetWarningService {
         
         // Only check active budgets
         if (!budget.isActive()) {
-            Log.d(TAG, "Budget " + budget.getBudgetTitle() + " is not active, skipping warning check");
+            Log.d(TAG, "Budget " + budget.getBudgetTitle()
+                    + " is not active, skipping warning check");
             return;
         }
         
         double utilization = budget.calculateProgress();
         String budgetId = budget.getBudgetId();
         
-        Log.d(TAG, "Checking budget: " + budget.getBudgetTitle() + 
-              " | Utilization: " + String.format("%.2f", utilization) + "%" +
-              " | Spent: " + budget.getCurrentSpent() + 
-              " | Total: " + budget.getTotalAmount());
+        Log.d(TAG, "Checking budget: " + budget.getBudgetTitle()
+                + " | Utilization: " + String.format("%.2f", utilization) + "%"
+                + " | Spent: " + budget.getCurrentSpent()
+                + " | Total: " + budget.getTotalAmount());
         
         // Check if budget is in warning range (80-90% inclusive)
         if (utilization >= WARNING_THRESHOLD_MIN && utilization <= WARNING_THRESHOLD_MAX) {
@@ -142,11 +146,13 @@ public class BudgetWarningService {
                 Log.d(TAG, "First warning for budget: " + budget.getBudgetTitle());
             } else if ((utilization - lastWarned) >= 2.0) {
                 shouldWarn = true;
-                Log.d(TAG, "Utilization increased by " + String.format("%.2f", utilization - lastWarned) + 
-                      "% since last warning");
+                Log.d(TAG, "Utilization increased by "
+                        + String.format("%.2f", utilization - lastWarned)
+                        + "% since last warning");
             } else {
-                Log.d(TAG, "Skipping warning - utilization only increased by " + 
-                      String.format("%.2f", utilization - lastWarned) + "% (need 2%+)");
+                Log.d(TAG, "Skipping warning - utilization only increased by "
+                        + String.format("%.2f", utilization - lastWarned)
+                        + "% (need 2%+)");
             }
             
             if (shouldWarn) {
@@ -154,7 +160,8 @@ public class BudgetWarningService {
                 Long lastWarningTime = this.lastWarningTime.get(budgetId);
                 long currentTime = System.currentTimeMillis();
                 
-                if (lastWarningTime == null || (currentTime - lastWarningTime) >= WARNING_COOLDOWN_MS) {
+                if (lastWarningTime == null
+                        || (currentTime - lastWarningTime) >= WARNING_COOLDOWN_MS) {
                     // Create warning and add to queue
                     BudgetWarning warning = new BudgetWarning(budget, utilization);
                     warningQueue.offer(warning);
@@ -163,8 +170,9 @@ public class BudgetWarningService {
                     warnedBudgets.put(budgetId, utilization);
                     this.lastWarningTime.put(budgetId, currentTime);
                     
-                    Log.d(TAG, "Budget warning queued: " + budget.getBudgetTitle() + " at " + 
-                          String.format("%.1f", utilization) + "% | Queue size: " + warningQueue.size());
+                    Log.d(TAG, "Budget warning queued: " + budget.getBudgetTitle()
+                            + " at " + String.format("%.1f", utilization)
+                            + "% | Queue size: " + warningQueue.size());
                     
                     // Try to show immediately if activity is available (run on main thread)
                     if (currentActivity != null) {
@@ -180,12 +188,14 @@ public class BudgetWarningService {
                     }
                 } else {
                     long timeSinceLastWarning = currentTime - lastWarningTime;
-                    Log.d(TAG, "Cooldown active - " + (WARNING_COOLDOWN_MS - timeSinceLastWarning) + 
-                          "ms remaining");
+                    Log.d(TAG, "Cooldown active - "
+                            + (WARNING_COOLDOWN_MS - timeSinceLastWarning)
+                            + "ms remaining");
                 }
             }
         } else if (utilization < WARNING_THRESHOLD_MIN) {
-            // Budget is below threshold, remove from warned list (allows re-warning if it goes back up)
+            // Budget is below threshold, remove from warned list
+            // (allows re-warning if it goes back up)
             warnedBudgets.remove(budgetId);
             Log.d(TAG, "Budget below threshold, removed from warned list");
         } else if (utilization > WARNING_THRESHOLD_MAX) {
@@ -249,6 +259,7 @@ public class BudgetWarningService {
     /**
      * Show warning banner for a budget (stays for 5 seconds)
      * Must be called on main/UI thread
+     * @param warning The budget warning to display
      */
     private void showWarningBanner(BudgetWarning warning) {
         if (currentActivity == null || currentActivity.isFinishing()) {
@@ -265,7 +276,8 @@ public class BudgetWarningService {
             double utilization = warning.getUtilization();
             double remaining = budget.getTotalAmount() - budget.getCurrentSpent();
             
-            Log.d(TAG, "Displaying banner for: " + budget.getBudgetTitle() + " at " + utilization + "%");
+            Log.d(TAG, "Displaying banner for: " + budget.getBudgetTitle()
+                    + " at " + utilization + "%");
             
             // Inflate banner layout
             LayoutInflater inflater = LayoutInflater.from(currentActivity);
@@ -284,8 +296,8 @@ public class BudgetWarningService {
             }
             
             String message = String.format(Locale.getDefault(),
-                "%.1f%% of %s budget used\n" +
-                "Spent: %s | Remaining: %s",
+                "%.1f%% of %s budget used\n"
+                + "Spent: %s | Remaining: %s",
                 utilization,
                 budget.getBudgetTitle(),
                 currencyFormat.format(budget.getCurrentSpent()),
@@ -297,9 +309,10 @@ public class BudgetWarningService {
             ViewGroup decorView = (ViewGroup) currentActivity.getWindow().getDecorView();
             
             // Create FrameLayout params for overlay positioning
-            android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
+            android.widget.FrameLayout.LayoutParams params =
+                    new android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
             params.gravity = android.view.Gravity.TOP;
             
             bannerView.setLayoutParams(params);
@@ -338,8 +351,8 @@ public class BudgetWarningService {
             };
             bannerHandler.postDelayed(bannerDismissRunnable, BANNER_DISPLAY_DURATION_MS);
             
-            Log.d(TAG, "Budget warning banner displayed: " + budget.getBudgetTitle() + " at " + 
-                  String.format("%.1f", utilization) + "%");
+            Log.d(TAG, "Budget warning banner displayed: " + budget.getBudgetTitle()
+                    + " at " + String.format("%.1f", utilization) + "%");
         } catch (Exception e) {
             Log.e(TAG, "Error showing banner: " + e.getMessage(), e);
             isShowingBanner = false;
@@ -374,7 +387,7 @@ public class BudgetWarningService {
         slideUp.setDuration(300);
         slideUp.setAnimationListener(new Animation.AnimationListener() {
             @Override
-            public void onAnimationStart(Animation animation) {}
+            public void onAnimationStart(Animation animation) { }
             
             @Override
             public void onAnimationEnd(Animation animation) {
@@ -391,7 +404,7 @@ public class BudgetWarningService {
             }
             
             @Override
-            public void onAnimationRepeat(Animation animation) {}
+            public void onAnimationRepeat(Animation animation) { }
         });
         
         currentBannerView.startAnimation(slideUp);

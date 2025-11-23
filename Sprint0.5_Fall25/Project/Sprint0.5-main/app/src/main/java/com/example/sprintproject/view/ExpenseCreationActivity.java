@@ -321,26 +321,29 @@ public class ExpenseCreationActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(Budget updatedBudget) {
                         // Budget recalculated and updated - warning check happens in repository
-                        android.util.Log.d(TAG, "Budget recalculated: " + updatedBudget.getBudgetTitle() + 
-                            " | Spent: " + updatedBudget.getCurrentSpent() + 
-                            " | Progress: " + updatedBudget.calculateProgress() + "%");
+                        android.util.Log.d(TAG, "Budget recalculated: "
+                                + updatedBudget.getBudgetTitle()
+                                + " | Spent: " + updatedBudget.getCurrentSpent()
+                                + " | Progress: " + updatedBudget.calculateProgress() + "%");
                     }
 
                     @Override
                     public void onError(String error) {
                         // Fallback: update budget manually and check
-                        budgetRepository.updateBudget(selectedBudget, new BudgetRepository.OperationCallback() {
-                            @Override
-                            public void onSuccess(String message) {
-                                com.example.sprintproject.service.BudgetWarningService.getInstance()
-                                    .checkBudget(selectedBudget);
-                            }
+                        budgetRepository.updateBudget(selectedBudget,
+                                new BudgetRepository.OperationCallback() {
+                                    @Override
+                                    public void onSuccess(String message) {
+                                        com.example.sprintproject.service
+                                                .BudgetWarningService
+                                                .getInstance().checkBudget(selectedBudget);
+                                    }
 
-                            @Override
-                            public void onError(String error2) {
-                                // Log error but don't prevent expense creation
-                            }
-                        });
+                                    @Override
+                                    public void onError(String error2) {
+                                        // Log error but don't prevent expense creation
+                                    }
+                                });
                     }
                 });
         } else if (selectedCircle == null) {
