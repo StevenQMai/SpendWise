@@ -61,28 +61,13 @@
                     android:textSize="16sp"
                     android:layout_marginTop="16dp" />
 
-                <!-- Calendar Icon -->
-                <ImageButton
-                    android:id="@+id/btnCalendar"
-                    android:layout_width="80dp"
-                    android:layout_height="80dp"
-                    android:layout_marginTop="40dp"
-                    android:background="@drawable/calendar_icon_background"
-                    android:contentDescription="@string/select_date"
-                    android:src="@android:drawable/ic_menu_my_calendar"
-                    android:tint="@color/white"
-                    android:padding="20dp" />
-
-                <!-- Current Date Display -->
-                <TextView
-                    android:id="@+id/tvCurrentDate"
+                <!-- Date Selector Card -->
+                <include
+                    android:id="@+id/dateSelectorCard"
+                    layout="@layout/date_selector_card"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Select Date"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/black"
-                    android:layout_marginTop="16dp" />
+                    android:layout_marginTop="24dp" />
 
                 <!-- Budget Summary Section -->
                 <androidx.cardview.widget.CardView
