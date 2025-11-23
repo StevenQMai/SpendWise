@@ -38,12 +38,17 @@ public class SavingsCircleWarningService {
     private final NumberFormat currencyFormat;
     
     // Notification queue to prevent overlapping pop-ups
-    private final Queue<SavingsCircleWarning> warningQueue = new ConcurrentLinkedQueue<>();
-    private final Map<String, Long> lastWarningTime = new HashMap<>(); // Track last warning per circle
-    private static final long WARNING_COOLDOWN_MS = 30000; // 30 seconds between warnings for same circle
+    private final Queue<SavingsCircleWarning> warningQueue =
+            new ConcurrentLinkedQueue<>();
+    // Track last warning per circle
+    private final Map<String, Long> lastWarningTime = new HashMap<>();
+    // 30 seconds between warnings for same circle
+    private static final long WARNING_COOLDOWN_MS = 30000;
     
-    // Track which circles have already been warned (to avoid duplicate warnings)
-    private final Map<String, Double> warnedCircles = new HashMap<>(); // circleId -> last warned percentage
+    // Track which circles have already been warned
+    // (to avoid duplicate warnings)
+    // circleId -> last warned percentage
+    private final Map<String, Double> warnedCircles = new HashMap<>();
     
     // Current activity reference for showing banners
     private Activity currentActivity;
@@ -68,10 +73,12 @@ public class SavingsCircleWarningService {
     /**
      * Set the current activity for showing banners
      * Should be called from each activity's onResume()
+     * @param activity The current activity
      */
     public void setCurrentActivity(Activity activity) {
         this.currentActivity = activity;
-        Log.d(TAG, "Activity set: " + (activity != null ? activity.getClass().getSimpleName() : "null"));
+        Log.d(TAG, "Activity set: "
+                + (activity != null ? activity.getClass().getSimpleName() : "null"));
         // Process any queued warnings when activity becomes available (on UI thread)
         if (activity != null && !warningQueue.isEmpty() && !isShowingBanner) {
             activity.runOnUiThread(() -> {
@@ -105,26 +112,29 @@ public class SavingsCircleWarningService {
         }
         
         if (circle.getGoalAmount() <= 0) {
-            Log.d(TAG, "Circle " + circle.getGroupName() + " has zero or negative goal amount");
+            Log.d(TAG, "Circle " + circle.getGroupName()
+                    + " has zero or negative goal amount");
             return;
         }
         
         // Only check active circles
         if (!circle.isActive()) {
-            Log.d(TAG, "Circle " + circle.getGroupName() + " is not active, skipping warning check");
+            Log.d(TAG, "Circle " + circle.getGroupName()
+                    + " is not active, skipping warning check");
             return;
         }
         
         double progress = circle.calculateProgress();
         String circleId = circle.getCircleId();
         
-        Log.d(TAG, "Checking circle: " + circle.getGroupName() + 
-              " | Progress: " + String.format("%.2f", progress) + "%" +
-              " | Contributed: " + circle.calculateTotalContributions() + 
-              " | Goal: " + circle.getGoalAmount());
+        Log.d(TAG, "Checking circle: " + circle.getGroupName() 
+              + " | Progress: " + String.format("%.2f", progress) + "%"
+              + " | Contributed: " + circle.calculateTotalContributions() 
+              + " | Goal: " + circle.getGoalAmount());
         
         // Check if circle is in warning range (80-90% inclusive)
-        if (progress >= WARNING_THRESHOLD_MIN && progress <= WARNING_THRESHOLD_MAX) {
+        if (progress >= WARNING_THRESHOLD_MIN
+                && progress <= WARNING_THRESHOLD_MAX) {
             Log.d(TAG, "Circle in warning range: " + progress + "%");
             
             // Check if we've already warned for this exact percentage (avoid duplicate warnings)
@@ -139,19 +149,22 @@ public class SavingsCircleWarningService {
                 Log.d(TAG, "First warning for circle: " + circle.getGroupName());
             } else if ((progress - lastWarned) >= 2.0) {
                 shouldWarn = true;
-                Log.d(TAG, "Progress increased by " + String.format("%.2f", progress - lastWarned) + 
-                      "% since last warning");
+                Log.d(TAG, "Progress increased by "
+                        + String.format("%.2f", progress - lastWarned) 
+                      + "% since last warning");
             } else {
-                Log.d(TAG, "Skipping warning - progress only increased by " + 
-                      String.format("%.2f", progress - lastWarned) + "% (need 2%+)");
+                Log.d(TAG, "Skipping warning - progress only increased by " 
+                      + String.format("%.2f", progress - lastWarned)
+                      + "% (need 2%+)");
             }
             
             if (shouldWarn) {
-                // Check cooldown period
                 Long lastWarningTime = this.lastWarningTime.get(circleId);
                 long currentTime = System.currentTimeMillis();
                 
-                if (lastWarningTime == null || (currentTime - lastWarningTime) >= WARNING_COOLDOWN_MS) {
+                if (lastWarningTime == null
+                        || (currentTime - lastWarningTime)
+                        >= WARNING_COOLDOWN_MS) {
                     // Create warning and add to queue
                     SavingsCircleWarning warning = new SavingsCircleWarning(circle, progress);
                     warningQueue.offer(warning);
@@ -160,8 +173,10 @@ public class SavingsCircleWarningService {
                     warnedCircles.put(circleId, progress);
                     this.lastWarningTime.put(circleId, currentTime);
                     
-                    Log.d(TAG, "Circle warning queued: " + circle.getGroupName() + " at " + 
-                          String.format("%.1f", progress) + "% | Queue size: " + warningQueue.size());
+                    Log.d(TAG, "Circle warning queued: " + circle.getGroupName()
+                            + " at " 
+                          + String.format("%.1f", progress) + "% | Queue size: "
+                            + warningQueue.size());
                     
                     // Try to show immediately if activity is available (run on main thread)
                     if (currentActivity != null) {
@@ -177,12 +192,14 @@ public class SavingsCircleWarningService {
                     }
                 } else {
                     long timeSinceLastWarning = currentTime - lastWarningTime;
-                    Log.d(TAG, "Cooldown active - " + (WARNING_COOLDOWN_MS - timeSinceLastWarning) + 
-                          "ms remaining");
+                    Log.d(TAG, "Cooldown active - "
+                            + (WARNING_COOLDOWN_MS - timeSinceLastWarning) 
+                          + "ms remaining");
                 }
             }
         } else if (progress < WARNING_THRESHOLD_MIN) {
-            // Circle is below threshold, remove from warned list (allows re-warning if it goes back up)
+            // Circle is below threshold, remove from warned list
+            // (allows re-warning if it goes back up)
             warnedCircles.remove(circleId);
             Log.d(TAG, "Circle below threshold, removed from warned list");
         } else if (progress > WARNING_THRESHOLD_MAX) {
@@ -246,6 +263,7 @@ public class SavingsCircleWarningService {
     /**
      * Show warning banner for a savings circle (stays for 5 seconds)
      * Must be called on main/UI thread
+     * @param warning The warning to display
      */
     private void showWarningBanner(SavingsCircleWarning warning) {
         if (currentActivity == null || currentActivity.isFinishing()) {
@@ -285,13 +303,15 @@ public class SavingsCircleWarningService {
             titleText.setText("Savings Circle Goal");
             
             // Format message for savings circle
-            String circleName = circle.getGroupName() != null && !circle.getGroupName().isEmpty() 
+            String circleName = circle.getGroupName() != null
+                    && !circle.getGroupName().isEmpty() 
                 ? circle.getGroupName() 
-                : (circle.getChallengeTitle() != null ? circle.getChallengeTitle() : "Savings Circle");
+                : (circle.getChallengeTitle() != null
+                    ? circle.getChallengeTitle() : "Savings Circle");
             
             String message = String.format(Locale.getDefault(),
-                "%.1f%% of %s goal reached\n" +
-                "Contributed: %s | Remaining: %s",
+                "%.1f%% of %s goal reached\n"
+                + "Contributed: %s | Remaining: %s",
                 progress,
                 circleName,
                 currencyFormat.format(totalContributions),
@@ -303,9 +323,10 @@ public class SavingsCircleWarningService {
             ViewGroup decorView = (ViewGroup) currentActivity.getWindow().getDecorView();
             
             // Create FrameLayout params for overlay positioning
-            android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
+            android.widget.FrameLayout.LayoutParams params =
+                    new android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
             params.gravity = android.view.Gravity.TOP;
             
             bannerView.setLayoutParams(params);
@@ -344,8 +365,9 @@ public class SavingsCircleWarningService {
             };
             bannerHandler.postDelayed(bannerDismissRunnable, BANNER_DISPLAY_DURATION_MS);
             
-            Log.d(TAG, "Savings circle warning banner displayed: " + circle.getGroupName() + " at " + 
-                  String.format("%.1f", progress) + "%");
+            Log.d(TAG, "Savings circle warning banner displayed: "
+                    + circle.getGroupName() + " at " 
+                  + String.format("%.1f", progress) + "%");
         } catch (Exception e) {
             Log.e(TAG, "Error showing banner: " + e.getMessage(), e);
             isShowingBanner = false;
@@ -359,7 +381,8 @@ public class SavingsCircleWarningService {
      * Dismiss the current banner and process next warning
      */
     private void dismissBanner() {
-        if (currentBannerView == null || currentActivity == null || currentActivity.isFinishing()) {
+        if (currentBannerView == null || currentActivity == null
+                || currentActivity.isFinishing()) {
             isShowingBanner = false;
             processNextWarning();
             return;
@@ -380,7 +403,7 @@ public class SavingsCircleWarningService {
         slideUp.setDuration(300);
         slideUp.setAnimationListener(new Animation.AnimationListener() {
             @Override
-            public void onAnimationStart(Animation animation) {}
+            public void onAnimationStart(Animation animation) { }
             
             @Override
             public void onAnimationEnd(Animation animation) {
@@ -397,7 +420,7 @@ public class SavingsCircleWarningService {
             }
             
             @Override
-            public void onAnimationRepeat(Animation animation) {}
+            public void onAnimationRepeat(Animation animation) { }
         });
         
         currentBannerView.startAnimation(slideUp);
@@ -425,15 +448,28 @@ public class SavingsCircleWarningService {
         private final SavingsCircle circle;
         private final double progress;
         
+        /**
+         * Constructor
+         * @param circle The savings circle
+         * @param progress The progress percentage
+         */
         SavingsCircleWarning(SavingsCircle circle, double progress) {
             this.circle = circle;
             this.progress = progress;
         }
         
+        /**
+         * Get circle
+         * @return The savings circle
+         */
         SavingsCircle getCircle() {
             return circle;
         }
         
+        /**
+         * Get progress
+         * @return The progress percentage
+         */
         double getProgress() {
             return progress;
         }

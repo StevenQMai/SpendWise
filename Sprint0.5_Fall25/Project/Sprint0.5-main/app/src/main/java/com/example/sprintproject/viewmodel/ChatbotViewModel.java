@@ -35,12 +35,17 @@ public class ChatbotViewModel extends ViewModel {
     private final FirebaseAuth auth;
 
     // LiveData
-    private final MutableLiveData<List<ChatMessage>> messages = new MutableLiveData<>(new ArrayList<>());
-    private final MutableLiveData<ChatConversation> currentConversation = new MutableLiveData<>();
-    private final MutableLiveData<List<ChatConversation>> conversationHistory = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<ChatMessage>> messages =
+            new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<ChatConversation> currentConversation =
+            new MutableLiveData<>();
+    private final MutableLiveData<List<ChatConversation>> conversationHistory =
+            new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<String> errorState = new MutableLiveData<>();
-    private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
-    private final MutableLiveData<String> loadingMessage = new MutableLiveData<>("Processing...");
+    private final MutableLiveData<Boolean> isLoading =
+            new MutableLiveData<>(false);
+    private final MutableLiveData<String> loadingMessage =
+            new MutableLiveData<>("Processing...");
 
     public ChatbotViewModel() {
         chatRepository = ChatRepository.getInstance();
@@ -49,27 +54,50 @@ public class ChatbotViewModel extends ViewModel {
         auth = FirebaseAuth.getInstance();
     }
 
-    // Getters for LiveData
+    /**
+     * Get messages LiveData
+     * @return LiveData of message list
+     */
     public LiveData<List<ChatMessage>> getMessages() {
         return messages;
     }
 
+    /**
+     * Get current conversation
+     * @return LiveData of current conversation
+     */
     public LiveData<ChatConversation> getCurrentConversation() {
         return currentConversation;
     }
 
+    /**
+     * Get conversation history
+     * @return LiveData of conversation history
+     */
     public LiveData<List<ChatConversation>> getConversationHistory() {
         return conversationHistory;
     }
 
+    /**
+     * Get error state
+     * @return LiveData of error messages
+     */
     public LiveData<String> getErrorState() {
         return errorState;
     }
 
+    /**
+     * Get loading state
+     * @return LiveData of loading boolean
+     */
     public LiveData<Boolean> getIsLoading() {
         return isLoading;
     }
 
+    /**
+     * Get loading message
+     * @return LiveData of loading message text
+     */
     public LiveData<String> getLoadingMessage() {
         return loadingMessage;
     }
@@ -94,14 +122,14 @@ public class ChatbotViewModel extends ViewModel {
                 ChatMessage welcomeMessage = new ChatMessage(
                     newConversation.getConversationId(),
                     ROLE_ASSISTANT,
-                    "Hi! I'm SpendWise, your personal finance assistant.\n\n" +
-                    "I can help you with:\n" +
-                    "- Weekly spending summaries\n" +
-                    "- Cost-cutting suggestions\n" +
-                    "- Budget status updates\n" +
-                    "- Monthly comparisons\n" +
-                    "- General budgeting advice\n\n" +
-                    "How can I help you today?",
+                    "Hi! I'm SpendWise, your personal finance assistant.\n\n"
+                    + "I can help you with:\n"
+                    + "- Weekly spending summaries\n"
+                    + "- Cost-cutting suggestions\n"
+                    + "- Budget status updates\n"
+                    + "- Monthly comparisons\n"
+                    + "- General budgeting advice\n\n"
+                    + "How can I help you today?",
                     false
                 );
                 
@@ -123,7 +151,8 @@ public class ChatbotViewModel extends ViewModel {
                 initialMessages.add(welcomeMessage);
                 messages.setValue(initialMessages);
                 
-                Log.d(TAG, "New conversation started: " + newConversation.getConversationId());
+                Log.d(TAG, "New conversation started: "
+                        + newConversation.getConversationId());
             }
 
             @Override
@@ -135,39 +164,44 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Load an existing conversation
+     * @param conversationId The conversation ID to load
      */
     public void loadConversation(String conversationId) {
         isLoading.setValue(true);
         loadingMessage.setValue("Loading conversation...");
 
-        chatRepository.getConversationById(conversationId, new ChatRepository.SingleConversationCallback() {
-            @Override
-            public void onSuccess(ChatConversation conversation) {
-                currentConversation.setValue(conversation);
-                
-                // Load messages for this conversation
-                chatRepository.getMessagesForConversation(conversationId, new ChatRepository.MessageCallback() {
+        chatRepository.getConversationById(conversationId,
+                new ChatRepository.SingleConversationCallback() {
                     @Override
-                    public void onSuccess(List<ChatMessage> loadedMessages) {
-                        messages.setValue(loadedMessages);
-                        isLoading.setValue(false);
-                        Log.d(TAG, "Loaded " + loadedMessages.size() + " messages");
+                    public void onSuccess(ChatConversation conversation) {
+                        currentConversation.setValue(conversation);
+                        
+                        // Load messages for this conversation
+                        chatRepository.getMessagesForConversation(conversationId,
+                                new ChatRepository.MessageCallback() {
+                                    @Override
+                                    public void onSuccess(List<ChatMessage> loadedMessages) {
+                                        messages.setValue(loadedMessages);
+                                        isLoading.setValue(false);
+                                        Log.d(TAG, "Loaded "
+                                                + loadedMessages.size() + " messages");
+                                    }
+
+                                    @Override
+                                    public void onError(String error) {
+                                        errorState.setValue("Failed to load messages: "
+                                                + error);
+                                        isLoading.setValue(false);
+                                    }
+                                });
                     }
 
                     @Override
                     public void onError(String error) {
-                        errorState.setValue("Failed to load messages: " + error);
+                        errorState.setValue("Failed to load conversation: " + error);
                         isLoading.setValue(false);
                     }
                 });
-            }
-
-            @Override
-            public void onError(String error) {
-                errorState.setValue("Failed to load conversation: " + error);
-                isLoading.setValue(false);
-            }
-        });
     }
 
     /**
@@ -239,102 +273,119 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Process custom financial commands
+     * @param commandType The type of command
+     * @param userInput The user's input text
+     * @param referenceConversationId Optional reference conversation ID
      */
     private void processCustomCommand(CommandParser.CommandType commandType, String userInput, 
                                       String referenceConversationId) {
         switch (commandType) {
-            case WEEKLY_SUMMARY:
-                insightsService.summarizeWeeklySpending(new FinancialInsightsService.InsightCallback() {
-                    @Override
-                    public void onSuccess(String insight) {
-                        sendToAIWithContext(insight, userInput, referenceConversationId);
-                    }
+        case WEEKLY_SUMMARY:
+            insightsService.summarizeWeeklySpending(
+                    new FinancialInsightsService.InsightCallback() {
+                        @Override
+                        public void onSuccess(String insight) {
+                            sendToAIWithContext(insight, userInput,
+                                    referenceConversationId);
+                        }
 
-                    @Override
-                    public void onError(String error) {
-                        handleError(error);
-                    }
-                });
-                break;
+                        @Override
+                        public void onError(String error) {
+                            handleError(error);
+                        }
+                    });
+            break;
 
-            case COST_CUTTING:
-                insightsService.suggestCostCutting(new FinancialInsightsService.InsightCallback() {
-                    @Override
-                    public void onSuccess(String insight) {
-                        sendToAIWithContext(insight, userInput, referenceConversationId);
-                    }
+        case COST_CUTTING:
+            insightsService.suggestCostCutting(
+                    new FinancialInsightsService.InsightCallback() {
+                        @Override
+                        public void onSuccess(String insight) {
+                            sendToAIWithContext(insight, userInput,
+                                    referenceConversationId);
+                        }
 
-                    @Override
-                    public void onError(String error) {
-                        handleError(error);
-                    }
-                });
-                break;
+                        @Override
+                        public void onError(String error) {
+                            handleError(error);
+                        }
+                    });
+            break;
 
-            case MONTHLY_COMPARISON:
-                insightsService.compareToLastMonth(new FinancialInsightsService.InsightCallback() {
-                    @Override
-                    public void onSuccess(String insight) {
-                        sendToAIWithContext(insight, userInput, referenceConversationId);
-                    }
+        case MONTHLY_COMPARISON:
+            insightsService.compareToLastMonth(
+                    new FinancialInsightsService.InsightCallback() {
+                        @Override
+                        public void onSuccess(String insight) {
+                            sendToAIWithContext(insight, userInput,
+                                    referenceConversationId);
+                        }
 
-                    @Override
-                    public void onError(String error) {
-                        handleError(error);
-                    }
-                });
-                break;
+                        @Override
+                        public void onError(String error) {
+                            handleError(error);
+                        }
+                    });
+            break;
 
-            case BUDGET_STATUS:
-                insightsService.getBudgetStatus(new FinancialInsightsService.InsightCallback() {
-                    @Override
-                    public void onSuccess(String insight) {
-                        sendToAIWithContext(insight, userInput, referenceConversationId);
-                    }
+        case BUDGET_STATUS:
+            insightsService.getBudgetStatus(
+                    new FinancialInsightsService.InsightCallback() {
+                        @Override
+                        public void onSuccess(String insight) {
+                            sendToAIWithContext(insight, userInput,
+                                    referenceConversationId);
+                        }
 
-                    @Override
-                    public void onError(String error) {
-                        handleError(error);
-                    }
-                });
-                break;
+                        @Override
+                        public void onError(String error) {
+                            handleError(error);
+                        }
+                    });
+            break;
 
-            default:
-                processGeneralQuery(userInput, referenceConversationId);
-                break;
+        default:
+            processGeneralQuery(userInput, referenceConversationId);
+            break;
         }
     }
 
     /**
      * Send query with financial context to AI
+     * @param financialData The financial data context
+     * @param userQuery The user's query
+     * @param referenceConversationId Optional reference conversation ID
      */
     private void sendToAIWithContext(String financialData, String userQuery, 
                                     String referenceConversationId) {
         StringBuilder prompt = new StringBuilder();
-        prompt.append("You are a helpful financial advisor. Based on the following financial data:\n\n");
+        prompt.append("You are a helpful financial advisor. "
+                + "Based on the following financial data:\n\n");
         prompt.append(financialData);
         prompt.append("\n\nUser question: ").append(userQuery);
-        prompt.append("\n\nProvide clear, actionable advice in a friendly tone. Keep it concise.");
+        prompt.append("\n\nProvide clear, actionable advice in a friendly tone. "
+                + "Keep it concise.");
 
         // Add reference conversation context if provided
         if (referenceConversationId != null && !referenceConversationId.isEmpty()) {
             chatRepository.getConversationById(referenceConversationId, 
                     new ChatRepository.SingleConversationCallback() {
-                @Override
-                public void onSuccess(ChatConversation refConversation) {
-                    if (refConversation.getSummary() != null && !refConversation.getSummary().isEmpty()) {
-                        prompt.append("\n\nPrevious conversation context: ")
-                              .append(refConversation.getSummary());
-                    }
-                    sendToAI(prompt.toString());
-                }
+                        @Override
+                        public void onSuccess(ChatConversation refConversation) {
+                            if (refConversation.getSummary() != null
+                                    && !refConversation.getSummary().isEmpty()) {
+                                prompt.append("\n\nPrevious conversation context: ")
+                                      .append(refConversation.getSummary());
+                            }
+                            sendToAI(prompt.toString());
+                        }
 
-                @Override
-                public void onError(String error) {
-                    // Continue without reference context
-                    sendToAI(prompt.toString());
-                }
-            });
+                        @Override
+                        public void onError(String error) {
+                            // Continue without reference context
+                            sendToAI(prompt.toString());
+                        }
+                    });
         } else {
             sendToAI(prompt.toString());
         }
@@ -342,10 +393,13 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Process general query (no specific financial data needed)
+     * @param userInput The user's input
+     * @param referenceConversationId Optional reference conversation ID
      */
     private void processGeneralQuery(String userInput, String referenceConversationId) {
         StringBuilder prompt = new StringBuilder();
-        prompt.append("You are a helpful financial advisor for a budgeting app called SpendWise. ");
+        prompt.append("You are a helpful financial advisor for a budgeting app "
+                + "called SpendWise. ");
         prompt.append("Answer the following question helpfully and concisely:\n\n");
         prompt.append(userInput);
 
@@ -353,21 +407,22 @@ public class ChatbotViewModel extends ViewModel {
         if (referenceConversationId != null && !referenceConversationId.isEmpty()) {
             chatRepository.getConversationById(referenceConversationId, 
                     new ChatRepository.SingleConversationCallback() {
-                @Override
-                public void onSuccess(ChatConversation refConversation) {
-                    if (refConversation.getSummary() != null && !refConversation.getSummary().isEmpty()) {
-                        prompt.append("\n\nPrevious conversation context: ")
-                              .append(refConversation.getSummary());
-                    }
-                    sendToAI(prompt.toString());
-                }
+                        @Override
+                        public void onSuccess(ChatConversation refConversation) {
+                            if (refConversation.getSummary() != null
+                                    && !refConversation.getSummary().isEmpty()) {
+                                prompt.append("\n\nPrevious conversation context: ")
+                                      .append(refConversation.getSummary());
+                            }
+                            sendToAI(prompt.toString());
+                        }
 
-                @Override
-                public void onError(String error) {
-                    // Continue without reference context
-                    sendToAI(prompt.toString());
-                }
-            });
+                        @Override
+                        public void onError(String error) {
+                            // Continue without reference context
+                            sendToAI(prompt.toString());
+                        }
+                    });
         } else {
             sendToAI(prompt.toString());
         }
@@ -375,6 +430,7 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Send prompt to Ollama AI
+     * @param prompt The prompt to send
      */
     private void sendToAI(String prompt) {
         // Store the last user message for title generation
@@ -414,17 +470,17 @@ public class ChatbotViewModel extends ViewModel {
 
                 // Generate title after first AI response (when clear intent is established)
                 ChatConversation conversation = currentConversation.getValue();
-                if (conversation != null && 
-                    (conversation.getTitle() == null || 
-                     conversation.getTitle().equals("New Conversation") ||
-                     conversation.getMessageCount() == 1) &&
-                    userMessageForTitle != null) {
+                if (conversation != null 
+                    && (conversation.getTitle() == null 
+                     || conversation.getTitle().equals("New Conversation")
+                     || conversation.getMessageCount() == 1)
+                    && userMessageForTitle != null) {
                     generateConversationTitleFromContext(userMessageForTitle, response.trim());
                 }
 
                 // Check if we should generate summary
-                if (currentMessages.size() >= SUMMARY_THRESHOLD && 
-                    currentMessages.size() % SUMMARY_THRESHOLD == 0) {
+                if (currentMessages.size() >= SUMMARY_THRESHOLD 
+                    && currentMessages.size() % SUMMARY_THRESHOLD == 0) {
                     generateSummary();
                 }
             }
@@ -438,13 +494,15 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Handle errors gracefully
+     * @param error The error message
      */
     private void handleError(String error) {
         Log.e(TAG, "Error: " + error);
         
         String userMessage = "I'm having trouble processing your request. ";
         if (error.contains("connect") || error.contains("network")) {
-            userMessage += "Please check your internet connection and make sure the AI service is running.";
+            userMessage += "Please check your internet connection and make sure "
+                    + "the AI service is running.";
         } else {
             userMessage += "Please try again.";
         }
@@ -466,6 +524,7 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Generate conversation title based on first message
+     * @param firstMessage The first user message
      */
     private void generateConversationTitle(String firstMessage) {
         aiService.generateTitle(firstMessage, new OllamaApiService.TitleCallback() {
@@ -491,56 +550,63 @@ public class ChatbotViewModel extends ViewModel {
     /**
      * Generate conversation title from user message and AI response context
      * Creates more descriptive 3-6 word titles capturing conversation essence
+     * @param userMessage The user's message
+     * @param aiResponse The AI's response
      */
     private void generateConversationTitleFromContext(String userMessage, String aiResponse) {
-        aiService.generateTitleFromContext(userMessage, aiResponse, new OllamaApiService.TitleCallback() {
-            @Override
-            public void onSuccess(String title) {
-                ChatConversation conversation = currentConversation.getValue();
-                if (conversation != null) {
-                    conversation.setTitle(title);
-                    chatRepository.saveConversation(conversation, null);
-                    currentConversation.setValue(conversation);
-                    Log.d(TAG, "Generated contextual title: " + title);
-                }
-            }
+        aiService.generateTitleFromContext(userMessage, aiResponse,
+                new OllamaApiService.TitleCallback() {
+                    @Override
+                    public void onSuccess(String title) {
+                        ChatConversation conversation = currentConversation.getValue();
+                        if (conversation != null) {
+                            conversation.setTitle(title);
+                            chatRepository.saveConversation(conversation, null);
+                            currentConversation.setValue(conversation);
+                            Log.d(TAG, "Generated contextual title: " + title);
+                        }
+                    }
 
-            @Override
-            public void onError(String error) {
-                Log.w(TAG, "Failed to generate contextual title: " + error);
-                // Fallback to simple title generation
-                if (userMessage != null) {
-                    generateConversationTitle(userMessage);
-                }
-            }
-        });
+                    @Override
+                    public void onError(String error) {
+                        Log.w(TAG, "Failed to generate contextual title: " + error);
+                        // Fallback to simple title generation
+                        if (userMessage != null) {
+                            generateConversationTitle(userMessage);
+                        }
+                    }
+                });
     }
     
     /**
      * Update conversation title manually
+     * @param conversationId The conversation ID
+     * @param newTitle The new title
      */
     public void updateConversationTitle(String conversationId, String newTitle) {
         ChatConversation conversation = currentConversation.getValue();
-        if (conversation != null && conversation.getConversationId().equals(conversationId)) {
+        if (conversation != null
+                && conversation.getConversationId().equals(conversationId)) {
             conversation.setTitle(newTitle);
             chatRepository.saveConversation(conversation, null);
             currentConversation.setValue(conversation);
             Log.d(TAG, "Updated title: " + newTitle);
         } else {
             // Load conversation first if not current
-            chatRepository.getConversationById(conversationId, new ChatRepository.SingleConversationCallback() {
-                @Override
-                public void onSuccess(ChatConversation conv) {
-                    conv.setTitle(newTitle);
-                    chatRepository.saveConversation(conv, null);
-                    Log.d(TAG, "Updated title for conversation: " + newTitle);
-                }
+            chatRepository.getConversationById(conversationId,
+                    new ChatRepository.SingleConversationCallback() {
+                        @Override
+                        public void onSuccess(ChatConversation conv) {
+                            conv.setTitle(newTitle);
+                            chatRepository.saveConversation(conv, null);
+                            Log.d(TAG, "Updated title for conversation: " + newTitle);
+                        }
 
-                @Override
-                public void onError(String error) {
-                    Log.e(TAG, "Failed to update title: " + error);
-                }
-            });
+                        @Override
+                        public void onError(String error) {
+                            Log.e(TAG, "Failed to update title: " + error);
+                        }
+                    });
         }
     }
 
@@ -559,28 +625,29 @@ public class ChatbotViewModel extends ViewModel {
                     .append(msg.getContent()).append("\n");
         }
 
-        aiService.createSummary(conversationText.toString(), new OllamaApiService.SummaryCallback() {
-            @Override
-            public void onSuccess(String summary) {
-                chatRepository.updateConversationSummary(
-                        currentConversation.getValue().getConversationId(),
-                        summary,
-                        null
-                );
-                ChatConversation conversation = currentConversation.getValue();
-                if (conversation != null) {
-                    conversation.setSummary(summary);
-                    currentConversation.setValue(conversation);
-                }
-                Log.d(TAG, "Generated summary");
-            }
+        aiService.createSummary(conversationText.toString(),
+                new OllamaApiService.SummaryCallback() {
+                    @Override
+                    public void onSuccess(String summary) {
+                        chatRepository.updateConversationSummary(
+                                currentConversation.getValue().getConversationId(),
+                                summary,
+                                null
+                        );
+                        ChatConversation conversation = currentConversation.getValue();
+                        if (conversation != null) {
+                            conversation.setSummary(summary);
+                            currentConversation.setValue(conversation);
+                        }
+                        Log.d(TAG, "Generated summary");
+                    }
 
-            @Override
-            public void onError(String error) {
-                Log.w(TAG, "Failed to generate summary: " + error);
-                // Not critical
-            }
-        });
+                    @Override
+                    public void onError(String error) {
+                        Log.w(TAG, "Failed to generate summary: " + error);
+                        // Not critical
+                    }
+                });
     }
 
     /**
@@ -614,20 +681,23 @@ public class ChatbotViewModel extends ViewModel {
 
     /**
      * Delete a conversation
+     * @param conversationId The conversation ID to delete
      */
     public void deleteConversation(String conversationId) {
-        chatRepository.deleteConversation(conversationId, new ChatRepository.OperationCallback() {
-            @Override
-            public void onSuccess(String message) {
-                loadConversationHistory(); // Refresh list
-                Log.d(TAG, "Conversation deleted");
-            }
+        chatRepository.deleteConversation(conversationId,
+                new ChatRepository.OperationCallback() {
+                    @Override
+                    public void onSuccess(String message) {
+                        loadConversationHistory(); // Refresh list
+                        Log.d(TAG, "Conversation deleted");
+                    }
 
-            @Override
-            public void onError(String error) {
-                errorState.setValue("Failed to delete conversation: " + error);
-            }
-        });
+                    @Override
+                    public void onError(String error) {
+                        errorState.setValue("Failed to delete conversation: "
+                                + error);
+                    }
+                });
     }
 
     @Override

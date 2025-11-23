@@ -140,7 +140,8 @@ public class SavingsCircleAdapter
             });
         }
         
-        private void updateProgressUI(double contributions, double goalAmount, SavingsCircle circle) {
+        private void updateProgressUI(double contributions, double goalAmount,
+                                       SavingsCircle circle) {
             double progress = (contributions / goalAmount) * 100.0;
             progress = Math.min(100.0, Math.max(0.0, progress));
             

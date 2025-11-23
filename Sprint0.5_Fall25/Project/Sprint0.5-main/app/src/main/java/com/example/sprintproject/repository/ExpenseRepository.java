@@ -448,7 +448,8 @@ public class ExpenseRepository {
                 @Override
                 public void onSuccess(com.example.sprintproject.model.Budget budget) {
                     // Budget recalculated successfully - check for warnings
-                    com.example.sprintproject.service.BudgetWarningService.getInstance().checkBudget(budget);
+                    com.example.sprintproject.service.BudgetWarningService.getInstance()
+                            .checkBudget(budget);
                 }
                 
                 @Override

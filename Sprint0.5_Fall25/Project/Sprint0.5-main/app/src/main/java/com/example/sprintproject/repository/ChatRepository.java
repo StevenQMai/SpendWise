@@ -37,6 +37,7 @@ public class ChatRepository {
 
     /**
      * Get the singleton instance of ChatRepository
+     * @return The singleton instance
      */
     public static synchronized ChatRepository getInstance() {
         if (instance == null) {
@@ -47,6 +48,8 @@ public class ChatRepository {
 
     /**
      * Save a new conversation or update existing one
+     * @param conversation The conversation to save
+     * @param callback Callback for result
      */
     public void saveConversation(ChatConversation conversation, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -59,7 +62,8 @@ public class ChatRepository {
         String userId = auth.getCurrentUser().getUid();
 
         // Generate ID if new conversation
-        if (conversation.getConversationId() == null || conversation.getConversationId().isEmpty()) {
+        if (conversation.getConversationId() == null
+                || conversation.getConversationId().isEmpty()) {
             String conversationId = db.collection(COLLECTION_USERS)
                     .document(userId)
                     .collection(COLLECTION_CONVERSATIONS)
@@ -90,6 +94,8 @@ public class ChatRepository {
 
     /**
      * Save a chat message to a conversation
+     * @param message The message to save
+     * @param callback Callback for result
      */
     public void saveMessage(ChatMessage message, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -136,6 +142,9 @@ public class ChatRepository {
 
     /**
      * Update conversation summary
+     * @param conversationId The conversation ID
+     * @param summary The new summary text
+     * @param callback Callback for result
      */
     public void updateConversationSummary(String conversationId, String summary, 
                                          OperationCallback callback) {
@@ -152,7 +161,8 @@ public class ChatRepository {
                 .document(userId)
                 .collection(COLLECTION_CONVERSATIONS)
                 .document(conversationId)
-                .update("summary", summary, "lastUpdatedAt", System.currentTimeMillis())
+                .update("summary", summary, "lastUpdatedAt",
+                        System.currentTimeMillis())
                 .addOnSuccessListener(aVoid -> {
                     Log.d(TAG, "Summary updated successfully");
                     if (callback != null) {
@@ -169,6 +179,7 @@ public class ChatRepository {
 
     /**
      * Get all conversations for current user, sorted by last updated
+     * @param callback Callback for result
      */
     public void getConversationHistory(ConversationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -192,19 +203,24 @@ public class ChatRepository {
                                 conversations.add(conversation);
                             }
                         } catch (Exception e) {
-                            Log.e(TAG, "Error parsing conversation: " + e.getMessage());
+                            Log.e(TAG, "Error parsing conversation: "
+                                    + e.getMessage());
                         }
                     }
                     callback.onSuccess(conversations);
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Error fetching conversations: " + e.getMessage());
-                    callback.onError("Error fetching conversations: " + e.getMessage());
+                    Log.e(TAG, "Error fetching conversations: "
+                            + e.getMessage());
+                    callback.onError("Error fetching conversations: "
+                            + e.getMessage());
                 });
     }
 
     /**
      * Get all messages for a specific conversation
+     * @param conversationId The conversation ID
+     * @param callback Callback for result
      */
     public void getMessagesForConversation(String conversationId, MessageCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -243,6 +259,8 @@ public class ChatRepository {
 
     /**
      * Get a specific conversation by ID
+     * @param conversationId The conversation ID
+     * @param callback Callback for result
      */
     public void getConversationById(String conversationId, SingleConversationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -259,20 +277,25 @@ public class ChatRepository {
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
-                        ChatConversation conversation = documentSnapshot.toObject(ChatConversation.class);
+                        ChatConversation conversation =
+                                documentSnapshot.toObject(ChatConversation.class);
                         callback.onSuccess(conversation);
                     } else {
                         callback.onError("Conversation not found");
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Error fetching conversation: " + e.getMessage());
-                    callback.onError("Error fetching conversation: " + e.getMessage());
+                    Log.e(TAG, "Error fetching conversation: "
+                            + e.getMessage());
+                    callback.onError("Error fetching conversation: "
+                            + e.getMessage());
                 });
     }
 
     /**
      * Save a conversation reference
+     * @param reference The reference to save
+     * @param callback Callback for result
      */
     public void saveConversationReference(ConversationReference reference, 
                                          OperationCallback callback) {
@@ -316,6 +339,8 @@ public class ChatRepository {
 
     /**
      * Delete a conversation and all its messages
+     * @param conversationId The conversation ID to delete
+     * @param callback Callback for result
      */
     public void deleteConversation(String conversationId, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
@@ -352,38 +377,74 @@ public class ChatRepository {
                                 }
                             })
                             .addOnFailureListener(e -> {
-                                Log.e(TAG, "Error deleting conversation: " + e.getMessage());
+                                Log.e(TAG, "Error deleting conversation: "
+                                        + e.getMessage());
                                 if (callback != null) {
-                                    callback.onError("Error deleting conversation: " + e.getMessage());
+                                    callback.onError("Error deleting conversation: "
+                                            + e.getMessage());
                                 }
                             });
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Error deleting messages: " + e.getMessage());
+                    Log.e(TAG, "Error deleting messages: "
+                            + e.getMessage());
                     if (callback != null) {
-                        callback.onError("Error deleting messages: " + e.getMessage());
+                        callback.onError("Error deleting messages: "
+                                + e.getMessage());
                     }
                 });
     }
 
     // Callback interfaces
     public interface OperationCallback {
+        /**
+         * Called on success
+         * @param message Success message
+         */
         void onSuccess(String message);
+        /**
+         * Called on error
+         * @param error Error message
+         */
         void onError(String error);
     }
 
     public interface ConversationCallback {
+        /**
+         * Called on success
+         * @param conversations List of conversations
+         */
         void onSuccess(List<ChatConversation> conversations);
+        /**
+         * Called on error
+         * @param error Error message
+         */
         void onError(String error);
     }
 
     public interface MessageCallback {
+        /**
+         * Called on success
+         * @param messages List of messages
+         */
         void onSuccess(List<ChatMessage> messages);
+        /**
+         * Called on error
+         * @param error Error message
+         */
         void onError(String error);
     }
 
     public interface SingleConversationCallback {
+        /**
+         * Called on success
+         * @param conversation The conversation
+         */
         void onSuccess(ChatConversation conversation);
+        /**
+         * Called on error
+         * @param error Error message
+         */
         void onError(String error);
     }
 }

@@ -49,6 +49,7 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
     
     /**
      * Updates the message list and notifies adapter
+     * @param newMessages The new list of messages to display
      */
     public void setMessages(List<ChatMessage> newMessages) {
         messages.clear();
@@ -60,6 +61,7 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
     
     /**
      * Adds a single message to the list
+     * @param message The message to add
      */
     public void addMessage(ChatMessage message) {
         messages.add(message);
@@ -85,24 +87,27 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
             // Style based on message role
             boolean isUser = "user".equals(message.getRole());
             
-            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) messageContainer.getLayoutParams();
+            LinearLayout.LayoutParams params =
+                    (LinearLayout.LayoutParams) messageContainer.getLayoutParams();
             params.gravity = isUser ? Gravity.END : Gravity.START;
             messageContainer.setLayoutParams(params);
             
-            int backgroundColor = isUser ? 
-                    R.color.user_message_background : 
-                    R.color.assistant_message_background;
-            int textColor = isUser ? 
-                    android.R.color.white : 
-                    android.R.color.black;
+            int backgroundColor = isUser
+                    ? R.color.user_message_background
+                    : R.color.assistant_message_background;
+            int textColor = isUser
+                    ? android.R.color.white
+                    : android.R.color.black;
             
             messageContainer.setBackgroundResource(backgroundColor);
-            messageContent.setTextColor(ContextCompat.getColor(itemView.getContext(), textColor));
+            messageContent.setTextColor(
+                    ContextCompat.getColor(itemView.getContext(), textColor));
             
             // Show error styling if needed
             if (message.isError()) {
                 messageContainer.setBackgroundResource(R.color.error_background);
-                messageContent.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.error_text));
+                messageContent.setTextColor(
+                        ContextCompat.getColor(itemView.getContext(), R.color.error_text));
             }
         }
     }

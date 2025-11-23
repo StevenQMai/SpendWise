@@ -20,6 +20,11 @@ public class OllamaRequest {
     @SerializedName("max_tokens")
     private int maxTokens;
 
+    /**
+     * Constructor
+     * @param model The model name
+     * @param prompt The prompt text
+     */
     public OllamaRequest(String model, String prompt) {
         this.model = model;
         this.messages = new ArrayList<>();
@@ -28,33 +33,18 @@ public class OllamaRequest {
         this.maxTokens = 1024;
     }
 
+    /**
+     * Constructor
+     * @param model The model name
+     * @param prompt The prompt text
+     * @param temperature The temperature parameter
+     */
     public OllamaRequest(String model, String prompt, double temperature) {
         this.model = model;
         this.messages = new ArrayList<>();
         this.messages.add(new Message("user", prompt));
         this.temperature = temperature;
         this.maxTokens = 1024;
-    }
-
-    public static class Message {
-        @SerializedName("role")
-        private String role;
-
-        @SerializedName("content")
-        private String content;
-
-        public Message(String role, String content) {
-            this.role = role;
-            this.content = content;
-        }
-
-        public String getRole() {
-            return role;
-        }
-
-        public String getContent() {
-            return content;
-        }
     }
 
     // Getters
@@ -72,5 +62,35 @@ public class OllamaRequest {
 
     public int getMaxTokens() {
         return maxTokens;
+    }
+
+    public static class Message {
+        @SerializedName("role")
+        private String role;
+
+        @SerializedName("content")
+        private String content;
+
+        /**
+         * Constructor
+         * @param role The role
+         * @param content The content text
+         */
+        public Message(String role, String content) {
+            this.role = role;
+            this.content = content;
+        }
+
+        /**
+         * Get role
+         * @return The role
+         */
+        public String getRole() {
+            return role;
+        }
+
+        public String getContent() {
+            return content;
+        }
     }
 }

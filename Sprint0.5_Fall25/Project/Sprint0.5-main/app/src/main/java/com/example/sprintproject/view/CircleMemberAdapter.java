@@ -15,7 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class CircleMemberAdapter extends RecyclerView.Adapter<CircleMemberAdapter.MemberViewHolder> {
+public class CircleMemberAdapter
+        extends RecyclerView.Adapter<CircleMemberAdapter.MemberViewHolder> {
 
     private List<MemberData> members;
 

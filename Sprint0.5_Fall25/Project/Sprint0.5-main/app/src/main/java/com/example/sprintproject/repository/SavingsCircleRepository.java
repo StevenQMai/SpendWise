@@ -834,7 +834,8 @@ public class SavingsCircleRepository {
                     .addOnSuccessListener(queryDocumentSnapshots -> {
                         if (!queryDocumentSnapshots.isEmpty()) {
                             // Get the first matching member document
-                            DocumentSnapshot memberDoc = queryDocumentSnapshots.getDocuments().get(0);
+                            DocumentSnapshot memberDoc =
+                                    queryDocumentSnapshots.getDocuments().get(0);
                             CircleMember member = memberDoc.toObject(CircleMember.class);
                             
                             if (member != null) {
@@ -842,11 +843,11 @@ public class SavingsCircleRepository {
                                 
                                 // Check if member completed goal within period
                                 long currentTime = System.currentTimeMillis();
-                                if (member.hasCompletedGoal(circle.getGoalAmount(),
-                                    currentTime)) {
+                                if (member.hasCompletedGoal(
+                                        circle.getGoalAmount(), currentTime)) {
                                     member.markAsCompleted();
                                     Log.i(TAG,
-                                        "Member completed goal! Marking as completed.");
+                                            "Member completed goal! Marking as completed.");
                                 }
                                 
                                 // Update in Firestore using the document ID from the query
@@ -864,22 +865,24 @@ public class SavingsCircleRepository {
                                             : "Contribution updated";
                                         
                                         // Update circle's memberContributions map
-                                        updateCircleMemberContributions(circleId, memberId, 
-                                            member.getContribution());
+                                        updateCircleMemberContributions(circleId, memberId,
+                                                member.getContribution());
                                         
                                         // Fetch updated circle and check for warnings
                                         getCircleById(circleId, new SingleCircleCallback() {
                                             @Override
                                             public void onSuccess(SavingsCircle updatedCircle) {
                                                 // Check for warnings after contribution update
-                                                com.example.sprintproject.service.SavingsCircleWarningService
+                                                com.example.sprintproject.service
+                                                    .SavingsCircleWarningService
                                                     .getInstance().checkCircle(updatedCircle);
                                                 callback.onSuccess(message);
                                             }
                                             
                                             @Override
                                             public void onError(String error) {
-                                                // Still call success callback even if warning check fails
+                                                // Still call success callback even if
+                                                // warning check fails
                                                 callback.onSuccess(message);
                                             }
                                         });
@@ -887,7 +890,8 @@ public class SavingsCircleRepository {
                                     .addOnFailureListener(e -> {
                                         Log.e(TAG, "Error updating contribution: "
                                                 + e.getMessage());
-                                        callback.onError(ERROR_PREFIX + e.getMessage());
+                                        callback.onError(
+                                                ERROR_PREFIX + e.getMessage());
                                     });
                             } else {
                                 callback.onError("Member not found");
