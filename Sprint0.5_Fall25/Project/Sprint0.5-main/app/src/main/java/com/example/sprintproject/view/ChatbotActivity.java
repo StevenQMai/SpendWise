@@ -54,7 +54,7 @@ public class ChatbotActivity extends AppCompatActivity {
 
         // Initialize views
         bottomNavigation = findViewById(R.id.bottomNavigation);
-        EditText inputMessage = findViewById(R.id.inputMessage);
+        findViewById(R.id.inputMessage);
         sendButton = findViewById(R.id.sendButton);
         historyButton = findViewById(R.id.historyButton);
         referenceButton = findViewById(R.id.referenceButton);
@@ -322,7 +322,7 @@ public class ChatbotActivity extends AppCompatActivity {
         });
         
         conversationAdapter.setOnTitleEditClickListener(conversation -> {
-            showEditTitleDialog(conversation, conversationAdapter);
+            showEditTitleDialog(conversation);
         });
         
         // Observe current conversation to update highlight
@@ -333,9 +333,8 @@ public class ChatbotActivity extends AppCompatActivity {
         });
         
         // Load conversation history
-        viewModel.getConversationHistory().observe(this, conversations -> {
-            conversationAdapter.setConversations(conversations);
-        });
+        viewModel.getConversationHistory().observe(this, conversations -> 
+            conversationAdapter.setConversations(conversations));
         
         viewModel.loadConversationHistory();
         
@@ -356,10 +355,8 @@ public class ChatbotActivity extends AppCompatActivity {
     /**
      * Shows a dialog to edit conversation title
      * @param conversation The conversation to edit
-     * @param adapter The conversation adapter
      */
-    private void showEditTitleDialog(ChatConversation conversation,
-                                      ConversationAdapter adapter) {
+    private void showEditTitleDialog(ChatConversation conversation) {
         View dialogView = LayoutInflater.from(this)
                 .inflate(R.layout.dialog_edit_text, null);
         

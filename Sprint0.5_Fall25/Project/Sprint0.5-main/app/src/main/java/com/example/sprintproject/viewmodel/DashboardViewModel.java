@@ -342,7 +342,6 @@ public class DashboardViewModel extends ViewModel {
      */
     private void processBudgetDataWithExpenses(List<Budget> budgets, List<Expense> expenses,
                                                long currentTimeMillis) {
-        double totalBudgeted = 0.0;
         double totalBudgetedForRemaining = 0.0; // Only budgets that haven't ended
         Map<String, Double> spentByCategory = new HashMap<>(); // Current month spending
         Map<String, Double> totalSpentByCategory = new HashMap<>(); // Budget's currentSpent
@@ -359,6 +358,8 @@ public class DashboardViewModel extends ViewModel {
         android.util.Log.d(TAG, "=== PROCESSING BUDGETS ===");
         android.util.Log.d(TAG, "Current time: " + currentTimeMillis);
         android.util.Log.d(TAG, "Month range: " + monthStart + " to " + monthEnd);
+        
+        double totalBudgeted = 0.0;
         
         // Process ALL budgets that haven't ended yet (for bar chart and remaining calculation)
         for (Budget budget : budgets) {
@@ -437,18 +438,17 @@ public class DashboardViewModel extends ViewModel {
         Map<String, CategoryBudgetData> categoryData = new HashMap<>();
         
         // Include all budget categories with their total (all-time) spending
-        for (String category : budgetByCategory.keySet()) {
-            double totalSpent = totalSpentByCategory.getOrDefault(category, 0.0);
-            double budgeted = budgetByCategory.getOrDefault(category, 0.0);
-            categoryData.put(category, new CategoryBudgetData(category, totalSpent, budgeted));
+        for (Map.Entry<String, Double> entry : budgetByCategory.entrySet()) {
+            String category = entry.getKey();
+            double budgetSpent = totalSpentByCategory.getOrDefault(category, 0.0);
+            double budgeted = entry.getValue();
+            categoryData.put(category, new CategoryBudgetData(category, budgetSpent, budgeted));
         }
         
         // Also include any spending categories that don't have active budgets
-        for (String category : totalSpentByCategory.keySet()) {
-            if (!categoryData.containsKey(category)) {
-                double totalSpent = totalSpentByCategory.get(category);
-                categoryData.put(category, new CategoryBudgetData(category, totalSpent, 0.0));
-            }
+        for (Map.Entry<String, Double> entry : totalSpentByCategory.entrySet()) {
+            categoryData.computeIfAbsent(entry.getKey(), 
+                key -> new CategoryBudgetData(key, entry.getValue(), 0.0));
         }
         
         double totalRemainingAmount = totalBudgetedForRemaining - totalSpentAmount;
@@ -492,33 +492,6 @@ public class DashboardViewModel extends ViewModel {
         return new long[]{monthStart, monthEnd};
     }
     
-    /**
-     * Check if an expense falls within a budget's active period
-     * @param expense Expense to check
-     * @param budget Budget to check against
-     * @param currentTime Current timestamp
-     * @return true if expense is in budget period
-     */
-    private boolean isExpenseInBudgetPeriod(Expense expense, Budget budget, long currentTime) {
-        long expenseTime = expense.getTimestamp();
-        long startDate = budget.getStartDate();
-        long endDate = budget.getEndDate();
-        
-        // Check if expense is in the original budget period
-        if (expenseTime >= startDate && expenseTime <= endDate) {
-            return true;
-        }
-        
-        // Check if expense is in a rolled-over period
-        String frequency = budget.getFrequency();
-        if ("weekly".equalsIgnoreCase(frequency)) {
-            return isTimeInRolledOverPeriod(expenseTime, startDate, currentTime, 7);
-        } else if ("monthly".equalsIgnoreCase(frequency)) {
-            return isTimeInRolledOverPeriod(expenseTime, startDate, currentTime, 30);
-        }
-        
-        return false;
-    }
     
     /**
      * Check if a timestamp is in any rolled-over period up to currentTime
@@ -563,11 +536,8 @@ public class DashboardViewModel extends ViewModel {
                 entries.add(new PieEntry(value, category));
                 
                 // Assign consistent color for this category
-                if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category,
-                            availableColors[nextColorIndex % availableColors.length]);
-                    nextColorIndex++;
-                }
+                categoryColorMap.computeIfAbsent(category,
+                        k -> availableColors[nextColorIndex++ % availableColors.length]);
                 colors.add(categoryColorMap.get(category));
             }
         }
@@ -596,20 +566,17 @@ public class DashboardViewModel extends ViewModel {
         for (Map.Entry<String, Double> budgetEntry : budgetByCategory.entrySet()) {
             String category = budgetEntry.getKey();
             float budgeted = budgetEntry.getValue().floatValue();
-            float totalSpent = totalSpentByCategory.getOrDefault(category, 0.0).floatValue();
+            float categorySpent = totalSpentByCategory.getOrDefault(category, 0.0).floatValue();
             
             if (budgeted > 0f) {
                 // Create separate entries for budget (background) and spent (foreground)
                 budgetEntries.add(new BarEntry(index, budgeted));
-                spentEntries.add(new BarEntry(index, totalSpent));
+                spentEntries.add(new BarEntry(index, categorySpent));
                 labels.add(category);
                 
                 // Assign color if not already assigned
-                if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category,
-                            availableColors[nextColorIndex % availableColors.length]);
-                    nextColorIndex++;
-                }
+                categoryColorMap.computeIfAbsent(category,
+                        k -> availableColors[nextColorIndex++ % availableColors.length]);
                 colors.add(categoryColorMap.get(category));
                 
                 index++;
@@ -657,11 +624,8 @@ public class DashboardViewModel extends ViewModel {
                 labels.add(label);
                 
                 // Assign color based on category (consistent colors for same category)
-                if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category,
-                            availableColors[nextColorIndex % availableColors.length]);
-                    nextColorIndex++;
-                }
+                categoryColorMap.computeIfAbsent(category,
+                        k -> availableColors[nextColorIndex++ % availableColors.length]);
                 colors.add(categoryColorMap.get(category));
                 
                 index++;

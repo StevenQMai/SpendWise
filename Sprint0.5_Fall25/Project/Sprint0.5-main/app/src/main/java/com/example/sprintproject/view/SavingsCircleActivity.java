@@ -231,34 +231,6 @@ public class SavingsCircleActivity extends AppCompatActivity {
         startActivity(intent);
     }
     
-    private void showSendInvitationDialog(SavingsCircle circle) {
-        View dialogView = LayoutInflater.from(this)
-            .inflate(R.layout.dialog_send_invitation, null);
-        
-        TextInputEditText emailInput = dialogView.findViewById(R.id.inviteeEmailInput);
-        
-        new AlertDialog.Builder(this)
-            .setTitle("Invite to " + circle.getGroupName())
-            .setView(dialogView)
-            .setPositiveButton("Send", (dialog, which) -> {
-                String email = emailInput.getText() != null 
-                    ? emailInput.getText().toString().trim() : "";
-                
-                // Validate email
-                String validationError = InputValidator.validateEmailWithMessage(email);
-                if (validationError != null) {
-                    Toast.makeText(this, validationError, Toast.LENGTH_LONG).show();
-                    return;
-                }
-                
-                // Send invitation
-                viewModel.sendInvitation(circle.getCircleId(), email);
-                Toast.makeText(this, "Sending invitation...", Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
-            .show();
-    }
-    
     private void showCreateCircleDialog() {
         View dialogView = LayoutInflater.from(this)
             .inflate(R.layout.dialog_create_circle, null);
@@ -316,7 +288,7 @@ public class SavingsCircleActivity extends AppCompatActivity {
                 
                 Toast.makeText(this, "Creating circle...", Toast.LENGTH_SHORT).show();
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(BUTTON_TEXT_CANCEL, null)
             .show();
     }
     

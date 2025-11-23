@@ -320,20 +320,6 @@ public class SavingsCircleRepository {
         Log.i(TAG, "Fetching invitations for: " + userEmail);
         Log.i(TAG, "Querying path: pendingInvitations/" + userEmail + "/invites");
         
-        // First, check if there are ANY invitations (for debugging)
-        db.collection(COLLECTION_PENDING_INVITATIONS)
-            .document(userEmail)
-            .collection(COLLECTION_INVITES)
-            .get()
-            .addOnSuccessListener(allDocs -> {
-                Log.i(TAG, "Total invitations in collection (all statuses): "
-                    + allDocs.size());
-                for (QueryDocumentSnapshot doc : allDocs) {
-                    Log.i(TAG, "Invitation doc: " + doc.getId()
-                        + ", status: " + doc.getString("status"));
-                }
-            });
-        
         // Query the user's personal invitations: pendingInvitations/{email}/invites
         db.collection(COLLECTION_PENDING_INVITATIONS)
             .document(userEmail)
@@ -865,8 +851,7 @@ public class SavingsCircleRepository {
                                             : "Contribution updated";
                                         
                                         // Update circle's memberContributions map
-                                        updateCircleMemberContributions(circleId, memberId,
-                                                member.getContribution());
+                                        updateCircleMemberContributions(circleId);
                                         
                                         // Fetch updated circle and check for warnings
                                         getCircleById(circleId, new SingleCircleCallback() {
@@ -917,11 +902,8 @@ public class SavingsCircleRepository {
     /**
      * Update circle's memberContributions map by recalculating from all members
      * @param circleId Circle ID
-     * @param memberId Member ID (userId) to update
-     * @param newContribution New contribution amount for this member
      */
-    private void updateCircleMemberContributions(String circleId, String memberId, 
-                                                 double newContribution) {
+    private void updateCircleMemberContributions(String circleId) {
         // Get all members and recalculate the memberContributions map
         db.collection(COLLECTION_CIRCLES)
             .document(circleId)
@@ -941,9 +923,8 @@ public class SavingsCircleRepository {
                 db.collection(COLLECTION_CIRCLES)
                     .document(circleId)
                     .update("memberContributions", memberContributions)
-                    .addOnSuccessListener(aVoid -> {
-                        Log.i(TAG, "Circle memberContributions map updated");
-                    })
+                    .addOnSuccessListener(aVoid -> 
+                        Log.i(TAG, "Circle memberContributions map updated"))
                     .addOnFailureListener(e -> {
                         Log.e(TAG, "Error updating memberContributions map: " + e.getMessage());
                     });

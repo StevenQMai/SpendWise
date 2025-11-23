@@ -97,7 +97,7 @@ public class SavingsCircleAdapter
             double baseContributions = circle.calculateTotalContributions();
             
             // Initially display base contributions
-            updateProgressUI(baseContributions, goalAmount, circle);
+            updateProgressUI(baseContributions, goalAmount);
             
             // Fetch linked expenses and update UI
             ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
@@ -113,7 +113,7 @@ public class SavingsCircleAdapter
                     
                     // Update UI with total including linked expenses
                     double totalContributions = baseContributions + linkedExpensesTotal;
-                    updateProgressUI(totalContributions, goalAmount, circle);
+                    updateProgressUI(totalContributions, goalAmount);
                 }
                 
                 @Override
@@ -140,8 +140,7 @@ public class SavingsCircleAdapter
             });
         }
         
-        private void updateProgressUI(double contributions, double goalAmount,
-                                       SavingsCircle circle) {
+        private void updateProgressUI(double contributions, double goalAmount) {
             double progress = (contributions / goalAmount) * 100.0;
             progress = Math.min(100.0, Math.max(0.0, progress));
             

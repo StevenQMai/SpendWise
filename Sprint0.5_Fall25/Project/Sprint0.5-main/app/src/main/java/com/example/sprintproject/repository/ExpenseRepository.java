@@ -230,7 +230,7 @@ public class ExpenseRepository {
                                 recalculateAffectedBudgets(expense, userId);
                                 if (finalOldBudgetRef != null
                                     && !finalOldBudgetRef.equals(expense.getBudgetRef())) {
-                                    recalculateBudget(finalOldBudgetRef, userId);
+                                    recalculateBudget(finalOldBudgetRef);
                                 }
                                 callback.onSuccess("Expense updated successfully");
                             })
@@ -276,7 +276,7 @@ public class ExpenseRepository {
                             .delete()
                             .addOnSuccessListener(aVoid -> {
                                 if (finalBudgetRef != null) {
-                                    recalculateBudget(finalBudgetRef, userId);
+                                    recalculateBudget(finalBudgetRef);
                                 }
                                 callback.onSuccess("Expense deleted successfully");
                             })
@@ -406,7 +406,7 @@ public class ExpenseRepository {
 
     private void recalculateAffectedBudgets(Expense expense, String userId) {
         if (expense.getBudgetRef() != null && !expense.getBudgetRef().isEmpty()) {
-            recalculateBudget(expense.getBudgetRef(), userId);
+            recalculateBudget(expense.getBudgetRef());
         } else if (expense.getCategory() != null) {
             linkExpenseToBudgetAndRecalculate(expense, userId);
         }
@@ -431,9 +431,8 @@ public class ExpenseRepository {
                                     .collection(COLLECTION_EXPENSES)
                                     .document(expense.getId())
                                     .update("budgetRef", budgetId)
-                                    .addOnSuccessListener(aVoid -> {
-                                        recalculateBudget(budgetId, userId);
-                                    });
+                                    .addOnSuccessListener(aVoid -> 
+                                        recalculateBudget(budgetId));
                             
                             break;
                         }
@@ -441,7 +440,7 @@ public class ExpenseRepository {
                 });
     }
     
-    private void recalculateBudget(String budgetId, String userId) {
+    private void recalculateBudget(String budgetId) {
         BudgetRepository budgetRepo = BudgetRepository.getInstance();
         budgetRepo.calculateBudgetUtilization(budgetId,
             new BudgetRepository.SingleBudgetCallback() {

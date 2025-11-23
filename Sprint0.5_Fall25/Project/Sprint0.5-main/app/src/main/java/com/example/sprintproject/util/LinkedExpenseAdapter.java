@@ -1,6 +1,5 @@
 package com.example.sprintproject.util;
 
-import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,7 +26,7 @@ public class LinkedExpenseAdapter extends
 
     private List<Expense> expenses;
 
-    public LinkedExpenseAdapter(Context context) {
+    public LinkedExpenseAdapter() {
         this.expenses = new ArrayList<>();
     }
 

@@ -92,8 +92,8 @@ public class MainActivity extends AppCompatActivity {
 
         ImageButton btnCalendar = findViewById(R.id.btnCalendar);
         tvCurrentDate = findViewById(R.id.tvCurrentDate);
-        TextView tvTotalSpent = findViewById(R.id.tvTotalSpent);
-        TextView tvRemaining = findViewById(R.id.tvRemaining);
+        findViewById(R.id.tvTotalSpent);
+        findViewById(R.id.tvRemaining);
         
         // Initialize category breakdown UI components
         categoryCount = findViewById(R.id.categoryCount);
@@ -290,18 +290,6 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
             }
         });
-
-        // Observe savings circles
-        // viewModel.getSavingsCircles().observe(this, circles -> {
-        //     if (circles != null && !circles.isEmpty()) {
-        //         circleAdapter.setCircles(circles);
-        //         savingsCirclesRecyclerView.setVisibility(View.VISIBLE);
-        //         emptyCirclesText.setVisibility(View.GONE);
-        //     } else {
-        //         savingsCirclesRecyclerView.setVisibility(View.GONE);
-        //         emptyCirclesText.setVisibility(View.VISIBLE);
-        //     }
-        // });
     }
 
     /**
