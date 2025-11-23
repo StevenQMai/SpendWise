@@ -359,8 +359,6 @@ public class DashboardViewModel extends ViewModel {
         android.util.Log.d(TAG, "Current time: " + currentTimeMillis);
         android.util.Log.d(TAG, "Month range: " + monthStart + " to " + monthEnd);
         
-        double totalBudgeted = 0.0;
-        
         // Process ALL budgets that haven't ended yet (for bar chart and remaining calculation)
         for (Budget budget : budgets) {
             // Include budget if it hasn't ended yet
@@ -375,7 +373,6 @@ public class DashboardViewModel extends ViewModel {
                         + category + ", Amount: " + budgeted + ", CurrentSpent: "
                         + currentSpent + ", EndDate: " + budget.getEndDate());
                 
-                totalBudgeted += budgeted;
                 totalBudgetedForRemaining += budgeted;
                 
                 // Store individual budget for bar chart
@@ -396,7 +393,7 @@ public class DashboardViewModel extends ViewModel {
             }
         }
         
-        android.util.Log.d("DashboardViewModel", "=== PROCESSING EXPENSES ===");
+        android.util.Log.d(TAG, "=== PROCESSING EXPENSES ===");
         
         // Calculate spending from expenses (for pie chart - current month only)
         for (Expense expense : expenses) {
@@ -404,7 +401,7 @@ public class DashboardViewModel extends ViewModel {
             String expenseCategory = expense.getCategory();
             double amount = expense.getAmount();
             
-            android.util.Log.d("DashboardViewModel", "Expense - Category: " + expenseCategory
+            android.util.Log.d(TAG, "Expense - Category: " + expenseCategory
                     + ", Amount: " + amount + ", Time: " + expenseTime
                     + ", InCurrentMonth: " + (expenseTime >= monthStart
                     && expenseTime <= monthEnd) + ", HasActiveBudget: "
@@ -417,10 +414,11 @@ public class DashboardViewModel extends ViewModel {
             }
         }
         
-        android.util.Log.d("DashboardViewModel", "=== FINAL TOTALS ===");
-        for (String category : budgetByCategory.keySet()) {
-            android.util.Log.d("DashboardViewModel", "Category: " + category
-                    + " | Budget: " + budgetByCategory.get(category)
+        android.util.Log.d(TAG, "=== FINAL TOTALS ===");
+        for (Map.Entry<String, Double> entry : budgetByCategory.entrySet()) {
+            String category = entry.getKey();
+            android.util.Log.d(TAG, "Category: " + category
+                    + " | Budget: " + entry.getValue()
                     + " | Budget CurrentSpent: "
                     + totalSpentByCategory.getOrDefault(category, 0.0)
                     + " | Current Month Spent: "

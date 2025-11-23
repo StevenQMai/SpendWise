@@ -177,66 +177,9 @@ public class FinancialInsightsService {
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
             @Override
             public void onSuccess(List<Expense> expenses) {
-                Calendar cal = Calendar.getInstance();
-                int currentMonth = cal.get(Calendar.MONTH);
-                int currentYear = cal.get(Calendar.YEAR);
-
-                double currentMonthTotal = 0;
-                double lastMonthTotal = 0;
-                int currentMonthCount = 0;
-                int lastMonthCount = 0;
-
-                for (Expense expense : expenses) {
-                    cal.setTimeInMillis(expense.getTimestamp());
-                    int expenseMonth = cal.get(Calendar.MONTH);
-                    int expenseYear = cal.get(Calendar.YEAR);
-
-                    if (expenseYear == currentYear && expenseMonth == currentMonth) {
-                        currentMonthTotal += expense.getAmount();
-                        currentMonthCount++;
-                    } else if ((expenseYear == currentYear && expenseMonth == currentMonth - 1)
-                            || (expenseYear == currentYear - 1 && currentMonth == 0
-                            && expenseMonth == 11)) {
-                        lastMonthTotal += expense.getAmount();
-                        lastMonthCount++;
-                    }
-                }
-
-                StringBuilder comparison = new StringBuilder();
-                comparison.append("Monthly Comparison:\n\n");
-                comparison.append("Current Month: ")
-                        .append(currencyFormat.format(currentMonthTotal))
-                        .append(" (").append(currentMonthCount)
-                        .append(" transactions)\n");
-                comparison.append("Last Month: ")
-                        .append(currencyFormat.format(lastMonthTotal))
-                        .append(" (").append(lastMonthCount)
-                        .append(" transactions)\n\n");
-
-                if (lastMonthTotal > 0) {
-                    double difference = currentMonthTotal - lastMonthTotal;
-                    double percentChange = (difference / lastMonthTotal) * 100;
-                    
-                    if (difference > 0) {
-                        comparison.append("You spent ")
-                                .append(currencyFormat.format(difference))
-                                .append(" MORE this month (")
-                                .append(String.format("%.1f", percentChange))
-                                .append("% increase)");
-                    } else if (difference < 0) {
-                        comparison.append("You spent ")
-                                .append(currencyFormat.format(Math.abs(difference)))
-                                .append(" LESS this month (")
-                                .append(String.format("%.1f", Math.abs(percentChange)))
-                                .append("% decrease) - Great job!");
-                    } else {
-                        comparison.append("Your spending is consistent with last month.");
-                    }
-                } else {
-                    comparison.append("No data available for last month to compare.");
-                }
-
-                callback.onSuccess(comparison.toString());
+                MonthlyComparison comparison = calculateMonthlyComparison(expenses);
+                String report = buildComparisonReport(comparison);
+                callback.onSuccess(report);
             }
 
             @Override
@@ -244,6 +187,84 @@ public class FinancialInsightsService {
                 callback.onError("Failed to fetch expense data: " + error);
             }
         });
+    }
+
+    private MonthlyComparison calculateMonthlyComparison(List<Expense> expenses) {
+        Calendar cal = Calendar.getInstance();
+        int currentMonth = cal.get(Calendar.MONTH);
+        int currentYear = cal.get(Calendar.YEAR);
+
+        double currentMonthTotal = 0;
+        double lastMonthTotal = 0;
+        int currentMonthCount = 0;
+        int lastMonthCount = 0;
+
+        for (Expense expense : expenses) {
+            cal.setTimeInMillis(expense.getTimestamp());
+            int expenseMonth = cal.get(Calendar.MONTH);
+            int expenseYear = cal.get(Calendar.YEAR);
+
+            if (isCurrentMonth(expenseYear, expenseMonth, currentYear, currentMonth)) {
+                currentMonthTotal += expense.getAmount();
+                currentMonthCount++;
+            } else if (isLastMonth(expenseYear, expenseMonth, currentYear, currentMonth)) {
+                lastMonthTotal += expense.getAmount();
+                lastMonthCount++;
+            }
+        }
+
+        return new MonthlyComparison(currentMonthTotal, currentMonthCount, 
+                                     lastMonthTotal, lastMonthCount);
+    }
+
+    private boolean isCurrentMonth(int expenseYear, int expenseMonth, 
+                                   int currentYear, int currentMonth) {
+        return expenseYear == currentYear && expenseMonth == currentMonth;
+    }
+
+    private boolean isLastMonth(int expenseYear, int expenseMonth, 
+                                int currentYear, int currentMonth) {
+        return (expenseYear == currentYear && expenseMonth == currentMonth - 1)
+                || (expenseYear == currentYear - 1 && currentMonth == 0 && expenseMonth == 11);
+    }
+
+    private String buildComparisonReport(MonthlyComparison comparison) {
+        StringBuilder report = new StringBuilder();
+        report.append("Monthly Comparison:\n\n");
+        report.append("Current Month: ")
+                .append(currencyFormat.format(comparison.getCurrentMonthTotal()))
+                .append(" (").append(comparison.getCurrentMonthCount())
+                .append(" transactions)\n");
+        report.append("Last Month: ")
+                .append(currencyFormat.format(comparison.getLastMonthTotal()))
+                .append(" (").append(comparison.getLastMonthCount())
+                .append(" transactions)\n\n");
+
+        if (comparison.getLastMonthTotal() > 0) {
+            report.append(calculateSpendingTrend(comparison));
+        } else {
+            report.append("No data available for last month to compare.");
+        }
+
+        return report.toString();
+    }
+
+    private String calculateSpendingTrend(MonthlyComparison comparison) {
+        double difference = comparison.getCurrentMonthTotal() 
+                - comparison.getLastMonthTotal();
+        double percentChange = (difference / comparison.getLastMonthTotal()) * 100;
+
+        if (difference > 0) {
+            return "You spent " + currencyFormat.format(difference)
+                    + " MORE this month (" + String.format("%.1f", percentChange)
+                    + "% increase)";
+        } else if (difference < 0) {
+            return "You spent " + currencyFormat.format(Math.abs(difference))
+                    + " LESS this month (" + String.format("%.1f", Math.abs(percentChange))
+                    + "% decrease) - Great job!";
+        } else {
+            return "Your spending is consistent with last month.";
+        }
     }
 
     /**
@@ -309,9 +330,45 @@ public class FinancialInsightsService {
         });
     }
 
-    // Callback interface
+    /**
+     * Callback interface for insights
+     */
     public interface InsightCallback {
         void onSuccess(String insight);
         void onError(String error);
+    }
+
+    /**
+     * Internal class to hold monthly comparison data
+     */
+    private static class MonthlyComparison {
+        private final double currentMonthTotal;
+        private final int currentMonthCount;
+        private final double lastMonthTotal;
+        private final int lastMonthCount;
+
+        MonthlyComparison(double currentMonthTotal, int currentMonthCount,
+                         double lastMonthTotal, int lastMonthCount) {
+            this.currentMonthTotal = currentMonthTotal;
+            this.currentMonthCount = currentMonthCount;
+            this.lastMonthTotal = lastMonthTotal;
+            this.lastMonthCount = lastMonthCount;
+        }
+
+        public double getCurrentMonthTotal() {
+            return currentMonthTotal;
+        }
+
+        public int getCurrentMonthCount() {
+            return currentMonthCount;
+        }
+
+        public double getLastMonthTotal() {
+            return lastMonthTotal;
+        }
+
+        public int getLastMonthCount() {
+            return lastMonthCount;
+        }
     }
 }

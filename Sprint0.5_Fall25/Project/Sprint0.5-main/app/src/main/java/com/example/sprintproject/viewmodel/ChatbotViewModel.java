@@ -279,75 +279,51 @@ public class ChatbotViewModel extends ViewModel {
      */
     private void processCustomCommand(CommandParser.CommandType commandType, String userInput, 
                                       String referenceConversationId) {
+        FinancialInsightsService.InsightCallback callback = createInsightCallback(userInput, 
+                referenceConversationId);
+
         switch (commandType) {
         case WEEKLY_SUMMARY:
-            insightsService.summarizeWeeklySpending(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.summarizeWeeklySpending(callback);
             break;
 
         case COST_CUTTING:
-            insightsService.suggestCostCutting(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.suggestCostCutting(callback);
             break;
 
         case MONTHLY_COMPARISON:
-            insightsService.compareToLastMonth(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.compareToLastMonth(callback);
             break;
 
         case BUDGET_STATUS:
-            insightsService.getBudgetStatus(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.getBudgetStatus(callback);
             break;
 
         default:
             processGeneralQuery(userInput, referenceConversationId);
             break;
         }
+    }
+
+    /**
+     * Create a reusable insight callback to eliminate duplication
+     * @param userInput The user's input text
+     * @param referenceConversationId Optional reference conversation ID
+     * @return InsightCallback instance
+     */
+    private FinancialInsightsService.InsightCallback createInsightCallback(
+            String userInput, String referenceConversationId) {
+        return new FinancialInsightsService.InsightCallback() {
+            @Override
+            public void onSuccess(String insight) {
+                sendToAIWithContext(insight, userInput, referenceConversationId);
+            }
+
+            @Override
+            public void onError(String error) {
+                handleError(error);
+            }
+        };
     }
 
     /**

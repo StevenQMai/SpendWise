@@ -7,7 +7,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -321,9 +320,7 @@ public class ChatbotActivity extends AppCompatActivity {
             dialog.dismiss();
         });
         
-        conversationAdapter.setOnTitleEditClickListener(conversation -> {
-            showEditTitleDialog(conversation);
-        });
+        conversationAdapter.setOnTitleEditClickListener(this::showEditTitleDialog);
         
         // Observe current conversation to update highlight
         viewModel.getCurrentConversation().observe(this, conversation -> {
@@ -397,33 +394,8 @@ public class ChatbotActivity extends AppCompatActivity {
      * Configures the bottom navigation bar
      */
     private void setupBottomNavigation() {
-        bottomNavigation.setSelectedItemId(R.id.nav_chat);
-
-        bottomNavigation.setOnItemSelectedListener(item -> {
-            int itemId = item.getItemId();
-
-            if (itemId == R.id.nav_home) {
-                startActivity(new Intent(ChatbotActivity.this, MainActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_budget) {
-                startActivity(new Intent(ChatbotActivity.this, BudgetActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_log) {
-                startActivity(new Intent(ChatbotActivity.this, ExpenseLogActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_chat) {
-                // Already on this screen
-                return true;
-            } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(ChatbotActivity.this, SavingsCircleActivity.class));
-                finish();
-                return true;
-            }
-            return false;
-        });
+        com.example.sprintproject.util.NavigationHelper.setupBottomNavigation(
+                this, bottomNavigation, R.id.nav_chat);
     }
     
     @Override

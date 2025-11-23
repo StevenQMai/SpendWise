@@ -142,7 +142,7 @@ public class OllamaApiService {
         processPromptWithCallback(prompt, 0.5, callback,
                 "Generated contextual title", "Title generation error", "Title generation failed",
                 response -> {
-                    String title = response.trim().replaceAll("(^\\\"|\\\"$)", "").trim();
+                    String title = response.trim().replaceAll("(^\\\")|(\\\"$)", "").trim();
                     if (title.length() > 60) {
                         title = title.substring(0, 57) + "...";
                     }
@@ -163,7 +163,7 @@ public class OllamaApiService {
         
         processPromptWithCallback(prompt, 0.3, callback,
                 "Generated summary", "Summary generation error", "Summary generation failed",
-                response -> response.trim());
+                String::trim);
     }
 
     /**

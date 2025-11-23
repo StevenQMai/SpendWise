@@ -255,56 +255,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
     }
 
     private void setupBottomNavigation() {
-        try {
-            if (bottomNavigation == null) {
-                Log.w(TAG, "Bottom navigation is null");
-                return;
-            }
-
-            Log.d(TAG, "Setting up bottom navigation...");
-            bottomNavigation.setSelectedItemId(R.id.nav_log);
-
-            bottomNavigation.setOnItemSelectedListener(item -> {
-                try {
-                    int itemId = item.getItemId();
-                    Log.d(TAG, "Navigation item selected: " + itemId);
-
-                    if (itemId == R.id.nav_home) {
-                        Log.d(TAG, "Navigating to MainActivity");
-                        startActivity(new Intent(ExpenseLogActivity.this, MainActivity.class));
-                        finish();
-                        return true;
-                    } else if (itemId == R.id.nav_budget) {
-                        Log.d(TAG, "Navigating to BudgetActivity");
-                        startActivity(new Intent(ExpenseLogActivity.this, BudgetActivity.class));
-                        finish();
-                        return true;
-                    } else if (itemId == R.id.nav_log) {
-                        Log.d(TAG, "Already on ExpenseLog screen");
-                        return true;
-                    } else if (itemId == R.id.nav_chat) {
-                        Log.d(TAG, "Navigating to ChatbotActivity");
-                        startActivity(new Intent(ExpenseLogActivity.this, ChatbotActivity.class));
-                        finish();
-                        return true;
-                    } else if (itemId == R.id.nav_profile) {
-                        Log.d(TAG, "Navigating to SavingsCircleActivity");
-                        startActivity(new Intent(ExpenseLogActivity.this,
-                                SavingsCircleActivity.class));
-                        finish();
-                        return true;
-                    }
-                    return false;
-                } catch (Exception e) {
-                    Log.e(TAG, "Error handling navigation: " + e.getMessage(), e);
-                    Toast.makeText(ExpenseLogActivity.this, "Navigation error",
-                            Toast.LENGTH_SHORT).show();
-                    return false;
-                }
-            });
-            Log.d(TAG, "Bottom navigation setup complete");
-        } catch (Exception e) {
-            Log.e(TAG, "Error in setupBottomNavigation: " + e.getMessage(), e);
-        }
+        com.example.sprintproject.util.NavigationHelper.setupBottomNavigation(
+                this, bottomNavigation, R.id.nav_log);
     }
 }

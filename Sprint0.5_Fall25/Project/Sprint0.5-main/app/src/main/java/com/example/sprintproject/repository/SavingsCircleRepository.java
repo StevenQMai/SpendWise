@@ -61,6 +61,45 @@ public class SavingsCircleRepository {
         }
         return instance;
     }
+
+    // Helper methods to reduce duplication of Firestore collection references
+    
+    /**
+     * Get a new circle document reference
+     * @return DocumentReference for a new circle
+     */
+    private com.google.firebase.firestore.DocumentReference getCircleDocumentRef() {
+        return db.collection(COLLECTION_CIRCLES).document();
+    }
+
+    /**
+     * Get a circle document reference by ID
+     * @param circleId The circle ID
+     * @return DocumentReference for the circle
+     */
+    private com.google.firebase.firestore.DocumentReference getCircleDocumentRef(String circleId) {
+        return db.collection(COLLECTION_CIRCLES).document(circleId);
+    }
+
+    /**
+     * Get the members collection reference for a circle
+     * @param circleId The circle ID
+     * @return CollectionReference for the circle's members
+     */
+    private com.google.firebase.firestore.CollectionReference getMembersCollectionRef(
+            String circleId) {
+        return getCircleDocumentRef(circleId).collection(COLLECTION_MEMBERS);
+    }
+
+    /**
+     * Get the invitations collection reference for a circle
+     * @param circleId The circle ID
+     * @return CollectionReference for the circle's invitations
+     */
+    private com.google.firebase.firestore.CollectionReference getInvitationsCollectionRef(
+            String circleId) {
+        return getCircleDocumentRef(circleId).collection(COLLECTION_INVITATIONS);
+    }
     
     /**
      * Create a new savings circle
@@ -77,7 +116,7 @@ public class SavingsCircleRepository {
         circle.setCreatorId(userId);
         
         // Generate unique ID
-        String circleId = db.collection(COLLECTION_CIRCLES).document().getId();
+        String circleId = getCircleDocumentRef().getId();
         circle.setCircleId(circleId);
         
         // Ensure creator is in memberIds
@@ -90,8 +129,7 @@ public class SavingsCircleRepository {
         Log.i(TAG, "Creating circle: " + circle.getGroupName());
         
         // Create circle document
-        db.collection(COLLECTION_CIRCLES)
-            .document(circleId)
+        getCircleDocumentRef(circleId)
             .set(circle)
             .addOnSuccessListener(aVoid -> {
                 Log.i(TAG, "Circle created successfully: " + circleId);
@@ -99,15 +137,11 @@ public class SavingsCircleRepository {
                 // Create CircleMember record for creator using Factory
                 CircleMember creatorMember = CircleMemberFactory.createCreatorMember(circle);
                 if (creatorMember != null) {
-                    String memberId = db.collection(COLLECTION_CIRCLES)
-                        .document(circleId)
-                        .collection(COLLECTION_MEMBERS)
+                    String memberId = getMembersCollectionRef(circleId)
                         .document()
                         .getId();
                     
-                    db.collection(COLLECTION_CIRCLES)
-                        .document(circleId)
-                        .collection(COLLECTION_MEMBERS)
+                    getMembersCollectionRef(circleId)
                         .document(memberId)
                         .set(creatorMember)
                         .addOnSuccessListener(aVoid2 -> {
@@ -925,9 +959,9 @@ public class SavingsCircleRepository {
                     .update("memberContributions", memberContributions)
                     .addOnSuccessListener(aVoid -> 
                         Log.i(TAG, "Circle memberContributions map updated"))
-                    .addOnFailureListener(e -> {
-                        Log.e(TAG, "Error updating memberContributions map: " + e.getMessage());
-                    });
+                    .addOnFailureListener(e ->
+                        Log.e(TAG, "Error updating memberContributions map: " + e.getMessage())
+                    );
             })
             .addOnFailureListener(e -> {
                 Log.e(TAG, "Error fetching members for contribution update: " + e.getMessage());
