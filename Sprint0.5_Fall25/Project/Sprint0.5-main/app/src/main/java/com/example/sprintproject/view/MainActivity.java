@@ -92,8 +92,8 @@ public class MainActivity extends AppCompatActivity {
 
         ImageButton btnCalendar = findViewById(R.id.btnCalendar);
         tvCurrentDate = findViewById(R.id.tvCurrentDate);
-        TextView tvTotalSpent = findViewById(R.id.tvTotalSpent);
-        TextView tvRemaining = findViewById(R.id.tvRemaining);
+        findViewById(R.id.tvTotalSpent);
+        findViewById(R.id.tvRemaining);
         
         // Initialize category breakdown UI components
         categoryCount = findViewById(R.id.categoryCount);
@@ -171,86 +171,12 @@ public class MainActivity extends AppCompatActivity {
      * Set up LiveData observers for ViewModel
      */
     private void setupObservers() {
-        // Observe pie chart data and colors together
-        viewModel.getPieChartData().observe(this, pieEntries -> {
-            List<Integer> colors = viewModel.getChartColors().getValue();
-            if (pieEntries != null && !pieEntries.isEmpty()
-                && colors != null && !colors.isEmpty()
-                && colors.size() == pieEntries.size()) {
-                renderCategoryPie(pieEntries, colors);
-            } else {
-                clearPieChart();
-            }
-        });
-        
-        // Also observe pie chart colors to trigger chart update when colors are ready
-        viewModel.getChartColors().observe(this, colors -> {
-            List<PieEntry> pieEntries = viewModel.getPieChartData().getValue();
-            if (pieEntries != null && !pieEntries.isEmpty()
-                && colors != null && !colors.isEmpty()
-                && colors.size() == pieEntries.size()) {
-                renderCategoryPie(pieEntries, colors);
-            }
-        });
-
-        // Observe bar chart data (spent amounts)
-        viewModel.getBarChartData().observe(this, spentEntries -> {
-            List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
-            List<String> labels = viewModel.getBarChartLabels().getValue();
-            List<Integer> colors = viewModel.getBarChartColors().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty()
-                && budgetEntries != null && !budgetEntries.isEmpty()
-                && labels != null && !labels.isEmpty()
-                && colors != null && !colors.isEmpty()
-                && colors.size() == spentEntries.size()) {
-                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
-            } else {
-                clearBarChart();
-            }
-        });
-        
-        // Observe bar chart budget data
-        viewModel.getBarChartBudgetData().observe(this, budgetEntries -> {
-            List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
-            List<String> labels = viewModel.getBarChartLabels().getValue();
-            List<Integer> colors = viewModel.getBarChartColors().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty()
-                && budgetEntries != null && !budgetEntries.isEmpty()
-                && labels != null && !labels.isEmpty()
-                && colors != null && !colors.isEmpty()
-                && colors.size() == spentEntries.size()) {
-                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
-            }
-        });
-        
-        // Observe bar chart labels
-        viewModel.getBarChartLabels().observe(this, labels -> {
-            List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
-            List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
-            List<Integer> colors = viewModel.getBarChartColors().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty()
-                && budgetEntries != null && !budgetEntries.isEmpty()
-                && labels != null && !labels.isEmpty()
-                && colors != null && !colors.isEmpty()
-                && colors.size() == spentEntries.size()) {
-                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
-            }
-        });
-        
-        // Observe bar chart colors
-        viewModel.getBarChartColors().observe(this, colors -> {
-            List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
-            List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
-            List<String> labels = viewModel.getBarChartLabels().getValue();
-            if (spentEntries != null && !spentEntries.isEmpty()
-                && budgetEntries != null && !budgetEntries.isEmpty()
-                && labels != null && !labels.isEmpty()
-                && colors != null && !colors.isEmpty()
-                && colors.size() == spentEntries.size()) {
-                renderBudgetBar(spentEntries, budgetEntries, labels, colors);
-            }
-        });
-
+        setupPieChartObservers();
+        setupBarChartObservers();
+        setupAdditionalObservers();
+    }
+    
+    private void setupAdditionalObservers() {
         // Observe total spent
         TextView tvTotalSpent = findViewById(R.id.tvTotalSpent);
         viewModel.getTotalSpent().observe(this, spent -> {
@@ -290,18 +216,59 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
             }
         });
-
-        // Observe savings circles
-        // viewModel.getSavingsCircles().observe(this, circles -> {
-        //     if (circles != null && !circles.isEmpty()) {
-        //         circleAdapter.setCircles(circles);
-        //         savingsCirclesRecyclerView.setVisibility(View.VISIBLE);
-        //         emptyCirclesText.setVisibility(View.GONE);
-        //     } else {
-        //         savingsCirclesRecyclerView.setVisibility(View.GONE);
-        //         emptyCirclesText.setVisibility(View.VISIBLE);
-        //     }
-        // });
+    }
+    
+    private void setupPieChartObservers() {
+        viewModel.getPieChartData().observe(this, pieEntries -> 
+            tryRenderPieChart(pieEntries, viewModel.getChartColors().getValue()));
+        
+        viewModel.getChartColors().observe(this, colors -> 
+            tryRenderPieChart(viewModel.getPieChartData().getValue(), colors));
+    }
+    
+    private void setupBarChartObservers() {
+        viewModel.getBarChartData().observe(this, spentEntries -> tryRenderBarChart());
+        viewModel.getBarChartBudgetData().observe(this, budgetEntries -> tryRenderBarChart());
+        viewModel.getBarChartLabels().observe(this, labels -> tryRenderBarChart());
+        viewModel.getBarChartColors().observe(this, colors -> tryRenderBarChart());
+    }
+    
+    private void tryRenderPieChart(List<PieEntry> pieEntries, List<Integer> colors) {
+        if (isPieChartDataValid(pieEntries, colors)) {
+            renderCategoryPie(pieEntries, colors);
+        } else {
+            clearPieChart();
+        }
+    }
+    
+    private boolean isPieChartDataValid(List<PieEntry> pieEntries, List<Integer> colors) {
+        return pieEntries != null && !pieEntries.isEmpty()
+            && colors != null && !colors.isEmpty()
+            && colors.size() == pieEntries.size();
+    }
+    
+    private void tryRenderBarChart() {
+        List<BarEntry> spentEntries = viewModel.getBarChartData().getValue();
+        List<BarEntry> budgetEntries = viewModel.getBarChartBudgetData().getValue();
+        List<String> labels = viewModel.getBarChartLabels().getValue();
+        List<Integer> colors = viewModel.getBarChartColors().getValue();
+        
+        if (isBarChartDataValid(spentEntries, budgetEntries, labels, colors)) {
+            renderBudgetBar(spentEntries, budgetEntries, labels, colors);
+        } else {
+            clearBarChart();
+        }
+    }
+    
+    private boolean isBarChartDataValid(List<BarEntry> spentEntries, 
+                                        List<BarEntry> budgetEntries,
+                                        List<String> labels, 
+                                        List<Integer> colors) {
+        return spentEntries != null && !spentEntries.isEmpty()
+            && budgetEntries != null && !budgetEntries.isEmpty()
+            && labels != null && !labels.isEmpty()
+            && colors != null && !colors.isEmpty()
+            && colors.size() == spentEntries.size();
     }
 
     /**

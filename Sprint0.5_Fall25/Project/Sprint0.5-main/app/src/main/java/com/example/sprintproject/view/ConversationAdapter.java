@@ -140,51 +140,65 @@ public class ConversationAdapter
         
         void bind(ChatConversation conversation, OnConversationClickListener listener, 
                  OnTitleEditClickListener editListener, boolean isActive) {
-            // Set title with fallback
+            setConversationTitle(conversation);
+            applyActiveStyle(isActive);
+            setSummaryText(conversation, listener, editListener);
+        }
+        
+        private void setConversationTitle(ChatConversation conversation) {
             String title = conversation.getTitle();
             if (title == null || title.isEmpty()) {
                 title = "New Conversation";
             }
             titleText.setText(title);
-            
-            // Highlight active conversation with clear visual indicators
+        }
+        
+        private void applyActiveStyle(boolean isActive) {
             if (isActive) {
-                // Show prominent left border indicator (4dp purple bar)
-                activeIndicator.setVisibility(View.VISIBLE);
-                activeIndicator.setBackgroundColor(
-                        ContextCompat.getColor(itemView.getContext(), 
-                        R.color.darkPurple));
-                
-                // Add subtle background tint to the content container for better visibility
-                if (itemContainer != null) {
-                    android.graphics.drawable.ColorDrawable bg =
-                            new android.graphics.drawable.ColorDrawable(
-                            ContextCompat.getColor(itemView.getContext(),
-                            R.color.darkPurple));
-                    bg.setAlpha(30); // ~12% opacity for subtle highlight
-                    itemContainer.setBackground(bg);
-                }
-                
-                // Make title stand out with purple color and bold
-                titleText.setTextColor(
-                        ContextCompat.getColor(itemView.getContext(), 
-                        R.color.darkPurple));
-                titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+                applyActiveIndicatorStyle();
+                applyActiveContainerStyle();
+                applyActiveTitleStyle();
             } else {
-                // Hide indicator and reset styling
-                activeIndicator.setVisibility(View.GONE);
-                
-                if (itemContainer != null) {
-                    itemContainer.setBackgroundColor(
-                            ContextCompat.getColor(itemView.getContext(), 
-                            android.R.color.transparent));
-                }
-                
-                // Use standard dark color for readability
-                titleText.setTextColor(0xFF1A1A1A);
-                titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+                applyInactiveStyle();
             }
-            
+        }
+        
+        private void applyActiveIndicatorStyle() {
+            activeIndicator.setVisibility(View.VISIBLE);
+            activeIndicator.setBackgroundColor(
+                    ContextCompat.getColor(itemView.getContext(), R.color.darkPurple));
+        }
+        
+        private void applyActiveContainerStyle() {
+            if (itemContainer != null) {
+                android.graphics.drawable.ColorDrawable bg =
+                        new android.graphics.drawable.ColorDrawable(
+                        ContextCompat.getColor(itemView.getContext(), R.color.darkPurple));
+                bg.setAlpha(30);
+                itemContainer.setBackground(bg);
+            }
+        }
+        
+        private void applyActiveTitleStyle() {
+            titleText.setTextColor(
+                    ContextCompat.getColor(itemView.getContext(), R.color.darkPurple));
+            titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+        }
+        
+        private void applyInactiveStyle() {
+            activeIndicator.setVisibility(View.GONE);
+            if (itemContainer != null) {
+                itemContainer.setBackgroundColor(
+                        ContextCompat.getColor(itemView.getContext(), 
+                        android.R.color.transparent));
+            }
+            titleText.setTextColor(0xFF1A1A1A);
+            titleText.setTypeface(null, android.graphics.Typeface.BOLD);
+        }
+        
+        private void setSummaryText(ChatConversation conversation,
+                                   OnConversationClickListener listener,
+                                   OnTitleEditClickListener editListener) {
             String summary = conversation.getSummary();
             if (summary != null && !summary.isEmpty()) {
                 summaryText.setText(summary);

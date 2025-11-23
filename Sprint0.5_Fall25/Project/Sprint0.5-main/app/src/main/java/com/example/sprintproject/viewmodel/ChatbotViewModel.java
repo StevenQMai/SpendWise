@@ -279,75 +279,51 @@ public class ChatbotViewModel extends ViewModel {
      */
     private void processCustomCommand(CommandParser.CommandType commandType, String userInput, 
                                       String referenceConversationId) {
+        FinancialInsightsService.InsightCallback callback = createInsightCallback(userInput, 
+                referenceConversationId);
+
         switch (commandType) {
         case WEEKLY_SUMMARY:
-            insightsService.summarizeWeeklySpending(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.summarizeWeeklySpending(callback);
             break;
 
         case COST_CUTTING:
-            insightsService.suggestCostCutting(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.suggestCostCutting(callback);
             break;
 
         case MONTHLY_COMPARISON:
-            insightsService.compareToLastMonth(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.compareToLastMonth(callback);
             break;
 
         case BUDGET_STATUS:
-            insightsService.getBudgetStatus(
-                    new FinancialInsightsService.InsightCallback() {
-                        @Override
-                        public void onSuccess(String insight) {
-                            sendToAIWithContext(insight, userInput,
-                                    referenceConversationId);
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            handleError(error);
-                        }
-                    });
+            insightsService.getBudgetStatus(callback);
             break;
 
         default:
             processGeneralQuery(userInput, referenceConversationId);
             break;
         }
+    }
+
+    /**
+     * Create a reusable insight callback to eliminate duplication
+     * @param userInput The user's input text
+     * @param referenceConversationId Optional reference conversation ID
+     * @return InsightCallback instance
+     */
+    private FinancialInsightsService.InsightCallback createInsightCallback(
+            String userInput, String referenceConversationId) {
+        return new FinancialInsightsService.InsightCallback() {
+            @Override
+            public void onSuccess(String insight) {
+                sendToAIWithContext(insight, userInput, referenceConversationId);
+            }
+
+            @Override
+            public void onError(String error) {
+                handleError(error);
+            }
+        };
     }
 
     /**
@@ -367,28 +343,7 @@ public class ChatbotViewModel extends ViewModel {
                 + "Keep it concise.");
 
         // Add reference conversation context if provided
-        if (referenceConversationId != null && !referenceConversationId.isEmpty()) {
-            chatRepository.getConversationById(referenceConversationId, 
-                    new ChatRepository.SingleConversationCallback() {
-                        @Override
-                        public void onSuccess(ChatConversation refConversation) {
-                            if (refConversation.getSummary() != null
-                                    && !refConversation.getSummary().isEmpty()) {
-                                prompt.append("\n\nPrevious conversation context: ")
-                                      .append(refConversation.getSummary());
-                            }
-                            sendToAI(prompt.toString());
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            // Continue without reference context
-                            sendToAI(prompt.toString());
-                        }
-                    });
-        } else {
-            sendToAI(prompt.toString());
-        }
+        addReferenceContextAndSendToAI(prompt, referenceConversationId);
     }
 
     /**
@@ -404,6 +359,17 @@ public class ChatbotViewModel extends ViewModel {
         prompt.append(userInput);
 
         // Add reference conversation context if provided
+        addReferenceContextAndSendToAI(prompt, referenceConversationId);
+    }
+
+    /**
+     * Helper method to add reference conversation context and send to AI
+     * Reduces duplication in sendToAIWithContext and processGeneralQuery
+     * @param prompt The prompt being built
+     * @param referenceConversationId Optional reference conversation ID
+     */
+    private void addReferenceContextAndSendToAI(StringBuilder prompt, 
+                                                String referenceConversationId) {
         if (referenceConversationId != null && !referenceConversationId.isEmpty()) {
             chatRepository.getConversationById(referenceConversationId, 
                     new ChatRepository.SingleConversationCallback() {
@@ -530,13 +496,7 @@ public class ChatbotViewModel extends ViewModel {
         aiService.generateTitle(firstMessage, new OllamaApiService.TitleCallback() {
             @Override
             public void onSuccess(String title) {
-                ChatConversation conversation = currentConversation.getValue();
-                if (conversation != null) {
-                    conversation.setTitle(title);
-                    chatRepository.saveConversation(conversation, null);
-                    currentConversation.setValue(conversation);
-                    Log.d(TAG, "Generated title: " + title);
-                }
+                updateCurrentConversationTitle(title, "Generated title: " + title);
             }
 
             @Override
@@ -545,6 +505,22 @@ public class ChatbotViewModel extends ViewModel {
                 // Not critical, continue with default title
             }
         });
+    }
+    
+    /**
+     * Helper method to update current conversation title
+     * Reduces duplication in title generation methods
+     * @param title The new title
+     * @param logMessage The log message to display
+     */
+    private void updateCurrentConversationTitle(String title, String logMessage) {
+        ChatConversation conversation = currentConversation.getValue();
+        if (conversation != null) {
+            conversation.setTitle(title);
+            chatRepository.saveConversation(conversation, null);
+            currentConversation.setValue(conversation);
+            Log.d(TAG, logMessage);
+        }
     }
     
     /**
@@ -558,13 +534,8 @@ public class ChatbotViewModel extends ViewModel {
                 new OllamaApiService.TitleCallback() {
                     @Override
                     public void onSuccess(String title) {
-                        ChatConversation conversation = currentConversation.getValue();
-                        if (conversation != null) {
-                            conversation.setTitle(title);
-                            chatRepository.saveConversation(conversation, null);
-                            currentConversation.setValue(conversation);
-                            Log.d(TAG, "Generated contextual title: " + title);
-                        }
+                        updateCurrentConversationTitle(title,
+                                "Generated contextual title: " + title);
                     }
 
                     @Override

@@ -3,8 +3,10 @@ package com.example.sprintproject.repository;
 import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.SetOptions;
 
 import java.util.ArrayList;
@@ -230,7 +232,7 @@ public class ExpenseRepository {
                                 recalculateAffectedBudgets(expense, userId);
                                 if (finalOldBudgetRef != null
                                     && !finalOldBudgetRef.equals(expense.getBudgetRef())) {
-                                    recalculateBudget(finalOldBudgetRef, userId);
+                                    recalculateBudget(finalOldBudgetRef);
                                 }
                                 callback.onSuccess("Expense updated successfully");
                             })
@@ -276,7 +278,7 @@ public class ExpenseRepository {
                             .delete()
                             .addOnSuccessListener(aVoid -> {
                                 if (finalBudgetRef != null) {
-                                    recalculateBudget(finalBudgetRef, userId);
+                                    recalculateBudget(finalBudgetRef);
                                 }
                                 callback.onSuccess("Expense deleted successfully");
                             })
@@ -375,38 +377,43 @@ public class ExpenseRepository {
         return db.collection(COLLECTION_USERS)
                 .document(userId)
                 .collection(COLLECTION_EXPENSES)
-                .addSnapshotListener((snapshot, error) -> {
-                    if (error != null) {
-                        callback.onError("Real-time update error: " + error.getMessage());
-                        return;
-                    }
+                .addSnapshotListener((snapshot, error) -> 
+                        handleExpenseSnapshot(snapshot, error, callback));
+    }
 
-                    if (snapshot != null) {
-                        List<Expense> expenses = new ArrayList<>();
-                        for (QueryDocumentSnapshot doc : snapshot) {
-                            try {
-                                Expense expense = doc.toObject(Expense.class);
-                                if (expense != null) {
-                                    expense.setId(doc.getId());
-                                    expenses.add(expense);
-                                }
-                            } catch (Exception e) {
-                                // Log error but continue processing other expenses
-                            }
-                        }
+    private void handleExpenseSnapshot(QuerySnapshot snapshot, FirebaseFirestoreException error,
+                                       ExpenseCallback callback) {
+        if (error != null) {
+            callback.onError("Real-time update error: " + error.getMessage());
+            return;
+        }
 
-                        // Sort by timestamp descending
-                        expenses.sort((e1, e2) ->
-                                Long.compare(e2.getTimestamp(), e1.getTimestamp()));
+        if (snapshot != null) {
+            List<Expense> expenses = parseExpenseDocuments(snapshot);
+            expenses.sort((e1, e2) -> Long.compare(e2.getTimestamp(), e1.getTimestamp()));
+            callback.onSuccess(expenses);
+        }
+    }
 
-                        callback.onSuccess(expenses);
-                    }
-                });
+    private List<Expense> parseExpenseDocuments(QuerySnapshot snapshot) {
+        List<Expense> expenses = new ArrayList<>();
+        for (QueryDocumentSnapshot doc : snapshot) {
+            try {
+                Expense expense = doc.toObject(Expense.class);
+                if (expense != null) {
+                    expense.setId(doc.getId());
+                    expenses.add(expense);
+                }
+            } catch (Exception e) {
+                // Log error but continue processing other expenses
+            }
+        }
+        return expenses;
     }
 
     private void recalculateAffectedBudgets(Expense expense, String userId) {
         if (expense.getBudgetRef() != null && !expense.getBudgetRef().isEmpty()) {
-            recalculateBudget(expense.getBudgetRef(), userId);
+            recalculateBudget(expense.getBudgetRef());
         } else if (expense.getCategory() != null) {
             linkExpenseToBudgetAndRecalculate(expense, userId);
         }
@@ -431,9 +438,8 @@ public class ExpenseRepository {
                                     .collection(COLLECTION_EXPENSES)
                                     .document(expense.getId())
                                     .update("budgetRef", budgetId)
-                                    .addOnSuccessListener(aVoid -> {
-                                        recalculateBudget(budgetId, userId);
-                                    });
+                                    .addOnSuccessListener(aVoid -> 
+                                        recalculateBudget(budgetId));
                             
                             break;
                         }
@@ -441,7 +447,7 @@ public class ExpenseRepository {
                 });
     }
     
-    private void recalculateBudget(String budgetId, String userId) {
+    private void recalculateBudget(String budgetId) {
         BudgetRepository budgetRepo = BudgetRepository.getInstance();
         budgetRepo.calculateBudgetUtilization(budgetId,
             new BudgetRepository.SingleBudgetCallback() {

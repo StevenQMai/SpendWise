@@ -111,35 +111,14 @@ public class OllamaApiService {
                 + "for a financial advice conversation that starts with: \""
                 + firstMessage + "\". Return ONLY the title, nothing else.";
         
-        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.5);
-        
-        api.generateCompletion(AUTH_BEARER + API_KEY, request)
-                .enqueue(new Callback<OllamaResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<OllamaResponse> call, 
-                                         @NonNull Response<OllamaResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            String title = response.body().getResponse().trim();
-                            // Clean up title (remove quotes, limit length)
-                            title = title.replaceAll("(^\"|\"$)", "").trim();
-                            if (title.length() > 50) {
-                                title = title.substring(0, 47) + "...";
-                            }
-                            Log.d(TAG, "Generated title: " + title);
-                            callback.onSuccess(title);
-                        } else {
-                            Log.e(TAG, "Title generation error: " + response.code());
-                            callback.onError("Failed to generate title");
-                        }
+        processPromptWithCallback(prompt, 0.5, callback, 
+                "Generated title", "Title generation error", "Title generation failed",
+                response -> {
+                    String title = response.trim().replaceAll("(^\\\")|(\\\"$)", "").trim();
+                    if (title.length() > 50) {
+                        title = title.substring(0, 47) + "...";
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<OllamaResponse> call,
-                            @NonNull Throwable t) {
-                        Log.e(TAG, "Title generation failed: " + t.getMessage());
-                        callback.onError("Failed to generate title: "
-                                + t.getMessage());
-                    }
+                    return title;
                 });
     }
     
@@ -160,36 +139,14 @@ public class OllamaApiService {
                 + "Return ONLY the title (3-6 words), nothing else. "
                 + "Make it specific and helpful for identifying the conversation topic.";
         
-        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.5);
-        
-        api.generateCompletion("Bearer " + API_KEY, request)
-                .enqueue(new Callback<OllamaResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<OllamaResponse> call, 
-                                         @NonNull Response<OllamaResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            String title = response.body().getResponse().trim();
-                            // Clean up title (remove quotes, limit length, ensure 3-6 words)
-                            title = title.replaceAll("^\"|\"$", "").trim();
-                            // Truncate to reasonable length if needed
-                            if (title.length() > 60) {
-                                title = title.substring(0, 57) + "...";
-                            }
-                            Log.d(TAG, "Generated contextual title: " + title);
-                            callback.onSuccess(title);
-                        } else {
-                            Log.e(TAG, "Title generation error: " + response.code());
-                            callback.onError("Failed to generate title");
-                        }
+        processPromptWithCallback(prompt, 0.5, callback,
+                "Generated contextual title", "Title generation error", "Title generation failed",
+                response -> {
+                    String title = response.trim().replaceAll("(^\\\")|(\\\"$)", "").trim();
+                    if (title.length() > 60) {
+                        title = title.substring(0, 57) + "...";
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<OllamaResponse> call,
-                            @NonNull Throwable t) {
-                        Log.e(TAG, "Title generation failed: " + t.getMessage());
-                        callback.onError("Failed to generate title: "
-                                + t.getMessage());
-                    }
+                    return title;
                 });
     }
 
@@ -204,32 +161,57 @@ public class OllamaApiService {
                 + "focusing on key topics and recommendations:\n\n"
                 + conversationText;
         
-        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, 0.3);
+        processPromptWithCallback(prompt, 0.3, callback,
+                "Generated summary", "Summary generation error", "Summary generation failed",
+                String::trim);
+    }
+
+    /**
+     * Process prompt with callback and post-processing
+     * @param prompt The prompt to send
+     * @param temperature The temperature parameter
+     * @param callback Callback for result (any type that extends ApiCallback)
+     * @param successLog Log message for success
+     * @param errorLog Log message for error
+     * @param failureLog Log message for failure
+     * @param postProcessor Function to post-process the response
+     */
+    private void processPromptWithCallback(String prompt, double temperature,
+                                          ApiCallback callback, String successLog,
+                                          String errorLog, String failureLog,
+                                          ResponseProcessor postProcessor) {
+        OllamaRequest request = new OllamaRequest(DEFAULT_MODEL, prompt, temperature);
         
         api.generateCompletion(AUTH_BEARER + API_KEY, request)
                 .enqueue(new Callback<OllamaResponse>() {
                     @Override
-                    public void onResponse(@NonNull Call<OllamaResponse> call, 
+                    public void onResponse(@NonNull Call<OllamaResponse> call,
                                          @NonNull Response<OllamaResponse> response) {
                         if (response.isSuccessful() && response.body() != null) {
-                            String summary = response.body().getResponse().trim();
-                            Log.d(TAG, "Generated summary: " + summary);
-                            callback.onSuccess(summary);
+                            String processed = postProcessor.process(
+                                    response.body().getResponse());
+                            Log.d(TAG, successLog + ": " + processed);
+                            callback.onSuccess(processed);
                         } else {
-                            Log.e(TAG, "Summary generation error: "
-                                    + response.code());
-                            callback.onError("Failed to generate summary");
+                            Log.e(TAG, errorLog + ": " + response.code());
+                            callback.onError("Failed to generate result");
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<OllamaResponse> call,
                             @NonNull Throwable t) {
-                        Log.e(TAG, "Summary generation failed: " + t.getMessage());
-                        callback.onError("Failed to generate summary: "
-                                + t.getMessage());
+                        Log.e(TAG, failureLog + ": " + t.getMessage());
+                        callback.onError(failureLog + ": " + t.getMessage());
                     }
                 });
+    }
+
+    /**
+     * Functional interface for response post-processing
+     */
+    private interface ResponseProcessor {
+        String process(String response);
     }
 
     // Callback interfaces
@@ -246,29 +228,9 @@ public class OllamaApiService {
         void onError(String error);
     }
 
-    public interface TitleCallback {
-        /**
-         * Called on success
-         * @param title The title
-         */
-        void onSuccess(String title);
-        /**
-         * Called on error
-         * @param error Error message
-         */
-        void onError(String error);
+    public interface TitleCallback extends ApiCallback {
     }
 
-    public interface SummaryCallback {
-        /**
-         * Called on success
-         * @param summary The summary text
-         */
-        void onSuccess(String summary);
-        /**
-         * Called on error
-         * @param error Error message
-         */
-        void onError(String error);
+    public interface SummaryCallback extends ApiCallback {
     }
 }

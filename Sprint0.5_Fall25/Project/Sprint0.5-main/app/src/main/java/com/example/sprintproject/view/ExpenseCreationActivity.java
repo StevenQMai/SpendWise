@@ -93,22 +93,13 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Set this activity as current for showing budget warnings
-        com.example.sprintproject.service.BudgetWarningService.getInstance()
-            .setCurrentActivity(this);
-        // Set this activity as current for showing savings circle warnings
-        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
-            .setCurrentActivity(this);
+        com.example.sprintproject.util.ActivityLifecycleHelper.setupWarningServices(this);
     }
     
     @Override
     protected void onPause() {
         super.onPause();
-        // Clear activity reference when paused
-        com.example.sprintproject.service.BudgetWarningService.getInstance()
-            .clearCurrentActivity();
-        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
-            .clearCurrentActivity();
+        com.example.sprintproject.util.ActivityLifecycleHelper.clearWarningServices();
     }
 
     private void initializeViews() {
@@ -464,32 +455,7 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     }
 
     private void setupBottomNavigation() {
-        bottomNavigation.setOnItemSelectedListener(item -> {
-            int itemId = item.getItemId();
-
-            if (itemId == R.id.nav_home) {
-                startActivity(new Intent(ExpenseCreationActivity.this, MainActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_budget) {
-                startActivity(new Intent(ExpenseCreationActivity.this, BudgetActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_log) {
-                startActivity(new Intent(ExpenseCreationActivity.this, ExpenseLogActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_chat) {
-                startActivity(new Intent(ExpenseCreationActivity.this, ChatbotActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(ExpenseCreationActivity.this,
-                        SavingsCircleActivity.class));
-                finish();
-                return true;
-            }
-            return false;
-        });
+        com.example.sprintproject.util.NavigationHelper.setupBottomNavigation(
+                this, bottomNavigation, R.id.nav_log);
     }
 }

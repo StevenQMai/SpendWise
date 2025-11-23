@@ -119,7 +119,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         emptyExpensesText = findViewById(R.id.emptyExpensesText);
         btnInviteMember = findViewById(R.id.btnInviteMember);
         fabActions = findViewById(R.id.fabActions);
-        ProgressBar loadingProgressBar = findViewById(R.id.loadingProgressBar);
+        findViewById(R.id.loadingProgressBar);
         currentMembers = new ArrayList<>();
     }
     
@@ -178,7 +178,7 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
         pendingInvitationsRecyclerView.setAdapter(invitationAdapter);
         
         // Setup linked expenses RecyclerView
-        expenseAdapter = new LinkedExpenseAdapter(this);
+        expenseAdapter = new LinkedExpenseAdapter();
         linkedExpensesRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         linkedExpensesRecyclerView.setAdapter(expenseAdapter);
     }

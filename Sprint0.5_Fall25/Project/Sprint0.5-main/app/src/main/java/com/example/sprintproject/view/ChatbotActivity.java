@@ -7,7 +7,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -35,11 +34,14 @@ public class ChatbotActivity extends AppCompatActivity {
     private Button historyButton;
     private Button referenceButton;
     private RecyclerView chatRecyclerView;
+    @SuppressWarnings("FieldCanBeLocal") // Used in multiple methods, must be instance field
     private ProgressBar loadingIndicator;
     private SwipeRefreshLayout swipeRefreshLayout;
     
     private ChatbotViewModel viewModel;
+    @SuppressWarnings("FieldCanBeLocal") // Adapter must persist for RecyclerView
     private ChatMessageAdapter messageAdapter;
+    @SuppressWarnings("FieldCanBeLocal") // Maintains state across method calls
     private String selectedReferenceConversationId = null;
     private static final String PREFS_NAME = "ChatbotPrefs";
     private static final String KEY_CURRENT_CONVERSATION_ID = "current_conversation_id";
@@ -54,7 +56,7 @@ public class ChatbotActivity extends AppCompatActivity {
 
         // Initialize views
         bottomNavigation = findViewById(R.id.bottomNavigation);
-        EditText inputMessage = findViewById(R.id.inputMessage);
+        findViewById(R.id.inputMessage);
         sendButton = findViewById(R.id.sendButton);
         historyButton = findViewById(R.id.historyButton);
         referenceButton = findViewById(R.id.referenceButton);
@@ -134,45 +136,63 @@ public class ChatbotActivity extends AppCompatActivity {
      * Sets up LiveData observers for ViewModel
      */
     private void setupObservers() {
-        // Observe messages
+        setupMessagesObserver();
+        setupLoadingObserver();
+        setupErrorObserver();
+    }
+    
+    private void setupMessagesObserver() {
         viewModel.getMessages().observe(this, messages -> {
             if (messages != null) {
                 messageAdapter.setMessages(messages);
                 if (messages.size() > 0) {
                     chatRecyclerView.scrollToPosition(messages.size() - 1);
                 }
-                // Stop swipe refresh when messages are loaded
-                if (swipeRefreshLayout != null) {
-                    swipeRefreshLayout.setRefreshing(false);
-                }
+                stopSwipeRefresh();
             }
         });
-        
-        // Observe loading state
+    }
+    
+    private void setupLoadingObserver() {
         viewModel.getIsLoading().observe(this, isLoading -> {
             loadingIndicator.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             sendButton.setEnabled(!isLoading);
-            // Stop swipe refresh when loading completes
-            if (!isLoading && swipeRefreshLayout != null) {
-                swipeRefreshLayout.setRefreshing(false);
+            if (!isLoading) {
+                stopSwipeRefresh();
             }
         });
-        
-        // Observe errors - if conversation load fails, start a new one
+    }
+    
+    private void setupErrorObserver() {
         viewModel.getErrorState().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
-                // If error is about loading conversation, try starting a new one
-                if (error.contains("Failed to load conversation") || error.contains("not found")) {
-                    // Clear the invalid conversation ID
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-                    prefs.edit().remove(KEY_CURRENT_CONVERSATION_ID).apply();
-                    // Start a new conversation
-                    viewModel.startNewConversation();
-                } else {
-                    Toast.makeText(this, error, Toast.LENGTH_LONG).show();
-                }
+                handleError(error);
             }
         });
+    }
+    
+    private void handleError(String error) {
+        if (isConversationLoadError(error)) {
+            clearInvalidConversation();
+            viewModel.startNewConversation();
+        } else {
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+        }
+    }
+    
+    private boolean isConversationLoadError(String error) {
+        return error.contains("Failed to load conversation") || error.contains("not found");
+    }
+    
+    private void clearInvalidConversation() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        prefs.edit().remove(KEY_CURRENT_CONVERSATION_ID).apply();
+    }
+    
+    private void stopSwipeRefresh() {
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setRefreshing(false);
+        }
     }
     
     /**
@@ -321,9 +341,7 @@ public class ChatbotActivity extends AppCompatActivity {
             dialog.dismiss();
         });
         
-        conversationAdapter.setOnTitleEditClickListener(conversation -> {
-            showEditTitleDialog(conversation, conversationAdapter);
-        });
+        conversationAdapter.setOnTitleEditClickListener(this::showEditTitleDialog);
         
         // Observe current conversation to update highlight
         viewModel.getCurrentConversation().observe(this, conversation -> {
@@ -333,9 +351,8 @@ public class ChatbotActivity extends AppCompatActivity {
         });
         
         // Load conversation history
-        viewModel.getConversationHistory().observe(this, conversations -> {
-            conversationAdapter.setConversations(conversations);
-        });
+        viewModel.getConversationHistory().observe(this, conversations -> 
+            conversationAdapter.setConversations(conversations));
         
         viewModel.loadConversationHistory();
         
@@ -356,10 +373,8 @@ public class ChatbotActivity extends AppCompatActivity {
     /**
      * Shows a dialog to edit conversation title
      * @param conversation The conversation to edit
-     * @param adapter The conversation adapter
      */
-    private void showEditTitleDialog(ChatConversation conversation,
-                                      ConversationAdapter adapter) {
+    private void showEditTitleDialog(ChatConversation conversation) {
         View dialogView = LayoutInflater.from(this)
                 .inflate(R.layout.dialog_edit_text, null);
         
@@ -400,53 +415,19 @@ public class ChatbotActivity extends AppCompatActivity {
      * Configures the bottom navigation bar
      */
     private void setupBottomNavigation() {
-        bottomNavigation.setSelectedItemId(R.id.nav_chat);
-
-        bottomNavigation.setOnItemSelectedListener(item -> {
-            int itemId = item.getItemId();
-
-            if (itemId == R.id.nav_home) {
-                startActivity(new Intent(ChatbotActivity.this, MainActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_budget) {
-                startActivity(new Intent(ChatbotActivity.this, BudgetActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_log) {
-                startActivity(new Intent(ChatbotActivity.this, ExpenseLogActivity.class));
-                finish();
-                return true;
-            } else if (itemId == R.id.nav_chat) {
-                // Already on this screen
-                return true;
-            } else if (itemId == R.id.nav_profile) {
-                startActivity(new Intent(ChatbotActivity.this, SavingsCircleActivity.class));
-                finish();
-                return true;
-            }
-            return false;
-        });
+        com.example.sprintproject.util.NavigationHelper.setupBottomNavigation(
+                this, bottomNavigation, R.id.nav_chat);
     }
     
     @Override
     protected void onResume() {
         super.onResume();
-        // Set this activity as current for showing budget warnings
-        com.example.sprintproject.service.BudgetWarningService.getInstance()
-            .setCurrentActivity(this);
-        // Set this activity as current for showing savings circle warnings
-        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
-            .setCurrentActivity(this);
+        com.example.sprintproject.util.ActivityLifecycleHelper.setupWarningServices(this);
     }
     
     @Override
     protected void onPause() {
         super.onPause();
-        // Clear activity reference when paused
-        com.example.sprintproject.service.BudgetWarningService.getInstance()
-            .clearCurrentActivity();
-        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
-            .clearCurrentActivity();
+        com.example.sprintproject.util.ActivityLifecycleHelper.clearWarningServices();
     }
 }

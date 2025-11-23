@@ -4,8 +4,10 @@ import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.google.firebase.firestore.QuerySnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -472,35 +474,40 @@ public class BudgetRepository {
         return db.collection(COLLECTION_USERS)
                 .document(userId)
                 .collection(COLLECTION_BUDGETS)
-                .addSnapshotListener((snapshot, error) -> {
-                    if (error != null) {
-                        android.util.Log.e(TAG, "Budget listener error: " + error.getMessage());
-                        callback.onError("Real-time update error: " + error.getMessage());
-                        return;
-                    }
+                .addSnapshotListener((snapshot, error) -> 
+                        handleBudgetSnapshot(snapshot, error, callback));
+    }
 
-                    if (snapshot != null) {
-                        List<Budget> budgets = new ArrayList<>();
-                        for (QueryDocumentSnapshot doc : snapshot) {
-                            try {
-                                Budget budget = doc.toObject(Budget.class);
-                                if (budget != null) {
-                                    budget.setBudgetId(doc.getId());
-                                    budgets.add(budget);
-                                }
-                            } catch (Exception e) {
-                                android.util.Log.e(TAG, "Error parsing budget: " + e.getMessage());
-                            }
-                        }
+    private void handleBudgetSnapshot(QuerySnapshot snapshot, FirebaseFirestoreException error, 
+                                      BudgetCallback callback) {
+        if (error != null) {
+            android.util.Log.e(TAG, "Budget listener error: " + error.getMessage());
+            callback.onError("Real-time update error: " + error.getMessage());
+            return;
+        }
 
-                        // Sort by creation date descending
-                        budgets.sort((b1, b2) ->
-                                Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+        if (snapshot != null) {
+            List<Budget> budgets = parseBudgetDocuments(snapshot);
+            budgets.sort((b1, b2) -> Long.compare(b2.getCreatedAt(), b1.getCreatedAt()));
+            android.util.Log.i(TAG, "Real-time update: " + budgets.size() + " budgets");
+            callback.onSuccess(budgets);
+        }
+    }
 
-                        android.util.Log.i(TAG, "Real-time update: " + budgets.size() + " budgets");
-                        callback.onSuccess(budgets);
-                    }
-                });
+    private List<Budget> parseBudgetDocuments(QuerySnapshot snapshot) {
+        List<Budget> budgets = new ArrayList<>();
+        for (QueryDocumentSnapshot doc : snapshot) {
+            try {
+                Budget budget = doc.toObject(Budget.class);
+                if (budget != null) {
+                    budget.setBudgetId(doc.getId());
+                    budgets.add(budget);
+                }
+            } catch (Exception e) {
+                android.util.Log.e(TAG, "Error parsing budget: " + e.getMessage());
+            }
+        }
+        return budgets;
     }
 
     // Callback interfaces

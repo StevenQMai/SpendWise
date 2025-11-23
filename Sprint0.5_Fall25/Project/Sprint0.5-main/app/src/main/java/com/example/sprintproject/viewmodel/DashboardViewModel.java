@@ -31,6 +31,7 @@ public class DashboardViewModel extends ViewModel {
     
     private final BudgetRepository budgetRepository;
     private final ExpenseRepository expenseRepository;
+    @SuppressWarnings("FieldCanBeLocal") // Used in constructor initialization
     private final SavingsCircleRepository circleRepository;
     
     // Real-time listeners
@@ -342,7 +343,6 @@ public class DashboardViewModel extends ViewModel {
      */
     private void processBudgetDataWithExpenses(List<Budget> budgets, List<Expense> expenses,
                                                long currentTimeMillis) {
-        double totalBudgeted = 0.0;
         double totalBudgetedForRemaining = 0.0; // Only budgets that haven't ended
         Map<String, Double> spentByCategory = new HashMap<>(); // Current month spending
         Map<String, Double> totalSpentByCategory = new HashMap<>(); // Budget's currentSpent
@@ -374,7 +374,6 @@ public class DashboardViewModel extends ViewModel {
                         + category + ", Amount: " + budgeted + ", CurrentSpent: "
                         + currentSpent + ", EndDate: " + budget.getEndDate());
                 
-                totalBudgeted += budgeted;
                 totalBudgetedForRemaining += budgeted;
                 
                 // Store individual budget for bar chart
@@ -395,7 +394,7 @@ public class DashboardViewModel extends ViewModel {
             }
         }
         
-        android.util.Log.d("DashboardViewModel", "=== PROCESSING EXPENSES ===");
+        android.util.Log.d(TAG, "=== PROCESSING EXPENSES ===");
         
         // Calculate spending from expenses (for pie chart - current month only)
         for (Expense expense : expenses) {
@@ -403,7 +402,7 @@ public class DashboardViewModel extends ViewModel {
             String expenseCategory = expense.getCategory();
             double amount = expense.getAmount();
             
-            android.util.Log.d("DashboardViewModel", "Expense - Category: " + expenseCategory
+            android.util.Log.d(TAG, "Expense - Category: " + expenseCategory
                     + ", Amount: " + amount + ", Time: " + expenseTime
                     + ", InCurrentMonth: " + (expenseTime >= monthStart
                     && expenseTime <= monthEnd) + ", HasActiveBudget: "
@@ -416,10 +415,11 @@ public class DashboardViewModel extends ViewModel {
             }
         }
         
-        android.util.Log.d("DashboardViewModel", "=== FINAL TOTALS ===");
-        for (String category : budgetByCategory.keySet()) {
-            android.util.Log.d("DashboardViewModel", "Category: " + category
-                    + " | Budget: " + budgetByCategory.get(category)
+        android.util.Log.d(TAG, "=== FINAL TOTALS ===");
+        for (Map.Entry<String, Double> entry : budgetByCategory.entrySet()) {
+            String category = entry.getKey();
+            android.util.Log.d(TAG, "Category: " + category
+                    + " | Budget: " + entry.getValue()
                     + " | Budget CurrentSpent: "
                     + totalSpentByCategory.getOrDefault(category, 0.0)
                     + " | Current Month Spent: "
@@ -437,18 +437,17 @@ public class DashboardViewModel extends ViewModel {
         Map<String, CategoryBudgetData> categoryData = new HashMap<>();
         
         // Include all budget categories with their total (all-time) spending
-        for (String category : budgetByCategory.keySet()) {
-            double totalSpent = totalSpentByCategory.getOrDefault(category, 0.0);
-            double budgeted = budgetByCategory.getOrDefault(category, 0.0);
-            categoryData.put(category, new CategoryBudgetData(category, totalSpent, budgeted));
+        for (Map.Entry<String, Double> entry : budgetByCategory.entrySet()) {
+            String category = entry.getKey();
+            double budgetSpent = totalSpentByCategory.getOrDefault(category, 0.0);
+            double budgeted = entry.getValue();
+            categoryData.put(category, new CategoryBudgetData(category, budgetSpent, budgeted));
         }
         
         // Also include any spending categories that don't have active budgets
-        for (String category : totalSpentByCategory.keySet()) {
-            if (!categoryData.containsKey(category)) {
-                double totalSpent = totalSpentByCategory.get(category);
-                categoryData.put(category, new CategoryBudgetData(category, totalSpent, 0.0));
-            }
+        for (Map.Entry<String, Double> entry : totalSpentByCategory.entrySet()) {
+            categoryData.computeIfAbsent(entry.getKey(), 
+                key -> new CategoryBudgetData(key, entry.getValue(), 0.0));
         }
         
         double totalRemainingAmount = totalBudgetedForRemaining - totalSpentAmount;
@@ -492,61 +491,6 @@ public class DashboardViewModel extends ViewModel {
         return new long[]{monthStart, monthEnd};
     }
     
-    /**
-     * Check if an expense falls within a budget's active period
-     * @param expense Expense to check
-     * @param budget Budget to check against
-     * @param currentTime Current timestamp
-     * @return true if expense is in budget period
-     */
-    private boolean isExpenseInBudgetPeriod(Expense expense, Budget budget, long currentTime) {
-        long expenseTime = expense.getTimestamp();
-        long startDate = budget.getStartDate();
-        long endDate = budget.getEndDate();
-        
-        // Check if expense is in the original budget period
-        if (expenseTime >= startDate && expenseTime <= endDate) {
-            return true;
-        }
-        
-        // Check if expense is in a rolled-over period
-        String frequency = budget.getFrequency();
-        if ("weekly".equalsIgnoreCase(frequency)) {
-            return isTimeInRolledOverPeriod(expenseTime, startDate, currentTime, 7);
-        } else if ("monthly".equalsIgnoreCase(frequency)) {
-            return isTimeInRolledOverPeriod(expenseTime, startDate, currentTime, 30);
-        }
-        
-        return false;
-    }
-    
-    /**
-     * Check if a timestamp is in any rolled-over period up to currentTime
-     * @param timestamp Timestamp to check
-     * @param originalStart Original start timestamp
-     * @param currentTime Current timestamp
-     * @param periodDays Period length in days
-     * @return true if timestamp is in rolled-over period
-     */
-    private boolean isTimeInRolledOverPeriod(long timestamp, long originalStart,
-                                             long currentTime, int periodDays) {
-        long periodMillis = periodDays * 24L * 60L * 60L * 1000L;
-        
-        // Find which period the timestamp falls into
-        if (timestamp < originalStart) {
-            return false;
-        }
-        
-        long timeSinceStart = timestamp - originalStart;
-        long periodIndex = timeSinceStart / periodMillis;
-        
-        // Calculate the boundaries of that period
-        long periodStart = originalStart + (periodIndex * periodMillis);
-        long periodEnd = periodStart + periodMillis;
-        
-        // Check if timestamp is within that period
-        return timestamp >= periodStart && timestamp <= periodEnd;
-    }
     
     /**
      * Prepare pie chart data from spending by category
@@ -563,11 +507,8 @@ public class DashboardViewModel extends ViewModel {
                 entries.add(new PieEntry(value, category));
                 
                 // Assign consistent color for this category
-                if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category,
-                            availableColors[nextColorIndex % availableColors.length]);
-                    nextColorIndex++;
-                }
+                categoryColorMap.computeIfAbsent(category,
+                        k -> availableColors[nextColorIndex++ % availableColors.length]);
                 colors.add(categoryColorMap.get(category));
             }
         }
@@ -596,20 +537,17 @@ public class DashboardViewModel extends ViewModel {
         for (Map.Entry<String, Double> budgetEntry : budgetByCategory.entrySet()) {
             String category = budgetEntry.getKey();
             float budgeted = budgetEntry.getValue().floatValue();
-            float totalSpent = totalSpentByCategory.getOrDefault(category, 0.0).floatValue();
+            float categorySpent = totalSpentByCategory.getOrDefault(category, 0.0).floatValue();
             
             if (budgeted > 0f) {
                 // Create separate entries for budget (background) and spent (foreground)
                 budgetEntries.add(new BarEntry(index, budgeted));
-                spentEntries.add(new BarEntry(index, totalSpent));
+                spentEntries.add(new BarEntry(index, categorySpent));
                 labels.add(category);
                 
                 // Assign color if not already assigned
-                if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category,
-                            availableColors[nextColorIndex % availableColors.length]);
-                    nextColorIndex++;
-                }
+                categoryColorMap.computeIfAbsent(category,
+                        k -> availableColors[nextColorIndex++ % availableColors.length]);
                 colors.add(categoryColorMap.get(category));
                 
                 index++;
@@ -657,11 +595,8 @@ public class DashboardViewModel extends ViewModel {
                 labels.add(label);
                 
                 // Assign color based on category (consistent colors for same category)
-                if (!categoryColorMap.containsKey(category)) {
-                    categoryColorMap.put(category,
-                            availableColors[nextColorIndex % availableColors.length]);
-                    nextColorIndex++;
-                }
+                categoryColorMap.computeIfAbsent(category,
+                        k -> availableColors[nextColorIndex++ % availableColors.length]);
                 colors.add(categoryColorMap.get(category));
                 
                 index++;
