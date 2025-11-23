@@ -5,7 +5,8 @@ on:
     branches:
       - main
       - andrewliu
-      - sonarqube
+      - sonarqube 
+      - stevenmai
 
 
 jobs:
