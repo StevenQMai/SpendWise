@@ -19,17 +19,19 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.model.CircleInvitation;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.util.IncomingInvitationAdapter;
 import com.example.sprintproject.viewmodel.SavingsCircleViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-
-import java.util.ArrayList;
 
 public class SavingsCircleActivity extends AppCompatActivity {
 
@@ -116,47 +118,56 @@ public class SavingsCircleActivity extends AppCompatActivity {
     
     private void setupViewModel() {
         viewModel = new ViewModelProvider(this).get(SavingsCircleViewModel.class);
-        
-        // Observe user circles
+        setupCirclesObserver();
+        setupLoadingObserver();
+        setupOperationResultObserver();
+        setupInvitationsObserver();
+    }
+    
+    private void setupCirclesObserver() {
         viewModel.getUserCircles().observe(this, circles -> {
             if (circles != null) {
                 adapter.updateCircles(circles);
                 updateEmptyState(circles.isEmpty());
             }
         });
-        
-        // Observe loading state
+    }
+    
+    private void setupLoadingObserver() {
         viewModel.getIsLoading().observe(this, isLoading -> {
             if (isLoading != null) {
                 loadingProgressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
                 swipeRefreshLayout.setRefreshing(false);
             }
         });
-        
-        // Observe operation results
+    }
+    
+    private void setupOperationResultObserver() {
         viewModel.getOperationResult().observe(this, result -> {
             if (result != null) {
-                if (result.startsWith("Error:")) {
-                    Toast.makeText(this, result, Toast.LENGTH_LONG).show();
-                } else {
-                    Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
-                }
+                showOperationResult(result);
             }
         });
-        
-        // Observe pending invitations
+    }
+    
+    private void showOperationResult(String result) {
+        int duration = result.startsWith("Error:") ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT;
+        Toast.makeText(this, result, duration).show();
+    }
+    
+    private void setupInvitationsObserver() {
         viewModel.getPendingInvitations().observe(this, invitations -> {
             if (invitations != null) {
-                invitationAdapter.setInvitations(invitations);
-                if (invitations.isEmpty()) {
-                    emptyInvitesText.setVisibility(View.VISIBLE);
-                    incomingInvitesRecyclerView.setVisibility(View.GONE);
-                } else {
-                    emptyInvitesText.setVisibility(View.GONE);
-                    incomingInvitesRecyclerView.setVisibility(View.VISIBLE);
-                }
+                updateInvitationsUI(invitations);
             }
         });
+    }
+    
+    private void updateInvitationsUI(List<CircleInvitation> invitations) {
+        invitationAdapter.setInvitations(invitations);
+        boolean isEmpty = invitations.isEmpty();
+        emptyInvitesText.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        incomingInvitesRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
     }
     
     private void setupRecyclerView() {

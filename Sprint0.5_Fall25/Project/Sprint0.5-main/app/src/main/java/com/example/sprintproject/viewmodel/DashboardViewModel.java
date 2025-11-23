@@ -492,34 +492,6 @@ public class DashboardViewModel extends ViewModel {
     
     
     /**
-     * Check if a timestamp is in any rolled-over period up to currentTime
-     * @param timestamp Timestamp to check
-     * @param originalStart Original start timestamp
-     * @param currentTime Current timestamp
-     * @param periodDays Period length in days
-     * @return true if timestamp is in rolled-over period
-     */
-    private boolean isTimeInRolledOverPeriod(long timestamp, long originalStart,
-                                             long currentTime, int periodDays) {
-        long periodMillis = periodDays * 24L * 60L * 60L * 1000L;
-        
-        // Find which period the timestamp falls into
-        if (timestamp < originalStart) {
-            return false;
-        }
-        
-        long timeSinceStart = timestamp - originalStart;
-        long periodIndex = timeSinceStart / periodMillis;
-        
-        // Calculate the boundaries of that period
-        long periodStart = originalStart + (periodIndex * periodMillis);
-        long periodEnd = periodStart + periodMillis;
-        
-        // Check if timestamp is within that period
-        return timestamp >= periodStart && timestamp <= periodEnd;
-    }
-    
-    /**
      * Prepare pie chart data from spending by category
      * @param spentByCategory Map of category to spent amount
      */

@@ -133,45 +133,63 @@ public class ChatbotActivity extends AppCompatActivity {
      * Sets up LiveData observers for ViewModel
      */
     private void setupObservers() {
-        // Observe messages
+        setupMessagesObserver();
+        setupLoadingObserver();
+        setupErrorObserver();
+    }
+    
+    private void setupMessagesObserver() {
         viewModel.getMessages().observe(this, messages -> {
             if (messages != null) {
                 messageAdapter.setMessages(messages);
                 if (messages.size() > 0) {
                     chatRecyclerView.scrollToPosition(messages.size() - 1);
                 }
-                // Stop swipe refresh when messages are loaded
-                if (swipeRefreshLayout != null) {
-                    swipeRefreshLayout.setRefreshing(false);
-                }
+                stopSwipeRefresh();
             }
         });
-        
-        // Observe loading state
+    }
+    
+    private void setupLoadingObserver() {
         viewModel.getIsLoading().observe(this, isLoading -> {
             loadingIndicator.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             sendButton.setEnabled(!isLoading);
-            // Stop swipe refresh when loading completes
-            if (!isLoading && swipeRefreshLayout != null) {
-                swipeRefreshLayout.setRefreshing(false);
+            if (!isLoading) {
+                stopSwipeRefresh();
             }
         });
-        
-        // Observe errors - if conversation load fails, start a new one
+    }
+    
+    private void setupErrorObserver() {
         viewModel.getErrorState().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
-                // If error is about loading conversation, try starting a new one
-                if (error.contains("Failed to load conversation") || error.contains("not found")) {
-                    // Clear the invalid conversation ID
-                    SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-                    prefs.edit().remove(KEY_CURRENT_CONVERSATION_ID).apply();
-                    // Start a new conversation
-                    viewModel.startNewConversation();
-                } else {
-                    Toast.makeText(this, error, Toast.LENGTH_LONG).show();
-                }
+                handleError(error);
             }
         });
+    }
+    
+    private void handleError(String error) {
+        if (isConversationLoadError(error)) {
+            clearInvalidConversation();
+            viewModel.startNewConversation();
+        } else {
+            Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+        }
+    }
+    
+    private boolean isConversationLoadError(String error) {
+        return error.contains("Failed to load conversation") || error.contains("not found");
+    }
+    
+    private void clearInvalidConversation() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        prefs.edit().remove(KEY_CURRENT_CONVERSATION_ID).apply();
+    }
+    
+    private void stopSwipeRefresh() {
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setRefreshing(false);
+        }
     }
     
     /**

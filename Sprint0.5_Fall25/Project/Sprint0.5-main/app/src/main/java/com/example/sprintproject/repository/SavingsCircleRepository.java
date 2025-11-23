@@ -92,16 +92,6 @@ public class SavingsCircleRepository {
     }
 
     /**
-     * Get the invitations collection reference for a circle
-     * @param circleId The circle ID
-     * @return CollectionReference for the circle's invitations
-     */
-    private com.google.firebase.firestore.CollectionReference getInvitationsCollectionRef(
-            String circleId) {
-        return getCircleDocumentRef(circleId).collection(COLLECTION_INVITATIONS);
-    }
-    
-    /**
      * Create a new savings circle
      * @param circle Circle to create
      * @param callback Callback for result
@@ -307,10 +297,7 @@ public class SavingsCircleRepository {
             .collection(COLLECTION_INVITATIONS)
             .document(invitationId)
             .set(invitation)
-            .addOnSuccessListener(aVoid -> {
-                // Then store in user's personal invitations
-                // Store in a collection that can be queried by email:
-                // pendingInvitations/{inviteeEmail}/invites/{invitationId}
+            .addOnSuccessListener(aVoid ->
                 db.collection(COLLECTION_PENDING_INVITATIONS)
                     .document(inviteeEmail)
                     .collection(COLLECTION_INVITES)
@@ -324,10 +311,9 @@ public class SavingsCircleRepository {
                     .addOnFailureListener(e -> {
                         Log.e(TAG, "Error storing invitation in user collection: "
                             + e.getMessage());
-                        // Still consider it success since it's in circle collection
                         callback.onSuccess("Invitation sent!");
-                    });
-            })
+                    })
+            )
             .addOnFailureListener(e -> {
                 Log.e(TAG, "Error sending invitation: " + e.getMessage());
                 callback.onError(ERROR_PREFIX + e.getMessage());
@@ -845,90 +831,93 @@ public class SavingsCircleRepository {
         getCircleById(circleId, new SingleCircleCallback() {
             @Override
             public void onSuccess(SavingsCircle circle) {
-                // Query members collection to find member by memberId field (not document ID)
-                db.collection(COLLECTION_CIRCLES)
-                    .document(circleId)
-                    .collection(COLLECTION_MEMBERS)
-                    .whereEqualTo("memberId", memberId)
-                    .get()
-                    .addOnSuccessListener(queryDocumentSnapshots -> {
-                        if (!queryDocumentSnapshots.isEmpty()) {
-                            // Get the first matching member document
-                            DocumentSnapshot memberDoc =
-                                    queryDocumentSnapshots.getDocuments().get(0);
-                            CircleMember member = memberDoc.toObject(CircleMember.class);
-                            
-                            if (member != null) {
-                                member.addContribution(additionalContribution);
-                                
-                                // Check if member completed goal within period
-                                long currentTime = System.currentTimeMillis();
-                                if (member.hasCompletedGoal(
-                                        circle.getGoalAmount(), currentTime)) {
-                                    member.markAsCompleted();
-                                    Log.i(TAG,
-                                            "Member completed goal! Marking as completed.");
-                                }
-                                
-                                // Update in Firestore using the document ID from the query
-                                String memberDocId = memberDoc.getId();
-                                db.collection(COLLECTION_CIRCLES)
-                                    .document(circleId)
-                                    .collection(COLLECTION_MEMBERS)
-                                    .document(memberDocId)
-                                    .set(member)
-                                    .addOnSuccessListener(aVoid -> {
-                                        Log.i(TAG, "Contribution updated");
-                                        // Make message effectively final for use in inner class
-                                        final String message = member.isCompleted() 
-                                            ? "Congratulations! Goal achieved!" 
-                                            : "Contribution updated";
-                                        
-                                        // Update circle's memberContributions map
-                                        updateCircleMemberContributions(circleId);
-                                        
-                                        // Fetch updated circle and check for warnings
-                                        getCircleById(circleId, new SingleCircleCallback() {
-                                            @Override
-                                            public void onSuccess(SavingsCircle updatedCircle) {
-                                                // Check for warnings after contribution update
-                                                com.example.sprintproject.service
-                                                    .SavingsCircleWarningService
-                                                    .getInstance().checkCircle(updatedCircle);
-                                                callback.onSuccess(message);
-                                            }
-                                            
-                                            @Override
-                                            public void onError(String error) {
-                                                // Still call success callback even if
-                                                // warning check fails
-                                                callback.onSuccess(message);
-                                            }
-                                        });
-                                    })
-                                    .addOnFailureListener(e -> {
-                                        Log.e(TAG, "Error updating contribution: "
-                                                + e.getMessage());
-                                        callback.onError(
-                                                ERROR_PREFIX + e.getMessage());
-                                    });
-                            } else {
-                                callback.onError("Member not found");
-                            }
-                        } else {
-                            Log.w(TAG, "No member found with memberId: " + memberId);
-                            callback.onError("Member not found");
-                        }
-                    })
-                    .addOnFailureListener(e -> {
-                        Log.e(TAG, "Error fetching member: " + e.getMessage());
-                        callback.onError(ERROR_PREFIX + e.getMessage());
-                    });
+                queryAndUpdateMember(circleId, memberId, additionalContribution, circle, callback);
             }
             
             @Override
             public void onError(String error) {
                 callback.onError(error);
+            }
+        });
+    }
+    
+    private void queryAndUpdateMember(String circleId, String memberId,
+                                      double additionalContribution,
+                                      SavingsCircle circle,
+                                      OperationCallback callback) {
+        db.collection(COLLECTION_CIRCLES)
+            .document(circleId)
+            .collection(COLLECTION_MEMBERS)
+            .whereEqualTo("memberId", memberId)
+            .get()
+            .addOnSuccessListener(queryDocumentSnapshots -> {
+                if (!queryDocumentSnapshots.isEmpty()) {
+                    DocumentSnapshot memberDoc = queryDocumentSnapshots.getDocuments().get(0);
+                    CircleMember member = memberDoc.toObject(CircleMember.class);
+                    if (member != null) {
+                        processMemberUpdate(circleId, member, memberDoc.getId(),
+                                          additionalContribution, circle, callback);
+                    } else {
+                        callback.onError("Member not found");
+                    }
+                } else {
+                    Log.w(TAG, "No member found with memberId: " + memberId);
+                    callback.onError("Member not found");
+                }
+            })
+            .addOnFailureListener(e -> {
+                Log.e(TAG, "Error fetching member: " + e.getMessage());
+                callback.onError(ERROR_PREFIX + e.getMessage());
+            });
+    }
+    
+    private void processMemberUpdate(String circleId, CircleMember member,
+                                    String memberDocId, double additionalContribution,
+                                    SavingsCircle circle, OperationCallback callback) {
+        member.addContribution(additionalContribution);
+        
+        if (member.hasCompletedGoal(circle.getGoalAmount(), System.currentTimeMillis())) {
+            member.markAsCompleted();
+            Log.i(TAG, "Member completed goal! Marking as completed.");
+        }
+        
+        saveMemberUpdate(circleId, member, memberDocId, callback);
+    }
+    
+    private void saveMemberUpdate(String circleId, CircleMember member,
+                                 String memberDocId, OperationCallback callback) {
+        db.collection(COLLECTION_CIRCLES)
+            .document(circleId)
+            .collection(COLLECTION_MEMBERS)
+            .document(memberDocId)
+            .set(member)
+            .addOnSuccessListener(aVoid -> {
+                Log.i(TAG, "Contribution updated");
+                String message = member.isCompleted()
+                    ? "Congratulations! Goal achieved!"
+                    : "Contribution updated";
+                updateCircleMemberContributions(circleId);
+                checkCircleWarnings(circleId, message, callback);
+            })
+            .addOnFailureListener(e -> {
+                Log.e(TAG, "Error updating contribution: " + e.getMessage());
+                callback.onError(ERROR_PREFIX + e.getMessage());
+            });
+    }
+    
+    private void checkCircleWarnings(String circleId, String message,
+                                    OperationCallback callback) {
+        getCircleById(circleId, new SingleCircleCallback() {
+            @Override
+            public void onSuccess(SavingsCircle updatedCircle) {
+                com.example.sprintproject.service.SavingsCircleWarningService
+                    .getInstance().checkCircle(updatedCircle);
+                callback.onSuccess(message);
+            }
+            
+            @Override
+            public void onError(String error) {
+                callback.onSuccess(message);
             }
         });
     }
@@ -963,9 +952,9 @@ public class SavingsCircleRepository {
                         Log.e(TAG, "Error updating memberContributions map: " + e.getMessage())
                     );
             })
-            .addOnFailureListener(e -> {
-                Log.e(TAG, "Error fetching members for contribution update: " + e.getMessage());
-            });
+            .addOnFailureListener(e ->
+                Log.e(TAG, "Error fetching members for contribution update: " + e.getMessage())
+            );
     }
     
     // Callback interfaces (following BudgetRepository pattern)
