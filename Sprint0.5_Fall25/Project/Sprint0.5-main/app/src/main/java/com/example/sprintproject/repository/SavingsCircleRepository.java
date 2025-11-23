@@ -272,6 +272,52 @@ public class SavingsCircleRepository {
     }
     
     /**
+     * Helper method to update invitation status in both locations
+     * Reduces duplication in acceptInvitation and declineInvitation
+     * @param circleId Circle ID
+     * @param invitationId Invitation ID
+     * @param userEmail User's email
+     * @param status New status
+     * @param successMessage Success message for callback
+     * @param operation Operation description for logging
+     * @param callback Callback for result
+     */
+    private void updateInvitationStatus(String circleId, String invitationId,
+                                       String userEmail, String status,
+                                       String successMessage, String operation,
+                                       OperationCallback callback) {
+        WriteBatch batch = db.batch();
+        long timestamp = System.currentTimeMillis();
+        
+        // Update in circle subcollection
+        batch.update(
+            db.collection(COLLECTION_CIRCLES)
+                .document(circleId)
+                .collection(COLLECTION_INVITATIONS)
+                .document(invitationId),
+            FIELD_STATUS, status,
+            FIELD_RESPONDED_AT, timestamp
+        );
+        
+        // Update in user's personal collection
+        batch.update(
+            db.collection(COLLECTION_PENDING_INVITATIONS)
+                .document(userEmail)
+                .collection(COLLECTION_INVITES)
+                .document(invitationId),
+            FIELD_STATUS, status,
+            FIELD_RESPONDED_AT, timestamp
+        );
+        
+        batch.commit()
+            .addOnSuccessListener(aVoid -> {
+                Log.i(TAG, successMessage);
+                callback.onSuccess(successMessage);
+            })
+            .addOnFailureListener(e -> handleFirestoreError(e, operation, callback));
+    }
+    
+    /**
      * Send invitation to join circle (creator only)
      * @param circleId Circle ID
      * @param inviteeEmail Email of person to invite
@@ -505,25 +551,25 @@ public class SavingsCircleRepository {
                                             OperationCallback callback) {
         // Use batch write for atomic operation (SonarQube: data consistency)
         WriteBatch batch = db.batch();
+        long timestamp = System.currentTimeMillis();
         
-        // Update invitation status in circle subcollection
+        // Update invitation status in both locations
         batch.update(
             db.collection(COLLECTION_CIRCLES)
                 .document(circleId)
                 .collection(COLLECTION_INVITATIONS)
                 .document(invitationId),
             FIELD_STATUS, CircleInvitation.STATUS_ACCEPTED,
-            FIELD_RESPONDED_AT, System.currentTimeMillis()
+            FIELD_RESPONDED_AT, timestamp
         );
         
-        // Update invitation status in user's personal collection
         batch.update(
             db.collection(COLLECTION_PENDING_INVITATIONS)
                 .document(userEmail)
                 .collection(COLLECTION_INVITES)
                 .document(invitationId),
             FIELD_STATUS, CircleInvitation.STATUS_ACCEPTED,
-            FIELD_RESPONDED_AT, System.currentTimeMillis()
+            FIELD_RESPONDED_AT, timestamp
         );
         
         // Add user to circle's member list (using Firestore array union)
@@ -553,10 +599,7 @@ public class SavingsCircleRepository {
                 Log.i(TAG, "Invitation accepted successfully with member record");
                 callback.onSuccess("Joined circle successfully!");
             })
-            .addOnFailureListener(e -> {
-                Log.e(TAG, "Error accepting invitation: " + e.getMessage());
-                callback.onError(ERROR_PREFIX + e.getMessage());
-            });
+            .addOnFailureListener(e -> handleFirestoreError(e, "accepting invitation", callback));
     }
     
     /**
@@ -568,46 +611,18 @@ public class SavingsCircleRepository {
      */
     public void declineInvitation(String circleId, String invitationId,
                                  OperationCallback callback) {
-        if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+        if (!validateAuthentication(callback)) {
             return;
         }
         
         String userEmail = auth.getCurrentUser().getEmail();
         Log.i(TAG, "Declining invitation: " + invitationId);
         
-        // Use batch write to update both locations
-        WriteBatch batch = db.batch();
-        
-        // Update in circle subcollection
-        batch.update(
-            db.collection(COLLECTION_CIRCLES)
-                .document(circleId)
-                .collection(COLLECTION_INVITATIONS)
-                .document(invitationId),
-            FIELD_STATUS, CircleInvitation.STATUS_DECLINED,
-            FIELD_RESPONDED_AT, System.currentTimeMillis()
-        );
-        
-        // Update in user's personal collection
-        batch.update(
-            db.collection(COLLECTION_PENDING_INVITATIONS)
-                .document(userEmail)
-                .collection(COLLECTION_INVITES)
-                .document(invitationId),
-            FIELD_STATUS, CircleInvitation.STATUS_DECLINED,
-            FIELD_RESPONDED_AT, System.currentTimeMillis()
-        );
-        
-        batch.commit()
-            .addOnSuccessListener(aVoid -> {
-                Log.i(TAG, "Invitation declined");
-                callback.onSuccess("Invitation declined");
-            })
-            .addOnFailureListener(e -> {
-                Log.e(TAG, "Error declining invitation: " + e.getMessage());
-                callback.onError(ERROR_PREFIX + e.getMessage());
-            });
+        updateInvitationStatus(circleId, invitationId, userEmail,
+            CircleInvitation.STATUS_DECLINED,
+            "Invitation declined",
+            "declining invitation",
+            callback);
     }
     
     /**

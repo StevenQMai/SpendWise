@@ -496,13 +496,7 @@ public class ChatbotViewModel extends ViewModel {
         aiService.generateTitle(firstMessage, new OllamaApiService.TitleCallback() {
             @Override
             public void onSuccess(String title) {
-                ChatConversation conversation = currentConversation.getValue();
-                if (conversation != null) {
-                    conversation.setTitle(title);
-                    chatRepository.saveConversation(conversation, null);
-                    currentConversation.setValue(conversation);
-                    Log.d(TAG, "Generated title: " + title);
-                }
+                updateCurrentConversationTitle(title, "Generated title: " + title);
             }
 
             @Override
@@ -511,6 +505,22 @@ public class ChatbotViewModel extends ViewModel {
                 // Not critical, continue with default title
             }
         });
+    }
+    
+    /**
+     * Helper method to update current conversation title
+     * Reduces duplication in title generation methods
+     * @param title The new title
+     * @param logMessage The log message to display
+     */
+    private void updateCurrentConversationTitle(String title, String logMessage) {
+        ChatConversation conversation = currentConversation.getValue();
+        if (conversation != null) {
+            conversation.setTitle(title);
+            chatRepository.saveConversation(conversation, null);
+            currentConversation.setValue(conversation);
+            Log.d(TAG, logMessage);
+        }
     }
     
     /**
@@ -524,13 +534,8 @@ public class ChatbotViewModel extends ViewModel {
                 new OllamaApiService.TitleCallback() {
                     @Override
                     public void onSuccess(String title) {
-                        ChatConversation conversation = currentConversation.getValue();
-                        if (conversation != null) {
-                            conversation.setTitle(title);
-                            chatRepository.saveConversation(conversation, null);
-                            currentConversation.setValue(conversation);
-                            Log.d(TAG, "Generated contextual title: " + title);
-                        }
+                        updateCurrentConversationTitle(title,
+                                "Generated contextual title: " + title);
                     }
 
                     @Override
