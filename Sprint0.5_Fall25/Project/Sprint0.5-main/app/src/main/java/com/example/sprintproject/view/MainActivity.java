@@ -20,11 +20,12 @@ import com.example.sprintproject.util.DateManager;
 
 import android.app.DatePickerDialog;
 import android.view.View;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import com.google.android.material.card.MaterialCardView;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -90,7 +91,7 @@ public class MainActivity extends AppCompatActivity {
             loadDashboardData();
         });
 
-        ImageButton btnCalendar = findViewById(R.id.btnCalendar);
+        MaterialCardView dateSelectorCard = findViewById(R.id.dateSelectorCard);
         tvCurrentDate = findViewById(R.id.tvCurrentDate);
         findViewById(R.id.tvTotalSpent);
         findViewById(R.id.tvRemaining);
@@ -124,8 +125,8 @@ public class MainActivity extends AppCompatActivity {
         // Set up LiveData observers
         setupObservers();
 
-        // Calendar button click listener
-        btnCalendar.setOnClickListener(v -> {
+        // Date selector card click listener
+        dateSelectorCard.setOnClickListener(v -> {
             Calendar currentDate = dateManager.getCurrentDate();
             new DatePickerDialog(
                     MainActivity.this,
@@ -152,7 +153,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Long-press to reset to system date
-        btnCalendar.setOnLongClickListener(v -> {
+        dateSelectorCard.setOnLongClickListener(v -> {
             dateManager.resetToSystemDate();
             updateDateDisplay(tvCurrentDate, dateFormat, dateManager);
             // Reload dashboard data with system date
