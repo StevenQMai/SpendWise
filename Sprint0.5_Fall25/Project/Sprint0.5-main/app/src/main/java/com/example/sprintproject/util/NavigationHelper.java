@@ -47,18 +47,7 @@ public final class NavigationHelper {
                 return true;
             }
 
-            Intent intent = null;
-            if (itemId == R.id.nav_home) {
-                intent = new Intent(activity, MainActivity.class);
-            } else if (itemId == R.id.nav_budget) {
-                intent = new Intent(activity, BudgetActivity.class);
-            } else if (itemId == R.id.nav_log) {
-                intent = new Intent(activity, ExpenseLogActivity.class);
-            } else if (itemId == R.id.nav_chat) {
-                intent = new Intent(activity, ChatbotActivity.class);
-            } else if (itemId == R.id.nav_profile) {
-                intent = new Intent(activity, SavingsCircleActivity.class);
-            }
+            Intent intent = getIntentForNavItem(activity, itemId);
 
             if (intent != null) {
                 activity.startActivity(intent);
@@ -68,5 +57,26 @@ public final class NavigationHelper {
 
             return false;
         });
+    }
+
+    /**
+     * Get the intent for a navigation item
+     * @param activity The current activity
+     * @param itemId The navigation item ID
+     * @return Intent for the selected navigation item, or null if invalid
+     */
+    private static Intent getIntentForNavItem(Activity activity, int itemId) {
+        if (itemId == R.id.nav_home) {
+            return new Intent(activity, MainActivity.class);
+        } else if (itemId == R.id.nav_budget) {
+            return new Intent(activity, BudgetActivity.class);
+        } else if (itemId == R.id.nav_log) {
+            return new Intent(activity, ExpenseLogActivity.class);
+        } else if (itemId == R.id.nav_chat) {
+            return new Intent(activity, ChatbotActivity.class);
+        } else if (itemId == R.id.nav_profile) {
+            return new Intent(activity, SavingsCircleActivity.class);
+        }
+        return null;
     }
 }

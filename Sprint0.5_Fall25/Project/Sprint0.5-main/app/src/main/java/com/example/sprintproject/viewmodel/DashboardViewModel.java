@@ -31,6 +31,7 @@ public class DashboardViewModel extends ViewModel {
     
     private final BudgetRepository budgetRepository;
     private final ExpenseRepository expenseRepository;
+    @SuppressWarnings("FieldCanBeLocal") // Used in constructor initialization
     private final SavingsCircleRepository circleRepository;
     
     // Real-time listeners

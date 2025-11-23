@@ -34,11 +34,14 @@ public class ChatbotActivity extends AppCompatActivity {
     private Button historyButton;
     private Button referenceButton;
     private RecyclerView chatRecyclerView;
+    @SuppressWarnings("FieldCanBeLocal") // Used in multiple methods, must be instance field
     private ProgressBar loadingIndicator;
     private SwipeRefreshLayout swipeRefreshLayout;
     
     private ChatbotViewModel viewModel;
+    @SuppressWarnings("FieldCanBeLocal") // Adapter must persist for RecyclerView
     private ChatMessageAdapter messageAdapter;
+    @SuppressWarnings("FieldCanBeLocal") // Maintains state across method calls
     private String selectedReferenceConversationId = null;
     private static final String PREFS_NAME = "ChatbotPrefs";
     private static final String KEY_CURRENT_CONVERSATION_ID = "current_conversation_id";
