@@ -343,28 +343,7 @@ public class ChatbotViewModel extends ViewModel {
                 + "Keep it concise.");
 
         // Add reference conversation context if provided
-        if (referenceConversationId != null && !referenceConversationId.isEmpty()) {
-            chatRepository.getConversationById(referenceConversationId, 
-                    new ChatRepository.SingleConversationCallback() {
-                        @Override
-                        public void onSuccess(ChatConversation refConversation) {
-                            if (refConversation.getSummary() != null
-                                    && !refConversation.getSummary().isEmpty()) {
-                                prompt.append("\n\nPrevious conversation context: ")
-                                      .append(refConversation.getSummary());
-                            }
-                            sendToAI(prompt.toString());
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            // Continue without reference context
-                            sendToAI(prompt.toString());
-                        }
-                    });
-        } else {
-            sendToAI(prompt.toString());
-        }
+        addReferenceContextAndSendToAI(prompt, referenceConversationId);
     }
 
     /**
@@ -380,6 +359,17 @@ public class ChatbotViewModel extends ViewModel {
         prompt.append(userInput);
 
         // Add reference conversation context if provided
+        addReferenceContextAndSendToAI(prompt, referenceConversationId);
+    }
+
+    /**
+     * Helper method to add reference conversation context and send to AI
+     * Reduces duplication in sendToAIWithContext and processGeneralQuery
+     * @param prompt The prompt being built
+     * @param referenceConversationId Optional reference conversation ID
+     */
+    private void addReferenceContextAndSendToAI(StringBuilder prompt, 
+                                                String referenceConversationId) {
         if (referenceConversationId != null && !referenceConversationId.isEmpty()) {
             chatRepository.getConversationById(referenceConversationId, 
                     new ChatRepository.SingleConversationCallback() {

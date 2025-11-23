@@ -158,8 +158,7 @@ public class SavingsCircleRepository {
      * @param callback Callback for results
      */
     public void getUserCircles(CircleCallback callback) {
-        if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+        if (!validateAuthentication(callback)) {
             return;
         }
         
@@ -170,24 +169,11 @@ public class SavingsCircleRepository {
             .whereArrayContains(FIELD_MEMBER_IDS, userId)
             .get()
             .addOnSuccessListener(queryDocumentSnapshots -> {
-                List<SavingsCircle> circles = new ArrayList<>();
-                
-                for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
-                    try {
-                        SavingsCircle circle = document.toObject(SavingsCircle.class);
-                        circles.add(circle);
-                    } catch (Exception e) {
-                        Log.e(TAG, "Error parsing circle: " + e.getMessage());
-                    }
-                }
-                
+                List<SavingsCircle> circles = parseCirclesFromSnapshot(queryDocumentSnapshots);
                 Log.i(TAG, LOG_FETCHED + circles.size() + " circles");
                 callback.onSuccess(circles);
             })
-            .addOnFailureListener(e -> {
-                Log.e(TAG, "Error fetching circles: " + e.getMessage());
-                callback.onError(ERROR_PREFIX + e.getMessage());
-            });
+            .addOnFailureListener(e -> handleFirestoreError(e, "fetching circles", callback));
     }
     
     /**
@@ -196,8 +182,7 @@ public class SavingsCircleRepository {
      * @param callback Callback for result
      */
     public void getCircleById(String circleId, SingleCircleCallback callback) {
-        if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+        if (!validateAuthentication(callback)) {
             return;
         }
         
@@ -218,10 +203,72 @@ public class SavingsCircleRepository {
                     callback.onError(ERROR_CIRCLE_NOT_FOUND);
                 }
             })
-            .addOnFailureListener(e -> {
-                Log.e(TAG, "Error fetching circle: " + e.getMessage());
-                callback.onError(ERROR_PREFIX + e.getMessage());
-            });
+            .addOnFailureListener(e -> handleFirestoreError(e, "fetching circle", callback));
+    }
+    
+    // Helper methods to reduce duplication
+    
+    /**
+     * Validate user authentication for operations
+     * @param callback Callback to notify if authentication fails
+     * @return true if authenticated, false otherwise
+     */
+    private boolean validateAuthentication(Object callback) {
+        if (auth.getCurrentUser() == null) {
+            if (callback instanceof OperationCallback) {
+                ((OperationCallback) callback).onError(ERROR_USER_NOT_AUTHENTICATED);
+            } else if (callback instanceof CircleCallback) {
+                ((CircleCallback) callback).onError(ERROR_USER_NOT_AUTHENTICATED);
+            } else if (callback instanceof SingleCircleCallback) {
+                ((SingleCircleCallback) callback).onError(ERROR_USER_NOT_AUTHENTICATED);
+            } else if (callback instanceof InvitationCallback) {
+                ((InvitationCallback) callback).onError(ERROR_USER_NOT_AUTHENTICATED);
+            }
+            return false;
+        }
+        return true;
+    }
+    
+    /**
+     * Parse circles from Firestore QuerySnapshot
+     * @param queryDocumentSnapshots The snapshot to parse
+     * @return List of SavingsCircle objects
+     */
+    private List<SavingsCircle> parseCirclesFromSnapshot(
+            com.google.firebase.firestore.QuerySnapshot queryDocumentSnapshots) {
+        List<SavingsCircle> circles = new ArrayList<>();
+        
+        for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
+            try {
+                SavingsCircle circle = document.toObject(SavingsCircle.class);
+                circles.add(circle);
+            } catch (Exception e) {
+                Log.e(TAG, "Error parsing circle: " + e.getMessage());
+            }
+        }
+        
+        return circles;
+    }
+    
+    /**
+     * Handle Firestore errors with consistent logging and callbacks
+     * @param e The exception
+     * @param operation Description of the operation
+     * @param callback The callback to notify
+     */
+    private void handleFirestoreError(Exception e, String operation, Object callback) {
+        Log.e(TAG, "Error " + operation + ": " + e.getMessage());
+        String errorMessage = ERROR_PREFIX + e.getMessage();
+        
+        if (callback instanceof OperationCallback) {
+            ((OperationCallback) callback).onError(errorMessage);
+        } else if (callback instanceof CircleCallback) {
+            ((CircleCallback) callback).onError(errorMessage);
+        } else if (callback instanceof SingleCircleCallback) {
+            ((SingleCircleCallback) callback).onError(errorMessage);
+        } else if (callback instanceof InvitationCallback) {
+            ((InvitationCallback) callback).onError(errorMessage);
+        }
     }
     
     /**

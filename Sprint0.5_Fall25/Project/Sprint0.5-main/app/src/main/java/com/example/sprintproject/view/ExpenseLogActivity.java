@@ -187,12 +187,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Set this activity as current for showing budget warnings
-        com.example.sprintproject.service.BudgetWarningService.getInstance()
-            .setCurrentActivity(this);
-        // Set this activity as current for showing savings circle warnings
-        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
-            .setCurrentActivity(this);
+        com.example.sprintproject.util.ActivityLifecycleHelper.setupWarningServices(this);
         Log.d(TAG, "onResume called, isFirstLoad: " + isFirstLoad);
 
         // Only fetch on resume if this is NOT the first load
@@ -207,11 +202,7 @@ public class ExpenseLogActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        // Clear activity reference when paused
-        com.example.sprintproject.service.BudgetWarningService.getInstance()
-            .clearCurrentActivity();
-        com.example.sprintproject.service.SavingsCircleWarningService.getInstance()
-            .clearCurrentActivity();
+        com.example.sprintproject.util.ActivityLifecycleHelper.clearWarningServices();
         Log.d(TAG, "onPause called");
     }
 
