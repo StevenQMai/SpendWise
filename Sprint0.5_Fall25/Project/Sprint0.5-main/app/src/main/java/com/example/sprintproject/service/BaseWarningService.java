@@ -4,11 +4,13 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Animation;
 import android.view.animation.TranslateAnimation;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -116,6 +118,13 @@ public abstract class BaseWarningService<T> {
             
             ViewGroup rootView = currentActivity.findViewById(android.R.id.content);
             if (rootView != null) {
+                // Create layout parameters for banner-sized view at the top
+                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT);
+                params.gravity = Gravity.TOP;
+                bannerView.setLayoutParams(params);
+                
                 rootView.addView(bannerView, 0);
                 currentBannerView = bannerView;
                 
