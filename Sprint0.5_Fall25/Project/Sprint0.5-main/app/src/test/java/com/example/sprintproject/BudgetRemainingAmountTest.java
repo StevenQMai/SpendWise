@@ -228,6 +228,41 @@ public class BudgetRemainingAmountTest {
         double realityGoal = testBudget.getRemainingAmount();
         assertEquals("The remaining should reset back to the orgial total after the amount is spent/reset! ", expectedGoal, realityGoal, 0.01);
     }
+    @Test
+    public void testUpdateSpentAmountAccumulates() {
+        testBudget.setTotalAmount(1000.0);
+
+        testBudget.updateSpentAmount(50.0);
+        assertEquals(50.0, testBudget.getCurrentSpent(), 0.01);
+
+        testBudget.updateSpentAmount(25.5);
+        assertEquals(75.5, testBudget.getCurrentSpent(), 0.01);
+
+        testBudget.updateSpentAmount(124.5);
+        assertEquals(200.0, testBudget.getCurrentSpent(), 0.01);
+    }
+
+    @Test
+    public void testUpdateSpentAmountWithNegativeInput() {
+        testBudget.setTotalAmount(500.0);
+        testBudget.setCurrentSpent(100.0);
+
+        testBudget.updateSpentAmount(-50.0);
+
+        assertEquals("Spent should decrease when adding negative numbers",
+                50.0, testBudget.getCurrentSpent(), 0.01);
+    }
+
+    @Test
+    public void testUpdateRemainingAmountClampToZero() {
+        testBudget.setTotalAmount(100.0);
+        testBudget.setCurrentSpent(500.0); // overspent
+
+        testBudget.updateRemainingAmount();
+
+        assertTrue("Remaining should be <= 0 when overspent",
+                testBudget.getRemainingAmount() <= 0);
+    }
 
 
     }
