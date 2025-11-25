@@ -6,6 +6,8 @@ import static org.junit.Assert.*;
 
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.model.Expense;
+import com.example.sprintproject.model.ChatMessage;
+import com.example.sprintproject.service.CommandParser;
 
 /**
  * Example local unit test, which will execute on the development machine (host).
@@ -180,6 +182,71 @@ public class ExampleUnitTest {
         // valid goal amount
         amountError = InputValidator.validateGoalAmount("5000");
         assertNull("Valid goal amount should return null", amountError);
+    }
+
+    // Chatbot Functionality Tests
+    // Tests command detection logic for chatbot custom commands
+    @Test
+    public void testCommandParserWeeklySummaryDetection() {
+        // Test various weekly summary command formats
+        CommandParser.CommandType result1 = CommandParser.detectCommand("summarize my spending this week");
+        assertEquals("Should detect weekly summary command", 
+                CommandParser.CommandType.WEEKLY_SUMMARY, result1);
+        
+        CommandParser.CommandType result2 = CommandParser.detectCommand("Can you give me a summary of my weekly expenses?");
+        assertEquals("Should detect weekly summary with different wording", 
+                CommandParser.CommandType.WEEKLY_SUMMARY, result2);
+        
+        CommandParser.CommandType result3 = CommandParser.detectCommand("Show me my spending last week");
+        assertEquals("Should detect weekly summary for last week", 
+                CommandParser.CommandType.WEEKLY_SUMMARY, result3);
+        
+        // Test that non-weekly commands return different types
+        CommandParser.CommandType result4 = CommandParser.detectCommand("How are my budgets doing?");
+        assertEquals("Should detect budget status command", 
+                CommandParser.CommandType.BUDGET_STATUS, result4);
+        
+        // Test general query for unrelated input
+        CommandParser.CommandType result5 = CommandParser.detectCommand("What is the weather today?");
+        assertEquals("Should return general query for unrelated input", 
+                CommandParser.CommandType.GENERAL_QUERY, result5);
+    }
+
+    // Tests ChatMessage model creation and role validation
+    @Test
+    public void testChatMessageCreationAndRoleValidation() {
+        String conversationId = "conv123";
+        String userContent = "What is my spending summary?";
+        String assistantContent = "Here is your spending summary...";
+        
+        // Test user message creation
+        ChatMessage userMessage = new ChatMessage(conversationId, "user", userContent);
+        assertEquals("User message should have correct conversation ID", 
+                conversationId, userMessage.getConversationId());
+        assertEquals("User message should have correct role", 
+                "user", userMessage.getRole());
+        assertEquals("User message should have correct content", 
+                userContent, userMessage.getContent());
+        assertFalse("User message should not be marked as error", 
+                userMessage.isError());
+        assertTrue("User message should have timestamp set", 
+                userMessage.getTimestamp() > 0);
+        
+        // Test assistant message creation
+        ChatMessage assistantMessage = new ChatMessage(conversationId, "assistant", assistantContent);
+        assertEquals("Assistant message should have correct role", 
+                "assistant", assistantMessage.getRole());
+        assertEquals("Assistant message should have correct content", 
+                assistantContent, assistantMessage.getContent());
+        assertFalse("Assistant message should not be marked as error by default", 
+                assistantMessage.isError());
+        
+        // Test error message creation
+        ChatMessage errorMessage = new ChatMessage(conversationId, "assistant", "Error occurred", true);
+        assertTrue("Error message should be marked as error", 
+                errorMessage.isError());
+        assertEquals("Error message should have correct role", 
+                "assistant", errorMessage.getRole());
     }
 }
 
