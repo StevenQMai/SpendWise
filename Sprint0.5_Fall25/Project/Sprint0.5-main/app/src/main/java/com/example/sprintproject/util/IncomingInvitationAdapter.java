@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Adapter for displaying incoming circle invitations with accept/decline buttons
+ * Adapter for displaying incoming circle invitations with accepting/declining buttons
  */
 public class IncomingInvitationAdapter extends
         RecyclerView.Adapter<IncomingInvitationAdapter.InvitationViewHolder> {

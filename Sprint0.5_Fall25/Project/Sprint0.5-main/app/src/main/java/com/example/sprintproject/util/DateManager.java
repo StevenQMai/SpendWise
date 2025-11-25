@@ -6,9 +6,9 @@ import android.content.SharedPreferences;
 import java.util.Calendar;
 
 /**
- * Singleton utility for managing app-wide custom date functionality.
- * Allows setting a custom "current date" that persists across activities and app restarts.
- * Used for testing expense validation, budget rollovers, and other date-dependent features.
+ * Singleton utility for managing app-wide custom date functionality .
+ * Allows setting a custom "current date" that persists across activities and app restarts .
+ * Used for testing expense validation, budget rollovers, and other date-dependent features .
  */
 public class DateManager {
     private static final String PREFS_NAME = "DateManagerPrefs";
@@ -27,9 +27,9 @@ public class DateManager {
     }
 
     /**
-     * Get singleton instance of DateManager
-     * @param context application context
-     * @return the singleton instance
+     * Get singleton instance of DateManager .
+     * @param context application context .
+     * @return the singleton instance .
      */
     public static synchronized DateManager getInstance(Context context) {
         if (instance == null) {
@@ -39,7 +39,7 @@ public class DateManager {
     }
 
     /**
-     * Load custom date from SharedPreferences
+     * Load custom date from SharedPreferences .
      */
     private void loadCustomDate() {
         isCustomDateSet = prefs.getBoolean(KEY_IS_CUSTOM, false);
@@ -74,7 +74,7 @@ public class DateManager {
     }
 
     /**
-     * Set a custom date using a Calendar instance
+     * Set a custom date using a Calendar instance .
      * @param calendar the calendar to use as custom date
      */
     public void setCustomDate(Calendar calendar) {
@@ -86,13 +86,13 @@ public class DateManager {
     }
 
     /**
-     * Reset to using the actual system date
+     * Reset to using the actual system date .
      */
     public void resetToSystemDate() {
         isCustomDateSet = false;
         customDate = null;
 
-        // Clear from SharedPreferences
+        // Clear from SharedPreferences .
         prefs.edit()
                 .remove(KEY_CUSTOM_DATE)
                 .putBoolean(KEY_IS_CUSTOM, false)
@@ -100,7 +100,7 @@ public class DateManager {
     }
 
     /**
-     * Check if a custom date is currently set
+     * Check if a custom date is currently set .
      * @return true if custom date is active
      */
     public boolean isCustomDateSet() {
@@ -108,12 +108,12 @@ public class DateManager {
     }
 
     /**
-     * Get the current date (custom if set, otherwise system date)
+     * Get the current date (custom if set, otherwise system date) .
      * @return Calendar instance representing the current date
      */
     public Calendar getCurrentDate() {
         if (isCustomDateSet && customDate != null) {
-            // Return a copy to prevent external modification
+            // Return a copy to prevent external modification .
             Calendar copy = Calendar.getInstance();
             copy.setTimeInMillis(customDate.getTimeInMillis());
             return copy;
@@ -123,7 +123,7 @@ public class DateManager {
     }
 
     /**
-     * Get the current time in milliseconds (custom if set, otherwise system time)
+     * Get the current time in milliseconds (custom if set, otherwise system time) .
      * @return time in milliseconds
      */
     public long getCurrentTimeMillis() {

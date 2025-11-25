@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Adapter for displaying expenses linked to a savings circle
+ * Adapter for displaying expenses linked to a savings circle .
  */
 public class LinkedExpenseAdapter extends
         RecyclerView.Adapter<LinkedExpenseAdapter.ExpenseViewHolder> {
