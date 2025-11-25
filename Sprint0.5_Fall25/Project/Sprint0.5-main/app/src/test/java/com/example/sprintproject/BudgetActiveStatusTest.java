@@ -35,5 +35,38 @@ public class BudgetActiveStatusTest {
         budget.setEndDate(cal.getTimeInMillis());
         assertFalse(budget.isActive());
     }
+
+    @Test
+
+    public void testIsActiveWhenTodayEnds() {
+        Budget budget = new Budget();
+
+
+        Calendar cal = Calendar.getInstance();
+        long today = cal.getTimeInMillis();
+
+        cal.add(Calendar.DAY_OF_MONTH, -5);
+        budget.setStartDate(cal.getTimeInMillis());
+
+        budget.setEndDate(today);
+
+        assertTrue(budget.isActive());
+    }
+
+    @Test
+
+    public void testIsActiveIncludes2DatesPrev() {
+        Budget budget = new Budget();
+
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -10);
+        budget.setStartDate(cal.getTimeInMillis());
+
+        cal.add(Calendar.DAY_OF_MONTH, -3);
+        budget.setEndDate(cal.getTimeInMillis());
+        assertFalse(budget.isActive());
+    }
+
+
 }
 
