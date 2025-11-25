@@ -9,6 +9,7 @@
     <color name="surface_background">#FEF7FF</color>
     <color name="surface_card">#FFFFFF</color> <!-- Card backgrounds - white -->
     <color name="surface_elevated">#FFFFFF</color> <!-- Elevated surfaces like input bars - white -->
+    <color name="divider_color">#E0E0E0</color> <!-- Divider color - light gray -->
     
     <!-- Budget Status Colors -->
     <color name="budget_remaining_positive">#4CAF50</color> <!-- Material Green - matches BudgetAdapter -->

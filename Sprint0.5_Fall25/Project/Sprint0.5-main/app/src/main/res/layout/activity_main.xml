@@ -156,7 +156,8 @@
                     android:layout_marginBottom="16dp"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="4dp"
-                    app:cardUseCompatPadding="true">
+                    app:cardUseCompatPadding="true"
+                    app:cardBackgroundColor="@color/surface_card">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -208,7 +209,7 @@
                             android:id="@+id/categoryDivider"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:background="#E0E0E0"
+                            android:background="@color/divider_color"
                             android:visibility="gone" />
 
                         <!-- RecyclerView for Categories -->

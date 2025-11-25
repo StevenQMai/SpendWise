@@ -21,6 +21,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.CategoryBudgetAdapter;
+import com.example.sprintproject.util.DashboardCircleAdapter;
 import com.example.sprintproject.util.DateManager;
 
 import android.app.DatePickerDialog;
@@ -67,6 +68,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean isCategoryExpanded = false;
     private PieChart pieChart;
     private BarChart barChart;
+    private RecyclerView savingsCirclesRecyclerView;
+    private DashboardCircleAdapter savingsCircleAdapter;
+    private TextView emptyCirclesText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +129,15 @@ public class MainActivity extends AppCompatActivity {
         
         // Set up collapsible category breakdown
         categoryBreakdownHeader.setOnClickListener(v -> toggleCategoryExpanded());
+        
+        // Set up savings circles RecyclerView
+        savingsCirclesRecyclerView = findViewById(R.id.savingsCirclesRecyclerView);
+        emptyCirclesText = findViewById(R.id.emptyCirclesText);
+        savingsCircleAdapter = new DashboardCircleAdapter(this);
+        LinearLayoutManager savingsLayoutManager = new LinearLayoutManager(this);
+        savingsCirclesRecyclerView.setLayoutManager(savingsLayoutManager);
+        savingsCirclesRecyclerView.setAdapter(savingsCircleAdapter);
+        savingsCirclesRecyclerView.setHasFixedSize(false);
         
         dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
@@ -212,6 +225,16 @@ public class MainActivity extends AppCompatActivity {
         viewModel.getCategoryBreakdown().observe(this, categoryData -> {
             if (categoryData != null) {
                 updateCategoryBreakdown(categoryData);
+            }
+        });
+        
+        // Observe savings circles
+        viewModel.getSavingsCircles().observe(this, circles -> {
+            if (circles != null) {
+                savingsCircleAdapter.setCircles(circles);
+                boolean isEmpty = circles.isEmpty();
+                emptyCirclesText.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+                savingsCirclesRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
             }
         });
 
