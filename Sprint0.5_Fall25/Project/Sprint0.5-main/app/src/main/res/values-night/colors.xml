@@ -4,6 +4,7 @@
     <color name="surface_background">#1C1B1F</color>
     <color name="surface_card">#2C2B2F</color> <!-- Card backgrounds - slightly lighter than surface_background -->
     <color name="surface_elevated">#2C2B2F</color> <!-- Elevated surfaces like input bars - slightly lighter than surface_background -->
+    <color name="divider_color">#404040</color> <!-- Divider color - dark gray for visibility -->
     
     <!-- Budget Status Colors - Dark Mode -->
     <color name="budget_remaining_positive">#66BB6A</color> <!-- Lighter green for dark mode -->

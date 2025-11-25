@@ -197,6 +197,20 @@ public class DashboardViewModel extends ViewModel {
                         // If expense listener fails, budget listener will handle updates
                     }
                 });
+        
+        // Load savings circles for the dashboard
+        circleRepository.getUserCircles(new SavingsCircleRepository.CircleCallback() {
+            @Override
+            public void onSuccess(List<SavingsCircle> circles) {
+                savingsCircles.setValue(circles);
+            }
+            
+            @Override
+            public void onError(String error) {
+                // Set empty list on error
+                savingsCircles.setValue(new ArrayList<>());
+            }
+        });
     }
     
     /**
