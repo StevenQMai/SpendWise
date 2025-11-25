@@ -4,17 +4,17 @@ import com.example.sprintproject.model.CircleMember;
 import com.example.sprintproject.model.SavingsCircle;
 
 /**
- * Factory for creating CircleMember objects.
- * Implements Factory pattern by centralizing object creation logic.
+ * Factory for creating CircleMember objects .
+ * Implements Factory pattern by centralizing object creation logic .
  */
 public class CircleMemberFactory {
     
     private CircleMemberFactory() {
-        // Private constructor to prevent instantiation
+        // Private constructor to prevent instantiation .
     }
     
     /**
-     * Create a new CircleMember for a user accepting an invitation
+     * Create a new CircleMember for a user accepting an invitation .
      * @param userId User ID
      * @param circleId Circle ID
      * @param userEmail User's email

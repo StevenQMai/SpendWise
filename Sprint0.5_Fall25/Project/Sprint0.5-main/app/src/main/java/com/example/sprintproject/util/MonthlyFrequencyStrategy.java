@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /**
  * Monthly frequency strategy - calculates month-long challenge periods.
- * Implements Strategy pattern for monthly savings challenges.
+ * Implements Strategy pattern for monthly savings challenges .
  */
 public class MonthlyFrequencyStrategy implements FrequencyStrategy {
     
