@@ -2,5 +2,20 @@
 <resources>
     <!-- Material 3 Surface Colors - Dark Mode -->
     <color name="surface_background">#1C1B1F</color>
+    
+    <!-- Budget Status Colors - Dark Mode -->
+    <color name="budget_remaining_positive">#66BB6A</color> <!-- Lighter green for dark mode -->
+    <color name="budget_over_limit">#EF5350</color> <!-- Lighter red for dark mode -->
+    
+    <!-- Chat Message Colors - Dark Mode -->
+    <color name="user_message_background">#7B68EE</color> <!-- Lighter purple for dark mode -->
+    <color name="assistant_message_background">#2E4A2E</color> <!-- Dark green background for dark mode -->
+    <color name="error_background">#4A1F1F</color> <!-- Dark red background for dark mode -->
+    <color name="error_text">#FF6B6B</color> <!-- Light red text for dark mode -->
+    
+    <!-- Chart Colors - Dark Mode -->
+    <color name="chart_text_color">#FFFFFF</color> <!-- White text for charts in dark mode -->
+    <color name="chart_secondary_text_color">#B0B0B0</color> <!-- Light gray for secondary chart text -->
+    <color name="chart_entry_label_color">#FFFFFF</color> <!-- White for chart entry labels -->
 </resources>
 

@@ -1,6 +1,7 @@
 package com.example.sprintproject.view;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -10,8 +11,12 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.repository.UserRepository;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.DashboardViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.firebase.auth.FirebaseAuth;
 
 import android.widget.Button;
 import com.example.sprintproject.util.AppUtils;
@@ -67,6 +72,10 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_main);
 
         // Initialize ViewModel
@@ -83,6 +92,9 @@ public class MainActivity extends AppCompatActivity {
 
         Button btnLogout = findViewById(R.id.btnLogout);
         btnLogout.setOnClickListener(v -> AppUtils.logoutAndRestart(this));
+        
+        // Set up dark mode toggle
+        setupDarkModeToggle();
 
         // Initialize SwipeRefreshLayout
         SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
@@ -343,6 +355,49 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
+     * Set up dark mode toggle switch
+     */
+    private void setupDarkModeToggle() {
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        SwitchMaterial darkModeSwitch = findViewById(R.id.darkModeSwitch);
+        
+        // Set initial state based on current theme
+        boolean isDarkMode = themeManager.getCurrentTheme() == ThemeManager.MODE_DARK;
+        darkModeSwitch.setChecked(isDarkMode);
+        
+        // Handle toggle
+        darkModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            int newMode = isChecked ? ThemeManager.MODE_DARK : ThemeManager.MODE_LIGHT;
+            themeManager.setTheme(newMode);
+            
+            // Save to database if user is logged in
+            com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (currentUser != null) {
+                String userId = currentUser.getUid();
+                String themePreference = isChecked ? ThemeManager.PREFERENCE_DARK : ThemeManager.PREFERENCE_LIGHT;
+                
+                UserRepository.getInstance().updateUserThemePreference(userId, themePreference,
+                    new UserRepository.OperationCallback() {
+                        @Override
+                        public void onSuccess(String message) {
+                            // Theme preference saved successfully
+                        }
+                        
+                        @Override
+                        public void onError(String error) {
+                            // Log error but don't block UI
+                            android.util.Log.e("MainActivity", "Error saving theme preference: " + error);
+                        }
+                    });
+            }
+            
+            // Apply theme immediately by recreating activity
+            AppCompatDelegate.setDefaultNightMode(newMode);
+            recreate();
+        });
+    }
+
+    /**
      * Toggle the category breakdown expanded/collapsed state
      */
     private void toggleCategoryExpanded() {
@@ -446,6 +501,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        
         PieDataSet dataSet = new PieDataSet(entries, "");
         
         // Set consistent colors from ViewModel
@@ -468,7 +525,7 @@ public class MainActivity extends AppCompatActivity {
         pieChart.getDescription().setEnabled(false);
         pieChart.setDrawEntryLabels(true);
         pieChart.setEntryLabelTextSize(10f);
-        pieChart.setEntryLabelColor(android.graphics.Color.BLACK);
+        pieChart.setEntryLabelColor(themeManager.getChartEntryLabelColor(this));
         
         // Configure legend to show only entry labels (category names), not dataset label
         pieChart.getLegend().setEnabled(true);
@@ -483,6 +540,7 @@ public class MainActivity extends AppCompatActivity {
         pieChart.getLegend().setYOffset(10f);
         pieChart.getLegend().setXOffset(0f);
         pieChart.getLegend().setTextSize(12f);
+        pieChart.getLegend().setTextColor(themeManager.getChartTextColor(this));
         
         // Animate
         pieChart.animateY(1000);
@@ -505,11 +563,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        
         // Create dataset for spent (bottom of stack - solid color)
         BarDataSet spentDataSet = new BarDataSet(spentEntries, "Spent");
         spentDataSet.setColors(colors);
         spentDataSet.setValueTextSize(10f);
-        spentDataSet.setValueTextColor(android.graphics.Color.BLACK);
+        spentDataSet.setValueTextColor(themeManager.getChartTextColor(this));
         spentDataSet.setDrawValues(true);
         
         // Create dataset for budget (top of stack - lighter color)
@@ -520,7 +580,7 @@ public class MainActivity extends AppCompatActivity {
         }
         budgetDataSet.setColors(budgetColors);
         budgetDataSet.setValueTextSize(10f);
-        budgetDataSet.setValueTextColor(android.graphics.Color.GRAY);
+        budgetDataSet.setValueTextColor(themeManager.getChartSecondaryTextColor(this));
         budgetDataSet.setDrawValues(true);
         
         // Create stacked bar data
@@ -544,10 +604,12 @@ public class MainActivity extends AppCompatActivity {
         barChart.getXAxis().setAxisMinimum(-0.5f);
         barChart.getXAxis().setAxisMaximum(labels.size() - 0.5f);
         barChart.getXAxis().setLabelCount(labels.size(), false);
+        barChart.getXAxis().setTextColor(themeManager.getChartTextColor(this));
         
         // Configure Y axis
         barChart.getAxisLeft().setDrawGridLines(true);
         barChart.getAxisLeft().setAxisMinimum(0f);
+        barChart.getAxisLeft().setTextColor(themeManager.getChartTextColor(this));
         barChart.getAxisRight().setEnabled(false);
         
         // Configure legend
@@ -560,6 +622,7 @@ public class MainActivity extends AppCompatActivity {
             com.github.mikephil.charting.components.Legend.LegendOrientation.HORIZONTAL);
         barChart.getLegend().setDrawInside(false);
         barChart.getLegend().setYOffset(10f);
+        barChart.getLegend().setTextColor(themeManager.getChartTextColor(this));
         
         // Animate
         barChart.animateY(1000);

@@ -6,6 +6,7 @@ public class User {
     private String email;
     private String displayName;
     private long createdAt;
+    private String themePreference;
 
     // Default constructor required for Firebase
     public User() {
@@ -66,6 +67,14 @@ public class User {
         this.createdAt = createdAt;
     }
 
+    public String getThemePreference() {
+        return themePreference;
+    }
+
+    public void setThemePreference(String themePreference) {
+        this.themePreference = themePreference;
+    }
+
     @Override
     public String toString() {
         return "User{"
@@ -74,6 +83,7 @@ public class User {
                 + ", email='" + email + '\''
                 + ", displayName='" + displayName + '\''
                 + ", createdAt=" + createdAt
+                + ", themePreference='" + themePreference + '\''
                 + '}';
     }
 

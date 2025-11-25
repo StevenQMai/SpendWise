@@ -14,9 +14,11 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.sprintproject.R;
 import com.example.sprintproject.repository.AuthRepository;
 import com.example.sprintproject.repository.UserRepository;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -34,6 +36,19 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         FirebaseApp.initializeApp(this);
+        
+        // Apply theme before setting content view
+        // Check if user is already logged in to fetch their theme preference
+        com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser != null) {
+            // User is logged in, fetch theme preference from database
+            fetchAndApplyUserTheme(currentUser.getUid());
+        } else {
+            // Not logged in, use SharedPreferences (defaults to Light Mode)
+            ThemeManager themeManager = ThemeManager.getInstance(this);
+            themeManager.applyTheme(this);
+        }
+        
         setContentView(R.layout.activity_login);
 
         // Initialize UI components
@@ -46,7 +61,15 @@ public class LoginActivity extends AppCompatActivity {
 
         loginViewModel.getAuthResult().observe(this, authResult -> {
             if (authResult.isSuccess()) {
-                ensureUserDocumentExists();  // ADD THIS LINE
+                ensureUserDocumentExists();
+                
+                // Fetch and apply user's theme preference from database
+                com.google.firebase.auth.FirebaseUser loggedInUser = 
+                        AuthRepository.getInstance().getCurrentUser();
+                if (loggedInUser != null) {
+                    fetchAndApplyUserTheme(loggedInUser.getUid());
+                }
+                
                 Toast.makeText(LoginActivity.this, authResult.getMessage(),
                         Toast.LENGTH_SHORT).show();
                 startActivity(new Intent(LoginActivity.this, MainActivity.class));
@@ -173,6 +196,35 @@ public class LoginActivity extends AppCompatActivity {
                         }
                     });
         }
+    }
+
+    /**
+     * Fetch user's theme preference from database and apply it
+     * @param userId the user ID
+     */
+    private void fetchAndApplyUserTheme(String userId) {
+        UserRepository.getInstance().getUserThemePreference(userId,
+                new UserRepository.ThemeCallback() {
+                    @Override
+                    public void onSuccess(String themePreference) {
+                        ThemeManager themeManager = ThemeManager.getInstance(LoginActivity.this);
+                        if (themePreference != null) {
+                            // User has a saved preference, apply it
+                            themeManager.setThemeFromPreference(themePreference);
+                        } else {
+                            // No preference saved, use SharedPreferences (defaults to Light Mode)
+                            themeManager.applyTheme(LoginActivity.this);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String error) {
+                        // On error, use SharedPreferences (defaults to Light Mode)
+                        Log.e(TAG, "Error fetching theme preference: " + error);
+                        ThemeManager themeManager = ThemeManager.getInstance(LoginActivity.this);
+                        themeManager.applyTheme(LoginActivity.this);
+                    }
+                });
     }
 }
 

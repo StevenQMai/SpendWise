@@ -17,6 +17,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.example.sprintproject.R;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.BudgetAdapter;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.util.ViewUtils;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -48,6 +49,10 @@ public class BudgetActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate started");
+
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
 
         try {
             setContentView(R.layout.activity_budget);

@@ -20,6 +20,7 @@ import com.example.sprintproject.R;
 import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.repository.BudgetRepository;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.ExpenseViewModel;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -69,6 +70,11 @@ public class ExpenseDetailsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_expense_details);
 
         // Get expense ID from intent

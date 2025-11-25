@@ -27,6 +27,7 @@ import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.repository.ExpenseRepository;
 import com.example.sprintproject.util.ExpenseAdapter;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 
 import android.content.Intent;
@@ -79,6 +80,11 @@ public class BudgetDetailsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_budget_details);
 
         // Gets budget ID from intent

@@ -27,6 +27,7 @@ import com.example.sprintproject.util.DateManager;
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.util.LinkedExpenseAdapter;
 import com.example.sprintproject.util.PendingInvitationAdapter;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.SavingsCircleViewModel;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -80,6 +81,11 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_savings_circle_details);
         
         // Get circle ID from intent

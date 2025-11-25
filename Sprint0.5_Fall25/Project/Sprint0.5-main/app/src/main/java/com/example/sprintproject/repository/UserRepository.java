@@ -123,6 +123,65 @@ public class UserRepository {
     }
 
     /**
+     * Update user's theme preference in Firestore
+     * @param userId the user ID
+     * @param themePreference the theme preference ("light" or "dark")
+     * @param callback callback for operation result
+     */
+    public void updateUserThemePreference(String userId, String themePreference,
+                                         OperationCallback callback) {
+        if (userId == null || themePreference == null) {
+            callback.onError("User ID or theme preference is null");
+            return;
+        }
+
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .update("themePreference", themePreference)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "Theme preference updated successfully");
+                    callback.onSuccess("Theme preference updated");
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating theme preference: " + e.getMessage());
+                    callback.onError("Error updating theme preference: " + e.getMessage());
+                });
+    }
+
+    /**
+     * Get user's theme preference from Firestore
+     * @param userId the user ID
+     * @param callback callback for fetching the theme preference
+     */
+    public void getUserThemePreference(String userId, ThemeCallback callback) {
+        if (userId == null) {
+            callback.onError("User ID is null");
+            return;
+        }
+
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        String themePreference = documentSnapshot.getString("themePreference");
+                        if (themePreference != null) {
+                            callback.onSuccess(themePreference);
+                        } else {
+                            // No theme preference set, return null to use default
+                            callback.onSuccess(null);
+                        }
+                    } else {
+                        callback.onError("User not found");
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error fetching theme preference: " + e.getMessage());
+                    callback.onError("Error fetching theme preference: " + e.getMessage());
+                });
+    }
+
+    /**
      * Callback interface for user operations (create, update, delete)
      */
     public interface OperationCallback {
@@ -135,6 +194,14 @@ public class UserRepository {
      */
     public interface UserCallback {
         void onSuccess(User user);
+        void onError(String error);
+    }
+
+    /**
+     * Callback interface for fetching theme preference
+     */
+    public interface ThemeCallback {
+        void onSuccess(String themePreference); // null if not set
         void onError(String error);
     }
 }
