@@ -38,7 +38,7 @@
                 android:text="Expense Name"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:textColor="#333333"
+                android:textColor="@color/text_primary"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
@@ -54,7 +54,7 @@
                     android:layout_height="wrap_content"
                     android:text="Category"
                     android:textSize="12sp"
-                    android:textColor="#666666"
+                    android:textColor="@color/text_secondary"
                     android:layout_marginEnd="8dp" />
 
                 <TextView
@@ -62,7 +62,7 @@
                     android:layout_height="wrap_content"
                     android:text="•"
                     android:textSize="12sp"
-                    android:textColor="#999999"
+                    android:textColor="@color/text_tertiary"
                     android:layout_marginEnd="8dp" />
 
                 <TextView
@@ -71,7 +71,7 @@
                     android:layout_height="wrap_content"
                     android:text="Jan 1, 2025"
                     android:textSize="12sp"
-                    android:textColor="#999999" />
+                    android:textColor="@color/text_tertiary" />
 
             </LinearLayout>
 

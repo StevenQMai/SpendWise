@@ -7,6 +7,8 @@
 
     <!-- Material 3 Surface Colors - Light Mode -->
     <color name="surface_background">#FEF7FF</color>
+    <color name="surface_card">#FFFFFF</color> <!-- Card backgrounds - white -->
+    <color name="surface_elevated">#FFFFFF</color> <!-- Elevated surfaces like input bars - white -->
     
     <!-- Budget Status Colors -->
     <color name="budget_remaining_positive">#4CAF50</color> <!-- Material Green - matches BudgetAdapter -->
@@ -17,4 +19,11 @@
     <color name="assistant_message_background">#E8F5E9</color> <!-- AI messages - light green -->
     <color name="error_background">#FFEBEE</color> <!-- Error messages - light red -->
     <color name="error_text">#C62828</color> <!-- Error text - dark red -->
+    
+    <!-- Theme-Aware Text Colors - Light Mode -->
+    <color name="text_primary">#1A1A1A</color> <!-- Primary text - near black -->
+    <color name="text_secondary">#666666</color> <!-- Secondary text - medium gray -->
+    <color name="text_tertiary">#999999</color> <!-- Tertiary text - light gray -->
+    <color name="text_hint">#B0B0B0</color> <!-- Hint text - very light gray -->
+    <color name="text_on_surface">#1A1A1A</color> <!-- Text on surface backgrounds -->
 </resources>

@@ -23,7 +23,7 @@
             android:text="Circle Name"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="#333333"
+            android:textColor="@color/text_primary"
             android:layout_marginBottom="4dp" />
 
         <!-- Inviter Email -->
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:text="From: inviter@example.com"
             android:textSize="14sp"
-            android:textColor="#666666"
+            android:textColor="@color/text_secondary"
             android:layout_marginBottom="4dp" />
 
         <!-- Invitation Date -->
@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:text="Invited: Jan 1, 2025"
             android:textSize="12sp"
-            android:textColor="#999999"
+            android:textColor="@color/text_tertiary"
             android:layout_marginBottom="12dp" />
 
         <!-- Action Buttons -->

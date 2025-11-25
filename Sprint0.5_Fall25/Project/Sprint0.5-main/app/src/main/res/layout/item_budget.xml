@@ -40,7 +40,7 @@
                 android:text="Budget Title"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#333333"
+                android:textColor="@color/text_primary"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
@@ -52,7 +52,7 @@
                 android:text="In Progress"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                android:textColor="#666666"
+                android:textColor="@color/text_secondary"
                 android:paddingStart="8dp"
                 android:paddingEnd="8dp"
                 android:paddingTop="4dp"
@@ -73,7 +73,7 @@
                 android:layout_height="wrap_content"
                 android:text="Category"
                 android:textSize="14sp"
-                android:textColor="#666666"
+                android:textColor="@color/text_secondary"
                 android:drawableStart="@android:drawable/ic_menu_info_details"
                 android:drawablePadding="4dp"
                 android:drawableTint="#666666" />
@@ -84,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:text="Weekly"
                 android:textSize="14sp"
-                android:textColor="#666666"
+                android:textColor="@color/text_secondary"
                 android:layout_marginStart="16dp"
                 android:drawableStart="@android:drawable/ic_menu_recent_history"
                 android:drawablePadding="4dp"
@@ -116,7 +116,7 @@
                 android:layout_weight="1"
                 android:text="$0.00 spent"
                 android:textSize="14sp"
-                android:textColor="#666666" />
+                android:textColor="@color/text_secondary" />
 
             <TextView
                 android:id="@+id/totalAmountText"
@@ -125,7 +125,7 @@
                 android:text="of $100.00"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#333333" />
+                android:textColor="@color/text_primary" />
         </LinearLayout>
 
         <!-- Extra Savings (only visible for completed budgets) -->
@@ -150,7 +150,7 @@
             android:layout_height="wrap_content"
             android:text="Jan 1 - Jan 7, 2024"
             android:textSize="12sp"
-            android:textColor="#999999"
+            android:textColor="@color/text_tertiary"
             android:layout_marginTop="8dp" />
     </LinearLayout>
 

@@ -121,7 +121,7 @@
                             android:text="Budget Overview"
                             android:textSize="20sp"
                             android:textStyle="bold"
-                            android:textColor="#333333"
+                            android:textColor="@color/text_primary"
                             android:layout_marginBottom="12dp" />
 
                         <TextView
@@ -131,7 +131,7 @@
                             android:text="Total Spent: $0.00"
                             android:textSize="18sp"
                             android:textStyle="bold"
-                            android:textColor="#333333"
+                            android:textColor="@color/text_primary"
                             android:layout_marginBottom="6dp" />
 
                         <TextView
@@ -140,7 +140,7 @@
                             android:layout_height="wrap_content"
                             android:text="Remaining: $0.00"
                             android:textSize="16sp"
-                            android:textColor="#666666"
+                            android:textColor="@color/text_secondary"
                             android:layout_marginBottom="4dp" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
@@ -182,7 +182,7 @@
                                 android:text="Budget by Category"
                                 android:textSize="18sp"
                                 android:textStyle="bold"
-                                android:textColor="#333333" />
+                                android:textColor="@color/text_primary" />
 
                             <TextView
                                 android:id="@+id/categoryCount"
@@ -191,7 +191,7 @@
                                 android:text="0"
                                 android:textSize="16sp"
                                 android:textStyle="bold"
-                                android:textColor="#666666"
+                                android:textColor="@color/text_secondary"
                                 android:layout_marginEnd="8dp" />
 
                             <ImageView
@@ -200,7 +200,7 @@
                                 android:layout_height="24dp"
                                 android:src="@android:drawable/arrow_down_float"
                                 android:contentDescription="Expand/Collapse"
-                                app:tint="#666666" />
+                                app:tint="@color/text_secondary" />
                         </LinearLayout>
 
                         <!-- Divider -->
@@ -233,7 +233,7 @@
                             android:layout_height="wrap_content"
                             android:text="No active budgets for this period"
                             android:textSize="14sp"
-                            android:textColor="#999999"
+                            android:textColor="@color/text_tertiary"
                             android:textAlignment="center"
                             android:padding="16dp"
                             android:visibility="gone" />
@@ -264,7 +264,7 @@
                             android:text="Savings Circles"
                             android:textSize="18sp"
                             android:textStyle="bold"
-                            android:textColor="#333333"
+                            android:textColor="@color/text_primary"
                             android:layout_marginBottom="12dp" />
 
                         <TextView
@@ -273,7 +273,7 @@
                             android:layout_height="wrap_content"
                             android:text="No savings circles yet"
                             android:textSize="14sp"
-                            android:textColor="#999999"
+                            android:textColor="@color/text_tertiary"
                             android:textAlignment="center"
                             android:padding="16dp"
                             android:visibility="gone" />
@@ -338,12 +338,12 @@
         android:id="@+id/bottomNavigation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
+        android:background="@color/surface_elevated"
         android:elevation="8dp"
         app:menu="@menu/bottom_navigation_menu"
         app:labelVisibilityMode="labeled"
-        app:itemIconTint="@android:color/darker_gray"
-        app:itemTextColor="@android:color/darker_gray"
+        app:itemIconTint="?android:attr/textColorSecondary"
+        app:itemTextColor="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />

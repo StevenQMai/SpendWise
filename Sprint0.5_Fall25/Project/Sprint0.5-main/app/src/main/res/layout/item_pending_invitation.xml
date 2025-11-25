@@ -39,7 +39,7 @@
                 android:text="invitee@example.com"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#333333"
+                android:textColor="@color/text_primary"
                 android:maxLines="1"
                 android:ellipsize="end" />
 

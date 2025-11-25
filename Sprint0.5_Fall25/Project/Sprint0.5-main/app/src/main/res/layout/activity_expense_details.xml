@@ -38,7 +38,7 @@
             android:text="Expense Name"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:textColor="#333333"
+            android:textColor="@color/text_primary"
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             app:layout_constraintStart_toEndOf="@id/btnBack"
@@ -73,7 +73,7 @@
                     android:text="Expense Information"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    android:textColor="#333333"
+                    android:textColor="@color/text_primary"
                     android:layout_marginBottom="12dp" />
 
                 <!-- Category -->
@@ -88,7 +88,7 @@
                         android:layout_height="wrap_content"
                         android:text="Category:"
                         android:textSize="16sp"
-                        android:textColor="#666666" />
+                        android:textColor="@color/text_secondary" />
 
                     <TextView
                         android:id="@+id/categoryText"
@@ -98,7 +98,7 @@
                         android:text="Food"
                         android:textSize="16sp"
                         android:textStyle="bold"
-                        android:textColor="#333333" />
+                        android:textColor="@color/text_primary" />
                 </LinearLayout>
 
                 <!-- Date -->
@@ -113,7 +113,7 @@
                         android:layout_height="wrap_content"
                         android:text="Date:"
                         android:textSize="16sp"
-                        android:textColor="#666666" />
+                        android:textColor="@color/text_secondary" />
 
                     <TextView
                         android:id="@+id/dateText"
@@ -123,7 +123,7 @@
                         android:text="Jan 1, 2025"
                         android:textSize="16sp"
                         android:textStyle="bold"
-                        android:textColor="#333333" />
+                        android:textColor="@color/text_primary" />
                 </LinearLayout>
 
                 <!-- Payment Method -->
@@ -137,7 +137,7 @@
                         android:layout_height="wrap_content"
                         android:text="Payment:"
                         android:textSize="16sp"
-                        android:textColor="#666666" />
+                        android:textColor="@color/text_secondary" />
 
                     <TextView
                         android:id="@+id/paymentMethodText"
@@ -147,7 +147,7 @@
                         android:text="Credit Card"
                         android:textSize="16sp"
                         android:textStyle="bold"
-                        android:textColor="#333333" />
+                        android:textColor="@color/text_primary" />
                 </LinearLayout>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -181,7 +181,7 @@
                     android:text="Total Amount"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    android:textColor="#333333"
+                    android:textColor="@color/text_primary"
                     android:layout_marginBottom="12dp" />
 
                 <TextView

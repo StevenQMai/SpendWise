@@ -58,7 +58,7 @@
                         android:text="Group Name"
                         android:textSize="24sp"
                         android:textStyle="bold"
-                        android:textColor="#333333"
+                        android:textColor="@color/text_primary"
                         android:layout_marginBottom="8dp" />
 
                     <!-- Challenge Title -->
@@ -68,7 +68,7 @@
                         android:layout_height="wrap_content"
                         android:text="Challenge Title"
                         android:textSize="16sp"
-                        android:textColor="#666666"
+                        android:textColor="@color/text_secondary"
                         android:layout_marginBottom="4dp" />
 
                     <!-- Frequency -->
@@ -78,7 +78,7 @@
                         android:layout_height="wrap_content"
                         android:text="Frequency: Weekly"
                         android:textSize="14sp"
-                        android:textColor="#999999"
+                        android:textColor="@color/text_tertiary"
                         android:layout_marginBottom="16dp" />
 
                     <!-- Progress Section -->
@@ -88,7 +88,7 @@
                         android:text="Overall Progress"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        android:textColor="#333333"
+                        android:textColor="@color/text_primary"
                         android:layout_marginBottom="8dp" />
 
                     <ProgressBar
@@ -115,7 +115,7 @@
                             android:layout_weight="1"
                             android:text="$0.00 contributed"
                             android:textSize="14sp"
-                            android:textColor="#666666" />
+                            android:textColor="@color/text_secondary" />
 
                         <TextView
                             android:id="@+id/goalAmountText"
@@ -124,7 +124,7 @@
                             android:text="of $1000.00"
                             android:textSize="14sp"
                             android:textStyle="bold"
-                            android:textColor="#333333" />
+                            android:textColor="@color/text_primary" />
                     </LinearLayout>
 
                     <!-- Status Badge -->
@@ -149,7 +149,7 @@
                         android:layout_height="wrap_content"
                         android:text="Notes will appear here"
                         android:textSize="14sp"
-                        android:textColor="#666666"
+                        android:textColor="@color/text_secondary"
                         android:layout_marginTop="12dp"
                         android:visibility="gone" />
                     
@@ -161,7 +161,7 @@
                         android:text="Completion Statistics"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        android:textColor="#333333"
+                        android:textColor="@color/text_primary"
                         android:layout_marginTop="16dp"
                         android:layout_marginBottom="8dp"
                         android:visibility="gone" />
@@ -197,7 +197,7 @@
                 android:layout_height="wrap_content"
                 android:text="No pending outgoing invitations"
                 android:textSize="14sp"
-                android:textColor="#999999"
+                android:textColor="@color/text_tertiary"
                 android:gravity="center"
                 android:padding="16dp"
                 android:visibility="gone" />
@@ -246,7 +246,7 @@
                 android:layout_height="wrap_content"
                 android:text="No members yet"
                 android:textSize="14sp"
-                android:textColor="#999999"
+                android:textColor="@color/text_tertiary"
                 android:gravity="center"
                 android:padding="24dp"
                 android:visibility="gone" />
@@ -277,7 +277,7 @@
                 android:layout_height="wrap_content"
                 android:text="No linked expenses yet"
                 android:textSize="14sp"
-                android:textColor="#999999"
+                android:textColor="@color/text_tertiary"
                 android:gravity="center"
                 android:padding="24dp"
                 android:visibility="gone" />

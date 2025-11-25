@@ -2,6 +2,8 @@
 <resources>
     <!-- Material 3 Surface Colors - Dark Mode -->
     <color name="surface_background">#1C1B1F</color>
+    <color name="surface_card">#2C2B2F</color> <!-- Card backgrounds - slightly lighter than surface_background -->
+    <color name="surface_elevated">#2C2B2F</color> <!-- Elevated surfaces like input bars - slightly lighter than surface_background -->
     
     <!-- Budget Status Colors - Dark Mode -->
     <color name="budget_remaining_positive">#66BB6A</color> <!-- Lighter green for dark mode -->
@@ -17,5 +19,12 @@
     <color name="chart_text_color">#FFFFFF</color> <!-- White text for charts in dark mode -->
     <color name="chart_secondary_text_color">#B0B0B0</color> <!-- Light gray for secondary chart text -->
     <color name="chart_entry_label_color">#FFFFFF</color> <!-- White for chart entry labels -->
+    
+    <!-- Theme-Aware Text Colors - Dark Mode -->
+    <color name="text_primary">#FFFFFF</color> <!-- Primary text - white -->
+    <color name="text_secondary">#B0B0B0</color> <!-- Secondary text - light gray -->
+    <color name="text_tertiary">#808080</color> <!-- Tertiary text - medium gray -->
+    <color name="text_hint">#666666</color> <!-- Hint text - medium gray -->
+    <color name="text_on_surface">#FFFFFF</color> <!-- Text on surface backgrounds -->
 </resources>
 
