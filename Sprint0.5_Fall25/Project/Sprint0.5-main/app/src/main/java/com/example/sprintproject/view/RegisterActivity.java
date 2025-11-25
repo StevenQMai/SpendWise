@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.LoginViewModel;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.FirebaseApp;
@@ -28,6 +29,11 @@ public class RegisterActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         FirebaseApp.initializeApp(this);
+        
+        // Apply theme before setting content view (defaults to Light Mode for new users)
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_register);
 
         loginViewModel = new ViewModelProvider(this).get(LoginViewModel.class);

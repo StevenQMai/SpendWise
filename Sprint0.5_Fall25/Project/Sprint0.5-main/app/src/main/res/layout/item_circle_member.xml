@@ -55,7 +55,7 @@
                         android:text="member@example.com"
                         android:textSize="14sp"
                         android:textStyle="bold"
-                        android:textColor="#333333"
+                        android:textColor="@color/text_primary"
                         android:maxLines="1"
                         android:ellipsize="end" />
 
@@ -129,7 +129,7 @@
                     android:layout_height="wrap_content"
                     android:text="Start Date"
                     android:textSize="10sp"
-                    android:textColor="#999999" />
+                    android:textColor="@color/text_tertiary" />
 
                 <TextView
                     android:id="@+id/startDateText"
@@ -137,7 +137,7 @@
                     android:layout_height="wrap_content"
                     android:text="Jan 1, 2025"
                     android:textSize="12sp"
-                    android:textColor="#666666" />
+                    android:textColor="@color/text_secondary" />
 
             </LinearLayout>
 
@@ -153,7 +153,7 @@
                     android:layout_height="wrap_content"
                     android:text="End Date"
                     android:textSize="10sp"
-                    android:textColor="#999999" />
+                    android:textColor="@color/text_tertiary" />
 
                 <TextView
                     android:id="@+id/endDateText"
@@ -161,7 +161,7 @@
                     android:layout_height="wrap_content"
                     android:text="Jan 8, 2025"
                     android:textSize="12sp"
-                    android:textColor="#666666" />
+                    android:textColor="@color/text_secondary" />
 
             </LinearLayout>
 
@@ -177,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:text="Status"
                     android:textSize="10sp"
-                    android:textColor="#999999" />
+                    android:textColor="@color/text_tertiary" />
 
                 <TextView
                     android:id="@+id/periodStatusText"

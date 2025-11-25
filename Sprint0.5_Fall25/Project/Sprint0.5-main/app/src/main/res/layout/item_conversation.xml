@@ -35,7 +35,7 @@
             android:layout_weight="1"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:textColor="#1A1A1A"
+            android:textColor="@color/text_primary"
             android:maxLines="2"
             android:ellipsize="end"
             android:lineSpacingExtra="2dp"

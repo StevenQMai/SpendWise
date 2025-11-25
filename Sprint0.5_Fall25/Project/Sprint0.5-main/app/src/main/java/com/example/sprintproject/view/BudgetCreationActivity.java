@@ -16,6 +16,7 @@ import com.example.sprintproject.R;
 import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.util.DateManager;
 import com.example.sprintproject.util.InputValidator;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.BudgetViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
@@ -41,6 +42,11 @@ public class BudgetCreationActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_budget_creation);
 
         try {

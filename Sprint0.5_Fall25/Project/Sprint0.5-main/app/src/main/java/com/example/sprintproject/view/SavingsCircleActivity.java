@@ -23,6 +23,7 @@ import com.example.sprintproject.model.CircleInvitation;
 import com.example.sprintproject.model.SavingsCircle;
 import com.example.sprintproject.util.InputValidator;
 import com.example.sprintproject.util.IncomingInvitationAdapter;
+import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.SavingsCircleViewModel;
 
 import java.util.ArrayList;
@@ -79,6 +80,11 @@ public class SavingsCircleActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_savings_circle);
 
         initializeViews();

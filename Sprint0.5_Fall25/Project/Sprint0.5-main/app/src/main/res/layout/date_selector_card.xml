@@ -9,7 +9,7 @@
     android:minHeight="56dp"
     app:cardCornerRadius="12dp"
     app:cardElevation="2dp"
-    app:cardBackgroundColor="@android:color/white"
+    app:cardBackgroundColor="@color/surface_card"
     app:strokeWidth="1dp"
     app:strokeColor="@color/darkPurple"
     android:clickable="true"
@@ -38,7 +38,7 @@
             android:text="Select Date"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:textColor="#333333" />
+            android:textColor="@color/text_primary" />
 
     </LinearLayout>
 

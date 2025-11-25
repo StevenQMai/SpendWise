@@ -17,6 +17,7 @@ import com.example.sprintproject.repository.BudgetRepository;
 import com.example.sprintproject.repository.SavingsCircleRepository;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.DateManager;
+import com.example.sprintproject.util.ThemeManager;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 import java.text.SimpleDateFormat;
@@ -55,6 +56,11 @@ public class ExpenseCreationActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Apply theme before setting content view
+        ThemeManager themeManager = ThemeManager.getInstance(this);
+        themeManager.applyTheme(this);
+        
         setContentView(R.layout.activity_expense_creation);
 
         expenseViewModel = new ViewModelProvider(this).get(ExpenseViewModel.class);

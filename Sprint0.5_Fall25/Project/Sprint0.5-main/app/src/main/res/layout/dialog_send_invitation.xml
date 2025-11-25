@@ -13,7 +13,7 @@
         android:text="Send Invitation"
         android:textSize="20sp"
         android:textStyle="bold"
-        android:textColor="#333333"
+        android:textColor="@color/text_primary"
         android:layout_marginBottom="16dp" />
 
     <!-- Instructions -->
@@ -22,7 +22,7 @@
         android:layout_height="wrap_content"
         android:text="Enter the email address of the person you want to invite to join this savings circle."
         android:textSize="14sp"
-        android:textColor="#666666"
+        android:textColor="@color/text_secondary"
         android:layout_marginBottom="16dp" />
 
     <!-- Email Input -->

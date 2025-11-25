@@ -95,13 +95,17 @@ public class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAdapter.
             int backgroundColor = isUser
                     ? R.color.user_message_background
                     : R.color.assistant_message_background;
-            int textColor = isUser
-                    ? android.R.color.white
-                    : android.R.color.black;
+            // Text color: white for user messages (on purple background), 
+            // theme-aware for assistant messages
+            if (isUser) {
+                messageContent.setTextColor(
+                        ContextCompat.getColor(itemView.getContext(), android.R.color.white));
+            } else {
+                messageContent.setTextColor(
+                        ContextCompat.getColor(itemView.getContext(), R.color.text_primary));
+            }
             
             messageContainer.setBackgroundResource(backgroundColor);
-            messageContent.setTextColor(
-                    ContextCompat.getColor(itemView.getContext(), textColor));
             
             // Show error styling if needed
             if (message.isError()) {

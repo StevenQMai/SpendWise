@@ -192,7 +192,8 @@ public class ConversationAdapter
                         ContextCompat.getColor(itemView.getContext(), 
                         android.R.color.transparent));
             }
-            titleText.setTextColor(0xFF1A1A1A);
+            titleText.setTextColor(
+                    ContextCompat.getColor(itemView.getContext(), R.color.text_primary));
             titleText.setTypeface(null, android.graphics.Typeface.BOLD);
         }
         

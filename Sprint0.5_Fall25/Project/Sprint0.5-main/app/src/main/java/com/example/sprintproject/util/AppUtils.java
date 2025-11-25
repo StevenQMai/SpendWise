@@ -39,14 +39,23 @@ public final class AppUtils {
             android.util.Log.w(TAG, "Signout warning: " + e.getMessage());
         }
 
-        // 2) Clear caches
+        // 2) Reset theme to Light Mode before clearing preferences
+        try {
+            ThemeManager themeManager = ThemeManager.getInstance(activity);
+            themeManager.resetToDefault();
+        } catch (Exception e) {
+            // Silently ignore theme reset errors
+            android.util.Log.w(TAG, "Theme reset warning: " + e.getMessage());
+        }
+
+        // 3) Clear caches
         deleteDir(activity.getCacheDir());
         File extCache = activity.getExternalCacheDir();
         if (extCache != null) {
             deleteDir(extCache);
         }
 
-        // 3) Clear shared preferences by deleting xml files in shared_prefs
+        // 4) Clear shared preferences by deleting xml files in shared_prefs
         try {
             File sharedPrefsDir = new File(activity.getApplicationInfo().dataDir, "shared_prefs");
             if (sharedPrefsDir.exists()) {
@@ -62,7 +71,7 @@ public final class AppUtils {
             android.util.Log.w(TAG, "Error clearing preferences: " + e.getMessage());
         }
 
-        // 4) Relaunch LoginActivity with a cleared task
+        // 5) Relaunch LoginActivity with a cleared task
         Intent intent = new Intent(activity, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         activity.startActivity(intent);
