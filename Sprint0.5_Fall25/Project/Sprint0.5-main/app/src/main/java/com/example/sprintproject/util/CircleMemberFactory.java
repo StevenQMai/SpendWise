@@ -5,7 +5,7 @@ import com.example.sprintproject.model.SavingsCircle;
 
 /**
  * Factory for creating CircleMember objects .
- * Implements Factory pattern by centralizing object creation logic .
+ * Implements Factory pattern by centralizing object creation logic  . .
  */
 public class CircleMemberFactory {
     
@@ -14,7 +14,7 @@ public class CircleMemberFactory {
     }
     
     /**
-     * Create a new CircleMember for a user accepting an invitation .
+     * Create a new CircleMember for a user accepting an invitation  . .
      * @param userId User ID
      * @param circleId Circle ID
      * @param userEmail User's email
@@ -32,9 +32,9 @@ public class CircleMemberFactory {
     }
     
     /**
-     * Create a CircleMember for the circle creator
-     * @param circle The savings circle
-     * @return New CircleMember instance for creator
+     * Create a CircleMember for the circle creator . 
+     * @param circle The savings circle . 
+     * @return New CircleMember instance for creator . 
      */
     public static CircleMember createCreatorMember(SavingsCircle circle) {
         if (circle == null || circle.getCreatorId() == null) {
@@ -51,11 +51,11 @@ public class CircleMemberFactory {
     }
     
     /**
-     * Create a CircleMember from an invitation acceptance
-     * @param userId User accepting the invitation
-     * @param userEmail User's email
-     * @param circle The savings circle being joined
-     * @return New CircleMember instance, or null if invalid parameters
+     * Create a CircleMember from an invitation acceptance . 
+     * @param userId User accepting the invitation . 
+     * @param userEmail User's email . 
+     * @param circle The savings circle being joined . 
+     * @return New CircleMember instance, or null if invalid parameters . 
      */
     public static CircleMember createFromInvitationAcceptance(String userId, 
                                                               String userEmail,
@@ -69,18 +69,18 @@ public class CircleMemberFactory {
             circle.getCircleId(),
             userEmail,
             circle.getFrequency(),
-            false  // isCreator = false
+            false  // isCreator = false . 
         );
     }
     
     /**
-     * Create a CircleMember from an invitation acceptance with frequency
-     * Used when we have the invitation data but not full circle access
-     * @param userId User accepting the invitation
-     * @param circleId Circle ID from invitation
-     * @param userEmail User's email
-     * @param frequency Circle frequency from invitation
-     * @return New CircleMember instance, or null if invalid parameters
+     * Create a CircleMember from an invitation acceptance with frequency . 
+     * Used when we have the invitation data but not full circle access . 
+     * @param userId User accepting the invitation . 
+     * @param circleId Circle ID from invitation . 
+     * @param userEmail User's email . 
+     * @param frequency Circle frequency from invitation . 
+     * @return New CircleMember instance, or null if invalid parameters . 
      */
     public static CircleMember createFromInvitationAcceptance(String userId,
                                                               String circleId,
