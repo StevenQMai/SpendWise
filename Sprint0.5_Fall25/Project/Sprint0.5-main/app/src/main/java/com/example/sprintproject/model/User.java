@@ -1,5 +1,8 @@
 package com.example.sprintproject.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class User {
     private String uid;
     private String username;
@@ -7,9 +10,20 @@ public class User {
     private String displayName;
     private long createdAt;
     private String themePreference;
+    
+    // Profile fields
+    private String profilePictureUrl;
+    private int totalExpensesLogged;
+    private int totalBudgetsCreated;
+    private List<String> friendsList;
+    private List<String> friendRequests;
+    private List<String> friendRequestsSent;
 
     // Default constructor required for Firebase
     public User() {
+        this.friendsList = new ArrayList<>();
+        this.friendRequests = new ArrayList<>();
+        this.friendRequestsSent = new ArrayList<>();
     }
 
     // Constructor with email
@@ -75,6 +89,63 @@ public class User {
         this.themePreference = themePreference;
     }
 
+    public String getProfilePictureUrl() {
+        return profilePictureUrl;
+    }
+
+    public void setProfilePictureUrl(String profilePictureUrl) {
+        this.profilePictureUrl = profilePictureUrl;
+    }
+
+    public int getTotalExpensesLogged() {
+        return totalExpensesLogged;
+    }
+
+    public void setTotalExpensesLogged(int totalExpensesLogged) {
+        this.totalExpensesLogged = totalExpensesLogged;
+    }
+
+    public int getTotalBudgetsCreated() {
+        return totalBudgetsCreated;
+    }
+
+    public void setTotalBudgetsCreated(int totalBudgetsCreated) {
+        this.totalBudgetsCreated = totalBudgetsCreated;
+    }
+
+    public List<String> getFriendsList() {
+        if (friendsList == null) {
+            friendsList = new ArrayList<>();
+        }
+        return friendsList;
+    }
+
+    public void setFriendsList(List<String> friendsList) {
+        this.friendsList = friendsList;
+    }
+
+    public List<String> getFriendRequests() {
+        if (friendRequests == null) {
+            friendRequests = new ArrayList<>();
+        }
+        return friendRequests;
+    }
+
+    public void setFriendRequests(List<String> friendRequests) {
+        this.friendRequests = friendRequests;
+    }
+
+    public List<String> getFriendRequestsSent() {
+        if (friendRequestsSent == null) {
+            friendRequestsSent = new ArrayList<>();
+        }
+        return friendRequestsSent;
+    }
+
+    public void setFriendRequestsSent(List<String> friendRequestsSent) {
+        this.friendRequestsSent = friendRequestsSent;
+    }
+
     @Override
     public String toString() {
         return "User{"
@@ -84,6 +155,10 @@ public class User {
                 + ", displayName='" + displayName + '\''
                 + ", createdAt=" + createdAt
                 + ", themePreference='" + themePreference + '\''
+                + ", profilePictureUrl='" + profilePictureUrl + '\''
+                + ", totalExpensesLogged=" + totalExpensesLogged
+                + ", totalBudgetsCreated=" + totalBudgetsCreated
+                + ", friendsCount=" + (friendsList != null ? friendsList.size() : 0)
                 + '}';
     }
 

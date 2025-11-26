@@ -27,12 +27,14 @@ public class BudgetRepository {
     private final FirebaseFirestore db;
     private final FirebaseAuth auth;
     private final ExpenseRepository expenseRepository;
+    private final UserRepository userRepository;
 
     // Private constructor to prevent direct instantiation
     private BudgetRepository() {
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
         expenseRepository = ExpenseRepository.getInstance();
+        userRepository = UserRepository.getInstance();
     }
 
     /**
@@ -100,7 +102,22 @@ public class BudgetRepository {
                 .collection(COLLECTION_BUDGETS)
                 .document(budgetId)
                 .set(budget)
-                .addOnSuccessListener(aVoid -> callback.onSuccess("Budget created successfully!"))
+                .addOnSuccessListener(aVoid -> {
+                    // Increment user's total budgets created
+                    userRepository.incrementBudgetsCreated(userId, 
+                        new UserRepository.OperationCallback() {
+                            @Override
+                            public void onSuccess(String message) {
+                                android.util.Log.d(TAG, "Budget count incremented");
+                            }
+
+                            @Override
+                            public void onError(String error) {
+                                android.util.Log.e(TAG, "Failed to increment budget count: " + error);
+                            }
+                        });
+                    callback.onSuccess("Budget created successfully!");
+                })
                 .addOnFailureListener(e -> callback.onError("Error: " + e.getMessage()));
     }
 
