@@ -6,7 +6,9 @@ import android.os.Build;
 
 import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
+import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.view.LoginActivity;
+import com.example.sprintproject.util.ThemeManager;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -31,21 +33,36 @@ public final class AppUtils {
      * @param activity the current activity context
      */
     public static void logoutAndRestart(Activity activity) {
-        // 1) Firebase sign out (safe even if not logged in)
+        // 1) Reset user's theme preference in Firestore to light mode before signing out
+        try {
+            com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (currentUser != null) {
+                String userId = currentUser.getUid();
+                UserRepository.getInstance().updateUserThemePreference(userId, ThemeManager.PREFERENCE_LIGHT,
+                    new UserRepository.OperationCallback() {
+                        @Override
+                        public void onSuccess(String message) {
+                            android.util.Log.d(TAG, "Theme preference reset to light mode in database");
+                        }
+                        
+                        @Override
+                        public void onError(String error) {
+                            // Log error but don't block logout
+                            android.util.Log.w(TAG, "Error resetting theme preference in database: " + error);
+                        }
+                    });
+            }
+        } catch (Exception e) {
+            // Silently ignore theme preference reset errors
+            android.util.Log.w(TAG, "Theme preference reset warning: " + e.getMessage());
+        }
+
+        // 2) Firebase sign out (safe even if not logged in)
         try {
             FirebaseAuth.getInstance().signOut();
         } catch (Exception e) {
             // Silently ignore signout errors as they're not critical
             android.util.Log.w(TAG, "Signout warning: " + e.getMessage());
-        }
-
-        // 2) Reset theme to Light Mode before clearing preferences
-        try {
-            ThemeManager themeManager = ThemeManager.getInstance(activity);
-            themeManager.resetToDefault();
-        } catch (Exception e) {
-            // Silently ignore theme reset errors
-            android.util.Log.w(TAG, "Theme reset warning: " + e.getMessage());
         }
 
         // 3) Clear caches
@@ -71,7 +88,17 @@ public final class AppUtils {
             android.util.Log.w(TAG, "Error clearing preferences: " + e.getMessage());
         }
 
-        // 5) Relaunch LoginActivity with a cleared task
+        // 5) Reset theme to Light Mode after clearing preferences
+        // This ensures the light mode setting persists and is applied when LoginActivity starts
+        try {
+            ThemeManager themeManager = ThemeManager.getInstance(activity);
+            themeManager.resetToDefault();
+        } catch (Exception e) {
+            // Silently ignore theme reset errors
+            android.util.Log.w(TAG, "Theme reset warning: " + e.getMessage());
+        }
+
+        // 6) Relaunch LoginActivity with a cleared task
         Intent intent = new Intent(activity, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         activity.startActivity(intent);
