@@ -77,14 +77,24 @@ public class FriendsAdapter extends RecyclerView.Adapter<FriendsAdapter.FriendVi
             username.setText(friend.getUsername() != null ? friend.getUsername() : "User");
             email.setText(friend.getEmail());
 
-            // Load profile picture with Glide
-            if (friend.getProfilePictureUrl() != null 
-                    && !friend.getProfilePictureUrl().isEmpty()) {
-                Glide.with(itemView.getContext())
-                        .load(friend.getProfilePictureUrl())
-                        .placeholder(R.drawable.ic_avatar_placeholder)
-                        .error(R.drawable.ic_avatar_placeholder)
-                        .into(profilePicture);
+            // Load profile picture
+            String avatarIdOrUrl = friend.getProfilePictureUrl();
+            if (avatarIdOrUrl != null && !avatarIdOrUrl.isEmpty()) {
+                if (com.example.sprintproject.util.AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
+                    // Load avatar drawable
+                    int drawableId = com.example.sprintproject.util.AvatarHelper.getAvatarDrawableId(
+                            itemView.getContext(), avatarIdOrUrl);
+                    profilePicture.setImageResource(drawableId != 0 
+                            ? drawableId 
+                            : com.example.sprintproject.util.AvatarHelper.getPlaceholderDrawableId());
+                } else {
+                    // Backward compatibility: load URL with Glide
+                    Glide.with(itemView.getContext())
+                            .load(avatarIdOrUrl)
+                            .placeholder(R.drawable.ic_avatar_placeholder)
+                            .error(R.drawable.ic_avatar_placeholder)
+                            .into(profilePicture);
+                }
             } else {
                 profilePicture.setImageResource(R.drawable.ic_avatar_placeholder);
             }

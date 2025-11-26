@@ -72,10 +72,16 @@ public class MainActivity extends AppCompatActivity {
     private DashboardCircleAdapter savingsCircleAdapter;
     private TextView emptyCirclesText;
     private ImageView ivProfileIcon;
+    private boolean isRecreating = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Reset recreation flag only on fresh start (not from saved state)
+        if (savedInstanceState == null) {
+            isRecreating = false;
+        }
         
         // Apply theme before setting content view
         ThemeManager themeManager = ThemeManager.getInstance(this);
@@ -385,6 +391,11 @@ public class MainActivity extends AppCompatActivity {
      * Set up dark mode toggle switch
      */
     private void setupDarkModeToggle() {
+        // Don't set up during recreation
+        if (isRecreating) {
+            return;
+        }
+        
         ThemeManager themeManager = ThemeManager.getInstance(this);
         SwitchMaterial darkModeSwitch = findViewById(R.id.darkModeSwitch);
         
@@ -397,6 +408,11 @@ public class MainActivity extends AppCompatActivity {
         
         // Handle toggle - set listener after initial state is set
         darkModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            // Prevent firing during recreation
+            if (isRecreating) {
+                return;
+            }
+            
             int newMode = isChecked ? ThemeManager.MODE_DARK : ThemeManager.MODE_LIGHT;
             themeManager.setTheme(newMode);
             
@@ -420,6 +436,10 @@ public class MainActivity extends AppCompatActivity {
                         }
                     });
             }
+            
+            // Remove listener and set flag before recreating to prevent infinite loop
+            darkModeSwitch.setOnCheckedChangeListener(null);
+            isRecreating = true;
             
             // Apply theme immediately by recreating activity
             // Note: themeManager.setTheme() already calls AppCompatDelegate.setDefaultNightMode() internally
