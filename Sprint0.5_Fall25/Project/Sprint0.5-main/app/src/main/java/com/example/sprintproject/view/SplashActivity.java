@@ -10,7 +10,7 @@ import com.example.sprintproject.util.ThemeManager;
 
 public class SplashActivity extends AppCompatActivity {
 
-    private static final int SPLASH_DELAY = 2500; // 2.5 seconds
+    private static final int SPLASH_DELAY = 1000; // Reduced to 1 second for faster startup
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

@@ -71,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView savingsCirclesRecyclerView;
     private DashboardCircleAdapter savingsCircleAdapter;
     private TextView emptyCirclesText;
+    private ImageView ivProfileIcon;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,8 +95,11 @@ public class MainActivity extends AppCompatActivity {
 
         setupBottomNavigation();
 
-        Button btnLogout = findViewById(R.id.btnLogout);
-        btnLogout.setOnClickListener(v -> AppUtils.logoutAndRestart(this));
+        // Profile icon click listener
+        ivProfileIcon = findViewById(R.id.ivProfileIcon);
+        ivProfileIcon.setOnClickListener(v -> {
+            startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+        });
         
         // Set up dark mode toggle
         setupDarkModeToggle();

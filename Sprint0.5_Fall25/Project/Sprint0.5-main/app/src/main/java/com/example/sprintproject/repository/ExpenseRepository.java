@@ -25,11 +25,13 @@ public class ExpenseRepository {
     private static ExpenseRepository instance;
     private final FirebaseFirestore db;
     private final FirebaseAuth auth;
+    private final UserRepository userRepository;
 
     // Private constructor to prevent direct instantiation
     private ExpenseRepository() {
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
+        userRepository = UserRepository.getInstance();
     }
 
     /**
@@ -187,6 +189,19 @@ public class ExpenseRepository {
                 .document(expenseId)
                 .set(expense)
                 .addOnSuccessListener(aVoid -> {
+                    // Increment user's total expenses logged
+                    userRepository.incrementExpensesLogged(userId, 
+                        new UserRepository.OperationCallback() {
+                            @Override
+                            public void onSuccess(String message) {
+                                // Expense count incremented successfully
+                            }
+
+                            @Override
+                            public void onError(String error) {
+                                // Failed to increment, but expense was created
+                            }
+                        });
                     recalculateAffectedBudgets(expense, userId);
                     callback.onSuccess("Expense created successfully");
                 })
