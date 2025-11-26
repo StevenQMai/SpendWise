@@ -152,7 +152,6 @@ public class ExpenseLogActivity extends AppCompatActivity {
 
     private void initializeExpensesData() {
         Log.d(TAG, "Fetching expenses for the first time...");
-        expenseViewModel.addSampleExpensesIfNeeded();
         expenseViewModel.fetchExpenses();
     }
 

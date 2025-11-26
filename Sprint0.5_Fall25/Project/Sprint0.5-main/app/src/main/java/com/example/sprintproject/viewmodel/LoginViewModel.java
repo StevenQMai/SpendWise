@@ -6,8 +6,10 @@ import androidx.lifecycle.ViewModel;
 import com.example.sprintproject.model.AuthResult;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.repository.AuthRepository;
+import com.example.sprintproject.repository.ExpenseRepository;
 import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.util.InputValidator;
+import com.example.sprintproject.util.ThemeManager;
 import com.google.firebase.auth.FirebaseUser;
 
 public class LoginViewModel extends ViewModel {
@@ -99,6 +101,9 @@ public class LoginViewModel extends ViewModel {
 
                             // Set username separately
                             user.setUsername(username);
+                            
+                            // Set default theme preference to light mode for new users
+                            user.setThemePreference(ThemeManager.PREFERENCE_LIGHT);
 
                             // Save to Firestore
                             createUserDocumentInFirestore(user);
@@ -176,8 +181,25 @@ public class LoginViewModel extends ViewModel {
         UserRepository.getInstance().createUser(user, new UserRepository.OperationCallback() {
             @Override
             public void onSuccess(String message) {
-                authResult.setValue(new AuthResult(true,
-                        "Account Creation Successful!"));
+                // Initialize expenses collection for the new user
+                String userId = user.getUid();
+                ExpenseRepository.getInstance().initializeExpensesCollection(userId,
+                        new ExpenseRepository.OperationCallback() {
+                            @Override
+                            public void onSuccess(String initMessage) {
+                                // Expenses collection initialized successfully
+                                authResult.setValue(new AuthResult(true,
+                                        "Account Creation Successful!"));
+                            }
+
+                            @Override
+                            public void onError(String initError) {
+                                // Even if initialization fails, account creation was successful
+                                // Log the error but don't block account creation
+                                authResult.setValue(new AuthResult(true,
+                                        "Account Creation Successful!"));
+                            }
+                        });
             }
 
             @Override

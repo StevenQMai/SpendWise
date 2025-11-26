@@ -94,34 +94,11 @@ public class SavingsCircleAdapter
             frequencyTextView.setText(circle.getFrequency());
             
             double goalAmount = circle.getGoalAmount();
-            double baseContributions = circle.calculateTotalContributions();
+            // Get total contributions (already includes linked expense amounts)
+            double totalContributions = circle.calculateTotalContributions();
             
-            // Initially display base contributions
-            updateProgressUI(baseContributions, goalAmount);
-            
-            // Fetch linked expenses and update UI
-            ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
-            expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
-                @Override
-                public void onSuccess(List<Expense> expenses) {
-                    double linkedExpensesTotal = 0.0;
-                    for (Expense expense : expenses) {
-                        if (circle.getCircleId().equals(expense.getCircleRef())) {
-                            linkedExpensesTotal += expense.getAmount();
-                        }
-                    }
-                    
-                    // Update UI with total including linked expenses
-                    double totalContributions = baseContributions + linkedExpensesTotal;
-                    updateProgressUI(totalContributions, goalAmount);
-                }
-                
-                @Override
-                public void onError(String error) {
-                    // Keep showing base contributions on error
-                    android.util.Log.e("SavingsCircleAdapter", "Error fetching expenses: " + error);
-                }
-            });
+            // Display total contributions
+            updateProgressUI(totalContributions, goalAmount);
             
             // Member count
             int memberCount = circle.getMemberIds() != null ? circle.getMemberIds().size() : 0;

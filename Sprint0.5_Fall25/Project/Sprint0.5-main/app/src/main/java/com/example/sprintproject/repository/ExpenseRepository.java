@@ -66,6 +66,10 @@ public class ExpenseRepository {
                     List<Expense> expenses = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                         try {
+                            // Filter out the initialization placeholder document
+                            if ("_initialization".equals(doc.getId())) {
+                                continue;
+                            }
                             Expense expense = doc.toObject(Expense.class);
                             if (expense != null) {
                                 expense.setId(doc.getId());
@@ -106,6 +110,10 @@ public class ExpenseRepository {
                     List<Expense> expenses = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                         try {
+                            // Filter out the initialization placeholder document
+                            if ("_initialization".equals(doc.getId())) {
+                                continue;
+                            }
                             Expense expense = doc.toObject(Expense.class);
                             if (expense != null && budgetId.equals(expense.getBudgetRef())) {
                                 expense.setId(doc.getId());
@@ -319,6 +327,7 @@ public class ExpenseRepository {
         db.collection(COLLECTION_USERS)
                 .document(userId)
                 .collection(COLLECTION_EXPENSES)
+                .whereNotEqualTo("name", "_initialization_placeholder")
                 .limit(1)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> 
@@ -392,6 +401,7 @@ public class ExpenseRepository {
         return db.collection(COLLECTION_USERS)
                 .document(userId)
                 .collection(COLLECTION_EXPENSES)
+                .whereNotEqualTo("name", "_initialization_placeholder")
                 .addSnapshotListener((snapshot, error) -> 
                         handleExpenseSnapshot(snapshot, error, callback));
     }
@@ -414,6 +424,10 @@ public class ExpenseRepository {
         List<Expense> expenses = new ArrayList<>();
         for (QueryDocumentSnapshot doc : snapshot) {
             try {
+                // Filter out the initialization placeholder document
+                if ("_initialization".equals(doc.getId())) {
+                    continue;
+                }
                 Expense expense = doc.toObject(Expense.class);
                 if (expense != null) {
                     expense.setId(doc.getId());
@@ -498,5 +512,45 @@ public class ExpenseRepository {
 
     public interface ExistenceCallback {
         void onResult(boolean exists);
+    }
+
+    /**
+     * Initialize the expenses collection for a new user by creating a placeholder document
+     * This ensures the collection exists in Firestore and is visible in the Firebase console
+     * @param userId the user ID to initialize expenses collection for
+     * @param callback callback to handle success or error
+     */
+    public void initializeExpensesCollection(String userId, OperationCallback callback) {
+        if (userId == null || userId.isEmpty()) {
+            callback.onError("User ID is null or empty");
+            return;
+        }
+
+        // Create a minimal placeholder expense document
+        // Using a special document ID that can be easily identified
+        String placeholderId = "_initialization";
+        
+        // Create a minimal expense object as placeholder
+        Expense placeholder = new Expense();
+        placeholder.setId(placeholderId);
+        placeholder.setName("_initialization_placeholder");
+        placeholder.setAmount(0.0);
+        placeholder.setCategory("_system");
+        placeholder.setDate("1970-01-01");
+        placeholder.setDescription("Collection initialization placeholder");
+        placeholder.setUserId(userId);
+        placeholder.setTimestamp(0L); // Use epoch time as marker
+
+        // Set the placeholder document
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .collection(COLLECTION_EXPENSES)
+                .document(placeholderId)
+                .set(placeholder)
+                .addOnSuccessListener(aVoid -> {
+                    callback.onSuccess("Expenses collection initialized");
+                })
+                .addOnFailureListener(e ->
+                        callback.onError("Error initializing expenses collection: " + e.getMessage()));
     }
 }
