@@ -81,8 +81,8 @@
                 android:layout_height="wrap_content"
                 android:hint="Category"
                 android:layout_marginBottom="16dp"
-                app:boxStrokeColor="#4CAF50"
-                app:hintTextColor="#4CAF50"
+                app:boxStrokeColor="?attr/colorPrimary"
+                app:hintTextColor="?attr/colorPrimary"
                 style="@style/Widget.MaterialComponents.TextInputLayout.FilledBox.ExposedDropdownMenu">
 
                 <AutoCompleteTextView

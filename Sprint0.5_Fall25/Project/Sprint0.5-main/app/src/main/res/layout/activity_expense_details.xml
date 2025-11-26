@@ -347,16 +347,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Change Budget Link"
-                    app:boxBackgroundColor="#FFFFFF"
-                    app:boxStrokeColor="#E65100"
-                    app:hintTextColor="#E65100">
+                    app:boxBackgroundColor="?android:attr/colorBackground"
+                    app:boxStrokeColor="?attr/colorPrimary"
+                    app:hintTextColor="?attr/colorPrimary">
 
                     <AutoCompleteTextView
                         android:id="@+id/budgetDropdown"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
-                        android:textColor="#E65100"
+                        android:textColor="?android:attr/textColorPrimary"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 

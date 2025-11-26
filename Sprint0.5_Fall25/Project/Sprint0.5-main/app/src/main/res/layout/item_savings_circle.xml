@@ -4,8 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
+    android:background="@color/surface_card"
     app:cardElevation="4dp"
     app:cardCornerRadius="12dp"
+    app:cardBackgroundColor="@color/surface_card"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?android:attr/selectableItemBackground">
