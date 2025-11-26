@@ -21,10 +21,6 @@ public class AvatarAdapter extends RecyclerView.Adapter<AvatarAdapter.AvatarView
     private List<String> avatarIds;
     private OnAvatarClickListener listener;
     
-    public interface OnAvatarClickListener {
-        void onAvatarClick(String avatarId);
-    }
-    
     public AvatarAdapter(List<String> avatarIds, OnAvatarClickListener listener) {
         this.avatarIds = avatarIds;
         this.listener = listener;
@@ -47,6 +43,10 @@ public class AvatarAdapter extends RecyclerView.Adapter<AvatarAdapter.AvatarView
     @Override
     public int getItemCount() {
         return avatarIds != null ? avatarIds.size() : 0;
+    }
+    
+    public interface OnAvatarClickListener {
+        void onAvatarClick(String avatarId);
     }
     
     static class AvatarViewHolder extends RecyclerView.ViewHolder {

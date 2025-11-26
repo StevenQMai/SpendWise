@@ -28,7 +28,8 @@ public class ThemeManager {
     private SharedPreferences prefs;
     
     private ThemeManager(Context context) {
-        prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs = context.getApplicationContext()
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
     
     /**

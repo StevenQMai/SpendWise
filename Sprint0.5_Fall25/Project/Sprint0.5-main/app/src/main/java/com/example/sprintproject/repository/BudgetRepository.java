@@ -113,7 +113,8 @@ public class BudgetRepository {
 
                             @Override
                             public void onError(String error) {
-                                android.util.Log.e(TAG, "Failed to increment budget count: " + error);
+                                android.util.Log.e(TAG,
+                                        "Failed to increment budget count: " + error);
                             }
                         });
                     callback.onSuccess("Budget created successfully!");

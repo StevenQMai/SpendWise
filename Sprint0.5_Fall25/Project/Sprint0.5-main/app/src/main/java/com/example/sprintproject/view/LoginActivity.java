@@ -39,7 +39,8 @@ public class LoginActivity extends AppCompatActivity {
         
         // Apply theme before setting content view
         // Check if user is already logged in to fetch their theme preference
-        com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        com.google.firebase.auth.FirebaseUser currentUser =
+                FirebaseAuth.getInstance().getCurrentUser();
         if (currentUser != null) {
             // User is logged in, fetch theme preference from database
             fetchAndApplyUserTheme(currentUser.getUid());

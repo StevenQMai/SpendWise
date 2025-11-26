@@ -30,9 +30,12 @@ public class ProfileViewModel extends ViewModel {
     private final MutableLiveData<String> profilePictureUrl = new MutableLiveData<>();
     private final MutableLiveData<Integer> totalExpenses = new MutableLiveData<>(0);
     private final MutableLiveData<Integer> totalBudgets = new MutableLiveData<>(0);
-    private final MutableLiveData<List<Friend>> friendsList = new MutableLiveData<>(new ArrayList<>());
-    private final MutableLiveData<List<Friend>> friendRequests = new MutableLiveData<>(new ArrayList<>());
-    private final MutableLiveData<List<User>> searchResults = new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<Friend>> friendsList =
+            new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<Friend>> friendRequests =
+            new MutableLiveData<>(new ArrayList<>());
+    private final MutableLiveData<List<User>> searchResults =
+            new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     private final MutableLiveData<Integer> uploadProgress = new MutableLiveData<>(0);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
@@ -141,7 +144,8 @@ public class ProfileViewModel extends ViewModel {
         // Count expenses
         expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
             @Override
-            public void onSuccess(java.util.List<com.example.sprintproject.model.Expense> expenses) {
+            public void onSuccess(
+                    java.util.List<com.example.sprintproject.model.Expense> expenses) {
                 totalExpenses.setValue(expenses != null ? expenses.size() : 0);
                 expensesLoaded = true;
                 checkStatisticsComplete();
@@ -158,7 +162,8 @@ public class ProfileViewModel extends ViewModel {
         // Count budgets
         budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
             @Override
-            public void onSuccess(java.util.List<com.example.sprintproject.model.Budget> budgets) {
+            public void onSuccess(
+                    java.util.List<com.example.sprintproject.model.Budget> budgets) {
                 totalBudgets.setValue(budgets != null ? budgets.size() : 0);
                 budgetsLoaded = true;
                 checkStatisticsComplete();
@@ -267,6 +272,7 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Search users by email or username
+     * @param query the search query
      */
     public void searchUsers(String query) {
         if (query == null || query.trim().isEmpty()) {
@@ -277,24 +283,26 @@ public class ProfileViewModel extends ViewModel {
         isLoading.setValue(true);
 
         // Try email search first
+        // Search users by email or username
         userRepository.searchUsersByEmail(query, new UserRepository.UsersCallback() {
             @Override
             public void onSuccess(List<User> users) {
                 if (users.isEmpty()) {
                     // Try username search
-                    userRepository.searchUsersByUsername(query, new UserRepository.UsersCallback() {
-                        @Override
-                        public void onSuccess(List<User> usernameUsers) {
-                            searchResults.setValue(filterCurrentUser(usernameUsers));
-                            isLoading.setValue(false);
-                        }
+                    userRepository.searchUsersByUsername(query,
+                            new UserRepository.UsersCallback() {
+                                @Override
+                                public void onSuccess(List<User> usernameUsers) {
+                                    searchResults.setValue(filterCurrentUser(usernameUsers));
+                                    isLoading.setValue(false);
+                                }
 
-                        @Override
-                        public void onError(String error) {
-                            errorMessage.setValue(error);
-                            isLoading.setValue(false);
-                        }
-                    });
+                                @Override
+                                public void onError(String error) {
+                                    errorMessage.setValue(error);
+                                    isLoading.setValue(false);
+                                }
+                            });
                 } else {
                     searchResults.setValue(filterCurrentUser(users));
                     isLoading.setValue(false);
@@ -311,6 +319,8 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Filter out current user from search results
+     * @param users list of users to filter
+     * @return filtered list without current user
      */
     private List<User> filterCurrentUser(List<User> users) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
@@ -330,6 +340,7 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Send friend request
+     * @param friendId the ID of the user to send request to
      */
     public void sendFriendRequest(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
@@ -359,6 +370,7 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Accept friend request
+     * @param friendId the ID of the user who sent the request
      */
     public void acceptFriendRequest(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
@@ -390,6 +402,7 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Decline friend request
+     * @param friendId the ID of the user who sent the request
      */
     public void declineFriendRequest(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
@@ -420,6 +433,7 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Remove friend
+     * @param friendId the ID of the friend to remove
      */
     public void removeFriend(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();

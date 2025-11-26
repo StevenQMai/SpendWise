@@ -18,9 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.CircleMember;
-import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.SavingsCircle;
-import com.example.sprintproject.repository.ExpenseRepository;
 import com.example.sprintproject.repository.SavingsCircleRepository;
 import com.example.sprintproject.util.CircleMemberAdapter;
 import com.example.sprintproject.util.DateManager;

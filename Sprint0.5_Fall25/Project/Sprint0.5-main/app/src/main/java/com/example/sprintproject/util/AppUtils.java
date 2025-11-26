@@ -8,7 +8,6 @@ import com.example.sprintproject.model.Budget;
 import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.view.LoginActivity;
-import com.example.sprintproject.util.ThemeManager;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -35,20 +34,24 @@ public final class AppUtils {
     public static void logoutAndRestart(Activity activity) {
         // 1) Reset user's theme preference in Firestore to light mode before signing out
         try {
-            com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+            com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth
+                    .getInstance().getCurrentUser();
             if (currentUser != null) {
                 String userId = currentUser.getUid();
-                UserRepository.getInstance().updateUserThemePreference(userId, ThemeManager.PREFERENCE_LIGHT,
-                    new UserRepository.OperationCallback() {
+                UserRepository.getInstance().updateUserThemePreference(userId,
+                        ThemeManager.PREFERENCE_LIGHT,
+                        new UserRepository.OperationCallback() {
                         @Override
                         public void onSuccess(String message) {
-                            android.util.Log.d(TAG, "Theme preference reset to light mode in database");
+                            android.util.Log.d(TAG,
+                                    "Theme preference reset to light mode in database");
                         }
                         
                         @Override
                         public void onError(String error) {
                             // Log error but don't block logout
-                            android.util.Log.w(TAG, "Error resetting theme preference in database: " + error);
+                            android.util.Log.w(TAG,
+                                    "Error resetting theme preference in database: " + error);
                         }
                     });
             }

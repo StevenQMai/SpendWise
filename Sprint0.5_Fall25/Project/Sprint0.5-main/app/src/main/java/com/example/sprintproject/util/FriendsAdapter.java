@@ -26,10 +26,6 @@ public class FriendsAdapter extends RecyclerView.Adapter<FriendsAdapter.FriendVi
     private List<Friend> friends;
     private OnFriendActionListener listener;
 
-    public interface OnFriendActionListener {
-        void onRemoveFriend(Friend friend);
-    }
-
     public FriendsAdapter(OnFriendActionListener listener) {
         this.friends = new ArrayList<>();
         this.listener = listener;
@@ -59,6 +55,10 @@ public class FriendsAdapter extends RecyclerView.Adapter<FriendsAdapter.FriendVi
         return friends.size();
     }
 
+    public interface OnFriendActionListener {
+        void onRemoveFriend(Friend friend);
+    }
+
     class FriendViewHolder extends RecyclerView.ViewHolder {
         private CircleImageView profilePicture;
         private TextView username;
@@ -80,13 +80,15 @@ public class FriendsAdapter extends RecyclerView.Adapter<FriendsAdapter.FriendVi
             // Load profile picture
             String avatarIdOrUrl = friend.getProfilePictureUrl();
             if (avatarIdOrUrl != null && !avatarIdOrUrl.isEmpty()) {
-                if (com.example.sprintproject.util.AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
+                if (com.example.sprintproject.util.AvatarHelper
+                        .isAvatarIdentifier(avatarIdOrUrl)) {
                     // Load avatar drawable
-                    int drawableId = com.example.sprintproject.util.AvatarHelper.getAvatarDrawableId(
-                            itemView.getContext(), avatarIdOrUrl);
+                    int drawableId = com.example.sprintproject.util.AvatarHelper
+                            .getAvatarDrawableId(itemView.getContext(), avatarIdOrUrl);
                     profilePicture.setImageResource(drawableId != 0 
                             ? drawableId 
-                            : com.example.sprintproject.util.AvatarHelper.getPlaceholderDrawableId());
+                            : com.example.sprintproject.util.AvatarHelper
+                                    .getPlaceholderDrawableId());
                 } else {
                     // Backward compatibility: load URL with Glide
                     Glide.with(itemView.getContext())
