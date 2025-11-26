@@ -241,8 +241,9 @@
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
-                <!-- Savings Circles Section -->
+                <!-- Savings Circles Section (Collapsible) -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/savingsCirclesCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -251,23 +252,78 @@
                     android:layout_marginBottom="16dp"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="4dp"
-                    app:cardUseCompatPadding="true">
+                    app:cardUseCompatPadding="true"
+                    app:cardBackgroundColor="@color/surface_card">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        android:orientation="vertical">
 
-                        <TextView
+                        <!-- Dropdown Header -->
+                        <LinearLayout
+                            android:id="@+id/savingsCirclesHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Savings Circles"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/text_primary"
-                            android:layout_marginBottom="12dp" />
+                            android:orientation="horizontal"
+                            android:padding="16dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical">
 
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Savings Circles"
+                                android:textSize="18sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/text_primary" />
+
+                            <TextView
+                                android:id="@+id/savingsCirclesCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textSize="16sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/text_secondary"
+                                android:layout_marginEnd="8dp" />
+
+                            <ImageView
+                                android:id="@+id/savingsCirclesDropdownIcon"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:src="@android:drawable/arrow_down_float"
+                                android:contentDescription="Expand/Collapse"
+                                app:tint="@color/text_secondary" />
+                        </LinearLayout>
+
+                        <!-- Divider -->
+                        <View
+                            android:id="@+id/savingsCirclesDivider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/divider_color"
+                            android:visibility="gone" />
+
+                        <!-- RecyclerView for Savings Circles -->
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/savingsCirclesRecyclerView"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="160dp"
+                            android:paddingTop="8dp"
+                            android:paddingBottom="8dp"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:visibility="gone"
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never"
+                            android:clipToPadding="false" />
+
+                        <!-- Empty State -->
                         <TextView
                             android:id="@+id/emptyCirclesText"
                             android:layout_width="match_parent"
@@ -278,14 +334,6 @@
                             android:textAlignment="center"
                             android:padding="16dp"
                             android:visibility="gone" />
-
-                        <androidx.recyclerview.widget.RecyclerView
-                            android:id="@+id/savingsCirclesRecyclerView"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:nestedScrollingEnabled="false"
-                            android:overScrollMode="never"
-                            android:clipToPadding="false" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
 
