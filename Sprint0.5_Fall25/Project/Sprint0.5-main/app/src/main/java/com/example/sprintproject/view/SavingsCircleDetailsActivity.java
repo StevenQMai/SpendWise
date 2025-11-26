@@ -437,75 +437,35 @@ public class SavingsCircleDetailsActivity extends AppCompatActivity {
     }
     
     /**
-     * Calculate and display progress including linked expenses
+     * Calculate and display progress
+     * Note: memberContributions already includes amounts from linked expenses,
+     * so we don't need to fetch and add expenses separately
      * @param circle SavingsCircle to calculate progress for
      */
     private void calculateAndDisplayProgress(SavingsCircle circle) {
-        // Get base contributions from members
-        double baseContributions = circle.calculateTotalContributions();
-        android.util.Log.d(TAG, "Base contributions: " + baseContributions);
+        // Get total contributions from members (already includes linked expense amounts)
+        double totalContributed = circle.calculateTotalContributions();
+        android.util.Log.d(TAG, "Total contributions: " + totalContributed);
         
-        // Fetch linked expenses and add their amounts
-        ExpenseRepository expenseRepository = ExpenseRepository.getInstance();
-        expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
-            @Override
-            public void onSuccess(List<Expense> expenses) {
-                android.util.Log.d(TAG, "Total expenses fetched: " 
-                    + expenses.size());
-                
-                double linkedExpensesTotal = 0.0;
-                int linkedCount = 0;
-                for (Expense expense : expenses) {
-                    android.util.Log.d(TAG, "Checking expense: " 
-                        + expense.getName() + ", circleRef: " + expense.getCircleRef());
-                    if (circleId.equals(expense.getCircleRef())) {
-                        linkedExpensesTotal += expense.getAmount();
-                        linkedCount++;
-                        android.util.Log.d(TAG, "MATCHED - Adding expense: " 
-                            + expense.getName() + ", amount: " + expense.getAmount());
-                    }
-                }
-                
-                android.util.Log.d(TAG, "Linked expenses found: " 
-                    + linkedCount + ", total: " + linkedExpensesTotal);
-                
-                // Calculate total with linked expenses
-                double totalContributed = baseContributions + linkedExpensesTotal;
-                double progress = (totalContributed / circle.getGoalAmount()) * 100.0;
-                progress = Math.min(100.0, Math.max(0.0, progress));
-                
-                // Update UI
-                overallProgressBar.setProgress((int) progress);
-                
-                NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
-                contributedAmountText.setText(currencyFormat.format(totalContributed)
-                        + " contributed");
-                goalAmountText.setText("of "
-                        + currencyFormat.format(circle.getGoalAmount()));
-                
-                // Check if goal is met
-                if (progress >= 100) {
-                    Toast.makeText(SavingsCircleDetailsActivity.this, 
-                                 "Congratulations! Goal achieved!", 
-                                 Toast.LENGTH_LONG).show();
-                }
-            }
-            
-            @Override
-            public void onError(String error) {
-                // Fall back to showing just base contributions
-                double totalContributed = baseContributions;
-                double progress = circle.calculateProgress();
-                
-                overallProgressBar.setProgress((int) progress);
-                
-                NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
-                contributedAmountText.setText(currencyFormat.format(totalContributed)
-                        + " contributed");
-                goalAmountText.setText("of "
-                        + currencyFormat.format(circle.getGoalAmount()));
-            }
-        });
+        // Calculate progress
+        double progress = (totalContributed / circle.getGoalAmount()) * 100.0;
+        progress = Math.min(100.0, Math.max(0.0, progress));
+        
+        // Update UI
+        overallProgressBar.setProgress((int) progress);
+        
+        NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(Locale.US);
+        contributedAmountText.setText(currencyFormat.format(totalContributed)
+                + " contributed");
+        goalAmountText.setText("of "
+                + currencyFormat.format(circle.getGoalAmount()));
+        
+        // Check if goal is met
+        if (progress >= 100) {
+            Toast.makeText(SavingsCircleDetailsActivity.this, 
+                         "Congratulations! Goal achieved!", 
+                         Toast.LENGTH_LONG).show();
+        }
     }
     
     /**

@@ -68,8 +68,8 @@
         android:textAlignment="center"
         android:gravity="center"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="@id/budgetsRecyclerView"
-        app:layout_constraintBottom_toBottomOf="@id/budgetsRecyclerView"
+        app:layout_constraintTop_toTopOf="@id/swipeRefreshLayout"
+        app:layout_constraintBottom_toBottomOf="@id/swipeRefreshLayout"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 

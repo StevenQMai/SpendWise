@@ -145,9 +145,6 @@ public class DashboardViewModel extends ViewModel {
         isLoading.setValue(true);
         errorMessage.setValue(null);
         
-        // Check if user has any data, seed if empty
-        checkAndSeedData();
-        
         // Remove old listeners if they exist
         removeListeners();
         
