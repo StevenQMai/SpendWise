@@ -248,5 +248,40 @@ public class ExampleUnitTest {
         assertEquals("Error message should have correct role", 
                 "assistant", errorMessage.getRole());
     }
+
+    @Test
+    public void testChatMessageTimestampIncreases() throws InterruptedException {
+        ChatMessage first = new ChatMessage("c1", "user", "Hello");
+        Thread.sleep(2);
+        ChatMessage second = new ChatMessage("c1", "assistant", "Hi there");
+
+        assertTrue("Second message should have later timestamp",
+                second.getTimestamp() > first.getTimestamp());
+    }
+
+    @Test
+    public void testCommandParserBudgetStatusVariants() {
+        assertEquals(CommandParser.CommandType.BUDGET_STATUS,
+                CommandParser.detectCommand("Show me my budget status"));
+
+        assertEquals(CommandParser.CommandType.BUDGET_STATUS,
+                CommandParser.detectCommand("How are my budgets doing?"));
+
+        assertEquals(CommandParser.CommandType.BUDGET_STATUS,
+                CommandParser.detectCommand("What's left in my budgets?"));
+    }
+
+    @Test
+    public void testCommandParserCaseInsensitivity() {
+        CommandParser.CommandType result1 = CommandParser.detectCommand("SUMMARIZE MY SPENDING THIS WEEK");
+        CommandParser.CommandType result2 = CommandParser.detectCommand("Summarize My Spending This Week");
+
+        assertEquals("Uppercase should still detect weekly summary",
+                CommandParser.CommandType.WEEKLY_SUMMARY, result1);
+
+        assertEquals("Mixed case should still detect weekly summary",
+                CommandParser.CommandType.WEEKLY_SUMMARY, result2);
+    }
+
 }
 
