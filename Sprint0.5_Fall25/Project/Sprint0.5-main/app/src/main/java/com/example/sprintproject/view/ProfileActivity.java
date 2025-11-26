@@ -18,6 +18,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -52,10 +54,10 @@ import de.hdodenhof.circleimageview.CircleImageView;
 
 public class ProfileActivity extends AppCompatActivity {
 
-    private static final int REQUEST_PICK_IMAGE = 100;
     private static final int REQUEST_PERMISSION = 101;
 
     private ProfileViewModel viewModel;
+    private ActivityResultLauncher<Intent> imagePickerLauncher;
     private CircleImageView profilePicture;
     private TextView tvUsername;
     private TextView tvEmail;
@@ -83,6 +85,28 @@ public class ProfileActivity extends AppCompatActivity {
 
         // Initialize ViewModel
         viewModel = new ViewModelProvider(this).get(ProfileViewModel.class);
+
+        // Register ActivityResultLauncher for image picker
+        imagePickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Uri imageUri = result.getData().getData();
+                    if (imageUri != null) {
+                        try {
+                            // Compress and upload the image
+                            Bitmap bitmap = MediaStore.Images.Media.getBitmap(
+                                getContentResolver(), imageUri);
+                            Uri compressedUri = compressImage(bitmap);
+                            viewModel.uploadProfilePicture(compressedUri);
+                        } catch (IOException e) {
+                            Toast.makeText(this, "Error loading image: " + e.getMessage(), 
+                                Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            }
+        );
 
         initializeViews();
         setupToolbar();
@@ -319,7 +343,7 @@ public class ProfileActivity extends AppCompatActivity {
     private void pickImageFromGallery() {
         Intent intent = new Intent(Intent.ACTION_PICK, 
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        startActivityForResult(intent, REQUEST_PICK_IMAGE);
+        imagePickerLauncher.launch(intent);
     }
 
     private void showAddFriendDialog() {
@@ -446,26 +470,6 @@ public class ProfileActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == REQUEST_PICK_IMAGE && resultCode == RESULT_OK && data != null) {
-            Uri imageUri = data.getData();
-            if (imageUri != null) {
-                try {
-                    // Compress and upload the image
-                    Bitmap bitmap = MediaStore.Images.Media.getBitmap(
-                        getContentResolver(), imageUri);
-                    Uri compressedUri = compressImage(bitmap);
-                    viewModel.uploadProfilePicture(compressedUri);
-                } catch (IOException e) {
-                    Toast.makeText(this, "Error loading image: " + e.getMessage(), 
-                        Toast.LENGTH_SHORT).show();
-                }
-            }
-        }
-    }
 
     private Uri compressImage(Bitmap bitmap) throws IOException {
         // Resize if too large

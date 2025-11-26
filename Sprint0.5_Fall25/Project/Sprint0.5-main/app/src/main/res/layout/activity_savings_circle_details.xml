@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5">
+    android:background="@color/surface_background">
 
     <!-- AppBar with back button and title -->
     <com.google.android.material.appbar.AppBarLayout
@@ -41,8 +41,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
+                android:background="@color/surface_card"
                 app:cardElevation="4dp"
-                app:cardCornerRadius="12dp">
+                app:cardCornerRadius="12dp"
+                app:cardBackgroundColor="@color/surface_card">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -186,7 +188,7 @@
                 android:text="Pending Outgoing Invitations"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#333333"
+                android:textColor="@color/text_primary"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp" />
 
@@ -225,7 +227,7 @@
                     android:text="Members"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    android:textColor="#333333" />
+                    android:textColor="@color/text_primary" />
 
                 <Button
                     android:id="@+id/btnInviteMember"
@@ -266,7 +268,7 @@
                 android:text="Linked Expenses"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#333333"
+                android:textColor="@color/text_primary"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="12dp" />
 

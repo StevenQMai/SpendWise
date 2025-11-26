@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.sprintproject.model.Friend;
 import com.example.sprintproject.model.User;
+import com.example.sprintproject.repository.BudgetRepository;
+import com.example.sprintproject.repository.ExpenseRepository;
 import com.example.sprintproject.repository.StorageRepository;
 import com.example.sprintproject.repository.UserRepository;
 import com.google.firebase.auth.FirebaseAuth;
@@ -23,6 +25,8 @@ import java.util.List;
 public class ProfileViewModel extends ViewModel {
     private final UserRepository userRepository;
     private final StorageRepository storageRepository;
+    private final BudgetRepository budgetRepository;
+    private final ExpenseRepository expenseRepository;
     private final FirebaseAuth auth;
 
     private final MutableLiveData<User> currentUser = new MutableLiveData<>();
@@ -36,10 +40,16 @@ public class ProfileViewModel extends ViewModel {
     private final MutableLiveData<Integer> uploadProgress = new MutableLiveData<>(0);
     private final MutableLiveData<String> errorMessage = new MutableLiveData<>();
     private final MutableLiveData<String> successMessage = new MutableLiveData<>();
+    
+    // Track statistics loading completion
+    private boolean expensesLoaded = false;
+    private boolean budgetsLoaded = false;
 
     public ProfileViewModel() {
         userRepository = UserRepository.getInstance();
         storageRepository = StorageRepository.getInstance();
+        budgetRepository = BudgetRepository.getInstance();
+        expenseRepository = ExpenseRepository.getInstance();
         auth = FirebaseAuth.getInstance();
     }
 
@@ -106,9 +116,9 @@ public class ProfileViewModel extends ViewModel {
             public void onSuccess(User user) {
                 currentUser.setValue(user);
                 profilePictureUrl.setValue(user.getProfilePictureUrl());
-                totalExpenses.setValue(user.getTotalExpensesLogged());
-                totalBudgets.setValue(user.getTotalBudgetsCreated());
-                isLoading.setValue(false);
+                
+                // Calculate actual statistics from collections instead of counter fields
+                calculateActualStatistics(userId);
                 
                 // Load friends and requests
                 loadFriendsList();
@@ -121,6 +131,59 @@ public class ProfileViewModel extends ViewModel {
                 isLoading.setValue(false);
             }
         });
+    }
+
+    /**
+     * Calculate actual statistics by querying collections
+     * @param userId the user ID
+     */
+    private void calculateActualStatistics(String userId) {
+        // Reset completion flags
+        expensesLoaded = false;
+        budgetsLoaded = false;
+        
+        // Count expenses
+        expenseRepository.getExpensesSorted(new ExpenseRepository.ExpenseCallback() {
+            @Override
+            public void onSuccess(java.util.List<com.example.sprintproject.model.Expense> expenses) {
+                totalExpenses.setValue(expenses != null ? expenses.size() : 0);
+                expensesLoaded = true;
+                checkStatisticsComplete();
+            }
+
+            @Override
+            public void onError(String error) {
+                totalExpenses.setValue(0);
+                expensesLoaded = true;
+                checkStatisticsComplete();
+            }
+        });
+
+        // Count budgets
+        budgetRepository.getBudgetsSorted(new BudgetRepository.BudgetCallback() {
+            @Override
+            public void onSuccess(java.util.List<com.example.sprintproject.model.Budget> budgets) {
+                totalBudgets.setValue(budgets != null ? budgets.size() : 0);
+                budgetsLoaded = true;
+                checkStatisticsComplete();
+            }
+
+            @Override
+            public void onError(String error) {
+                totalBudgets.setValue(0);
+                budgetsLoaded = true;
+                checkStatisticsComplete();
+            }
+        });
+    }
+
+    /**
+     * Check if both statistics have been loaded and set loading to false
+     */
+    private void checkStatisticsComplete() {
+        if (expensesLoaded && budgetsLoaded) {
+            isLoading.setValue(false);
+        }
     }
 
     /**
