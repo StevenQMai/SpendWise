@@ -1,14 +1,8 @@
 package com.example.sprintproject.view;
 
-import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -18,14 +12,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -37,6 +26,8 @@ import com.example.sprintproject.model.Friend;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.util.AppUtils;
+import com.example.sprintproject.util.AvatarAdapter;
+import com.example.sprintproject.util.AvatarHelper;
 import com.example.sprintproject.util.FriendRequestAdapter;
 import com.example.sprintproject.util.FriendSearchAdapter;
 import com.example.sprintproject.util.FriendsAdapter;
@@ -46,18 +37,13 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.firebase.auth.FirebaseAuth;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.List;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
 public class ProfileActivity extends AppCompatActivity {
 
-    private static final int REQUEST_PERMISSION = 101;
-
     private ProfileViewModel viewModel;
-    private ActivityResultLauncher<Intent> imagePickerLauncher;
     private CircleImageView profilePicture;
     private TextView tvUsername;
     private TextView tvEmail;
@@ -85,28 +71,6 @@ public class ProfileActivity extends AppCompatActivity {
 
         // Initialize ViewModel
         viewModel = new ViewModelProvider(this).get(ProfileViewModel.class);
-
-        // Register ActivityResultLauncher for image picker
-        imagePickerLauncher = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    Uri imageUri = result.getData().getData();
-                    if (imageUri != null) {
-                        try {
-                            // Compress and upload the image
-                            Bitmap bitmap = MediaStore.Images.Media.getBitmap(
-                                getContentResolver(), imageUri);
-                            Uri compressedUri = compressImage(bitmap);
-                            viewModel.uploadProfilePicture(compressedUri);
-                        } catch (IOException e) {
-                            Toast.makeText(this, "Error loading image: " + e.getMessage(), 
-                                Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                }
-            }
-        );
 
         initializeViews();
         setupToolbar();
@@ -226,13 +190,22 @@ public class ProfileActivity extends AppCompatActivity {
         });
 
         // Observe profile picture
-        viewModel.getProfilePictureUrl().observe(this, url -> {
-            if (url != null && !url.isEmpty()) {
-                Glide.with(this)
-                        .load(url)
-                        .placeholder(R.drawable.ic_avatar_placeholder)
-                        .error(R.drawable.ic_avatar_placeholder)
-                        .into(profilePicture);
+        viewModel.getProfilePictureUrl().observe(this, avatarIdOrUrl -> {
+            if (avatarIdOrUrl != null && !avatarIdOrUrl.isEmpty()) {
+                // Check if it's an avatar identifier (starts with "avatar_")
+                if (AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
+                    int drawableId = AvatarHelper.getAvatarDrawableId(this, avatarIdOrUrl);
+                    profilePicture.setImageResource(drawableId != 0 
+                            ? drawableId 
+                            : AvatarHelper.getPlaceholderDrawableId());
+                } else {
+                    // Backward compatibility: load URL with Glide (for old profile pictures)
+                    Glide.with(this)
+                            .load(avatarIdOrUrl)
+                            .placeholder(R.drawable.ic_avatar_placeholder)
+                            .error(R.drawable.ic_avatar_placeholder)
+                            .into(profilePicture);
+                }
             } else {
                 profilePicture.setImageResource(R.drawable.ic_avatar_placeholder);
             }
@@ -301,49 +274,40 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void setupClickListeners() {
         FloatingActionButton btnEditProfilePicture = findViewById(R.id.btnEditProfilePicture);
-        btnEditProfilePicture.setOnClickListener(v -> showImagePickerDialog());
+        btnEditProfilePicture.setOnClickListener(v -> showAvatarSelectionDialog());
 
         FloatingActionButton btnAddFriend = findViewById(R.id.btnAddFriend);
         btnAddFriend.setOnClickListener(v -> showAddFriendDialog());
     }
 
-    private void showImagePickerDialog() {
-        String[] options = {"Choose from Gallery", "Cancel"};
+    private void showAvatarSelectionDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Update Profile Picture");
-        builder.setItems(options, (dialog, which) -> {
-            if (which == 0) {
-                // Check permission
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    if (ContextCompat.checkSelfPermission(this, 
-                            Manifest.permission.READ_MEDIA_IMAGES) 
-                            != PackageManager.PERMISSION_GRANTED) {
-                        ActivityCompat.requestPermissions(this, 
-                            new String[]{Manifest.permission.READ_MEDIA_IMAGES}, 
-                            REQUEST_PERMISSION);
-                    } else {
-                        pickImageFromGallery();
-                    }
-                } else {
-                    if (ContextCompat.checkSelfPermission(this, 
-                            Manifest.permission.READ_EXTERNAL_STORAGE) 
-                            != PackageManager.PERMISSION_GRANTED) {
-                        ActivityCompat.requestPermissions(this, 
-                            new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 
-                            REQUEST_PERMISSION);
-                    } else {
-                        pickImageFromGallery();
-                    }
-                }
-            }
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_avatar_selection, null);
+        builder.setView(dialogView);
+        builder.setTitle("Select Avatar");
+        
+        AlertDialog dialog = builder.create();
+        
+        RecyclerView avatarGrid = dialogView.findViewById(R.id.avatarGrid);
+        Button btnCancel = dialogView.findViewById(R.id.btnCancelAvatar);
+        
+        // Get list of available avatars
+        List<String> avatarIds = AvatarHelper.getAvailableAvatars();
+        
+        // Setup RecyclerView with grid layout (3 columns)
+        GridLayoutManager layoutManager = new GridLayoutManager(this, 3);
+        avatarGrid.setLayoutManager(layoutManager);
+        
+        // Create and set adapter
+        AvatarAdapter adapter = new AvatarAdapter(avatarIds, avatarId -> {
+            viewModel.selectAvatar(avatarId);
+            dialog.dismiss();
         });
-        builder.show();
-    }
-
-    private void pickImageFromGallery() {
-        Intent intent = new Intent(Intent.ACTION_PICK, 
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        imagePickerLauncher.launch(intent);
+        avatarGrid.setAdapter(adapter);
+        
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        
+        dialog.show();
     }
 
     private void showAddFriendDialog() {
@@ -471,48 +435,6 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
 
-    private Uri compressImage(Bitmap bitmap) throws IOException {
-        // Resize if too large
-        int maxSize = 800;
-        if (bitmap.getWidth() > maxSize || bitmap.getHeight() > maxSize) {
-            float scale = Math.min(
-                (float) maxSize / bitmap.getWidth(),
-                (float) maxSize / bitmap.getHeight()
-            );
-            int newWidth = Math.round(bitmap.getWidth() * scale);
-            int newHeight = Math.round(bitmap.getHeight() * scale);
-            bitmap = Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true);
-        }
-
-        // Compress to JPEG
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, baos);
-        
-        // Save to cache and return URI
-        String fileName = "profile_" + System.currentTimeMillis() + ".jpg";
-        Uri uri = Uri.fromFile(new java.io.File(getCacheDir(), fileName));
-        
-        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(
-                new java.io.File(getCacheDir(), fileName))) {
-            fos.write(baos.toByteArray());
-        }
-        
-        return uri;
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, 
-                                         @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        
-        if (requestCode == REQUEST_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                pickImageFromGallery();
-            } else {
-                Toast.makeText(this, "Permission denied", Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
 
     @Override
     protected void onResume() {

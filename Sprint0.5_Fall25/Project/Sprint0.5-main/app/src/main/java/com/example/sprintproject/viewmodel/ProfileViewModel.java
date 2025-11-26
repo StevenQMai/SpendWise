@@ -1,6 +1,5 @@
 package com.example.sprintproject.viewmodel;
 
-import android.net.Uri;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -10,7 +9,6 @@ import com.example.sprintproject.model.Friend;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.repository.BudgetRepository;
 import com.example.sprintproject.repository.ExpenseRepository;
-import com.example.sprintproject.repository.StorageRepository;
 import com.example.sprintproject.repository.UserRepository;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -24,7 +22,6 @@ import java.util.List;
  */
 public class ProfileViewModel extends ViewModel {
     private final UserRepository userRepository;
-    private final StorageRepository storageRepository;
     private final BudgetRepository budgetRepository;
     private final ExpenseRepository expenseRepository;
     private final FirebaseAuth auth;
@@ -47,7 +44,6 @@ public class ProfileViewModel extends ViewModel {
 
     public ProfileViewModel() {
         userRepository = UserRepository.getInstance();
-        storageRepository = StorageRepository.getInstance();
         budgetRepository = BudgetRepository.getInstance();
         expenseRepository = ExpenseRepository.getInstance();
         auth = FirebaseAuth.getInstance();
@@ -187,43 +183,32 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Upload profile picture
+     * Select an avatar for the profile picture
+     * @param avatarId the avatar identifier (e.g., "avatar_1")
      */
-    public void uploadProfilePicture(Uri imageUri) {
+    public void selectAvatar(String avatarId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
             errorMessage.setValue("User not authenticated");
             return;
         }
 
+        if (avatarId == null || avatarId.isEmpty()) {
+            errorMessage.setValue("Invalid avatar selection");
+            return;
+        }
+
         isLoading.setValue(true);
         String userId = firebaseUser.getUid();
 
-        storageRepository.uploadProfilePicture(imageUri, userId, 
-            new StorageRepository.UploadCallback() {
+        // Update user profile with avatar identifier
+        userRepository.updateProfilePicture(userId, avatarId,
+            new UserRepository.OperationCallback() {
                 @Override
-                public void onSuccess(String downloadUrl) {
-                    // Update user profile with new picture URL
-                    userRepository.updateProfilePicture(userId, downloadUrl,
-                        new UserRepository.OperationCallback() {
-                            @Override
-                            public void onSuccess(String message) {
-                                profilePictureUrl.setValue(downloadUrl);
-                                successMessage.setValue("Profile picture updated");
-                                isLoading.setValue(false);
-                            }
-
-                            @Override
-                            public void onError(String error) {
-                                errorMessage.setValue(error);
-                                isLoading.setValue(false);
-                            }
-                        });
-                }
-
-                @Override
-                public void onProgress(int progress) {
-                    uploadProgress.setValue(progress);
+                public void onSuccess(String message) {
+                    profilePictureUrl.setValue(avatarId);
+                    successMessage.setValue("Avatar updated");
+                    isLoading.setValue(false);
                 }
 
                 @Override

@@ -1,9 +1,9 @@
 package com.example.sprintproject.repository;
 
-import android.net.Uri;
 import android.util.Log;
 
 import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageMetadata;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.storage.UploadTask;
 
@@ -22,6 +22,8 @@ public class StorageRepository {
     private StorageRepository() {
         storage = FirebaseStorage.getInstance();
         storageRef = storage.getReference();
+        // Log storage bucket for debugging
+        Log.d(TAG, "Firebase Storage initialized. Bucket: " + storageRef.getBucket());
     }
 
     /**
@@ -37,13 +39,13 @@ public class StorageRepository {
 
     /**
      * Upload a profile picture to Firebase Storage
-     * @param imageUri the URI of the image to upload
+     * @param imageBytes the byte array of the image to upload
      * @param userId the user ID (used as filename)
      * @param callback callback for upload result
      */
-    public void uploadProfilePicture(Uri imageUri, String userId, UploadCallback callback) {
-        if (imageUri == null || userId == null) {
-            callback.onError("Image URI or User ID is null");
+    public void uploadProfilePicture(byte[] imageBytes, String userId, UploadCallback callback) {
+        if (imageBytes == null || userId == null) {
+            callback.onError("Image bytes or User ID is null");
             return;
         }
 
@@ -51,7 +53,16 @@ public class StorageRepository {
                 .child(PROFILE_PICTURES_PATH)
                 .child(userId + ".jpg");
 
-        UploadTask uploadTask = profilePicRef.putFile(imageUri);
+        // Create metadata with content type
+        StorageMetadata metadata = new StorageMetadata.Builder()
+                .setContentType("image/jpeg")
+                .build();
+
+        // Log upload path for debugging
+        Log.d(TAG, "Uploading profile picture to path: " + profilePicRef.getPath());
+        Log.d(TAG, "Storage bucket: " + storageRef.getBucket());
+
+        UploadTask uploadTask = profilePicRef.putBytes(imageBytes, metadata);
 
         uploadTask.addOnProgressListener(taskSnapshot -> {
             double progress = (100.0 * taskSnapshot.getBytesTransferred()) 
@@ -67,8 +78,27 @@ public class StorageRepository {
                 callback.onError("Error getting download URL: " + e.getMessage());
             });
         }).addOnFailureListener(e -> {
-            Log.e(TAG, "Error uploading profile picture: " + e.getMessage());
-            callback.onError("Error uploading image: " + e.getMessage());
+            String errorMsg = "Error uploading image";
+            String errorMessage = e.getMessage();
+            
+            // Provide user-friendly error messages based on error type
+            if (errorMessage != null) {
+                if (errorMessage.contains("404") || errorMessage.contains("Object does not exist")) {
+                    errorMsg = "Firebase Storage is not enabled. Please enable Storage in Firebase Console.";
+                } else if (errorMessage.contains("403") || errorMessage.contains("Permission denied")) {
+                    errorMsg = "Permission denied. Check Firebase Storage security rules.";
+                } else {
+                    errorMsg = "Error uploading image: " + errorMessage;
+                }
+            }
+            
+            // Log detailed error information for debugging
+            Log.e(TAG, "Error uploading profile picture", e);
+            Log.e(TAG, "Error message: " + errorMessage);
+            Log.e(TAG, "Error code: " + (e instanceof com.google.firebase.storage.StorageException 
+                    ? ((com.google.firebase.storage.StorageException) e).getErrorCode() : "Unknown"));
+            
+            callback.onError(errorMsg);
         });
     }
 
