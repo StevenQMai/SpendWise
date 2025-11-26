@@ -1,4 +1,4 @@
-checpackage com.example.sprintproject.util;
+package com.example.sprintproject.util;
 
 import android.view.LayoutInflater;
 import android.view.View;

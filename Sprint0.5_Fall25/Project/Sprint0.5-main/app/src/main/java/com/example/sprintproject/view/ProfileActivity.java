@@ -17,7 +17,6 @@ import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.os.Handler;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -43,7 +42,6 @@ import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.ProfileViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.io.ByteArrayOutputStream;
@@ -182,26 +180,9 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     /**
-     * Setup settings section (dark mode toggle and logout button)
+     * Setup settings section (logout button)
      */
     private void setupSettings() {
-        // Dark mode toggle
-        ThemeManager themeManager = ThemeManager.getInstance(this);
-        SwitchMaterial darkModeSwitch = findViewById(R.id.darkModeSwitch);
-        
-        // Set initial state based on current theme
-        boolean isDarkMode = themeManager.getCurrentTheme() == ThemeManager.MODE_DARK;
-        darkModeSwitch.setChecked(isDarkMode);
-        
-        // Handle toggle
-        darkModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            int newMode = isChecked ? ThemeManager.MODE_DARK : ThemeManager.MODE_LIGHT;
-            themeManager.setTheme(newMode);
-            
-            // Restart activity to apply theme
-            recreate();
-        });
-
         // Logout button
         Button btnLogout = findViewById(R.id.btnLogout);
         btnLogout.setOnClickListener(v -> AppUtils.logoutAndRestart(this));

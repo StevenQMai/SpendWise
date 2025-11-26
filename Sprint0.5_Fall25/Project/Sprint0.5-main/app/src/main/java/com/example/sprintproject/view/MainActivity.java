@@ -388,11 +388,14 @@ public class MainActivity extends AppCompatActivity {
         ThemeManager themeManager = ThemeManager.getInstance(this);
         SwitchMaterial darkModeSwitch = findViewById(R.id.darkModeSwitch);
         
-        // Set initial state based on current theme
+        // Set initial state based on current theme (before setting listener to prevent trigger)
         boolean isDarkMode = themeManager.getCurrentTheme() == ThemeManager.MODE_DARK;
+        
+        // Temporarily remove any existing listener to prevent firing during initialization
+        darkModeSwitch.setOnCheckedChangeListener(null);
         darkModeSwitch.setChecked(isDarkMode);
         
-        // Handle toggle
+        // Handle toggle - set listener after initial state is set
         darkModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             int newMode = isChecked ? ThemeManager.MODE_DARK : ThemeManager.MODE_LIGHT;
             themeManager.setTheme(newMode);
@@ -419,7 +422,7 @@ public class MainActivity extends AppCompatActivity {
             }
             
             // Apply theme immediately by recreating activity
-            AppCompatDelegate.setDefaultNightMode(newMode);
+            // Note: themeManager.setTheme() already calls AppCompatDelegate.setDefaultNightMode() internally
             recreate();
         });
     }
