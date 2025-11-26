@@ -23,8 +23,6 @@ import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.example.sprintproject.R;
 import com.example.sprintproject.model.Friend;
-import com.example.sprintproject.model.User;
-import com.example.sprintproject.repository.UserRepository;
 import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.AvatarAdapter;
 import com.example.sprintproject.util.AvatarHelper;
@@ -35,7 +33,6 @@ import com.example.sprintproject.util.ThemeManager;
 import com.example.sprintproject.viewmodel.ProfileViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.List;
 
@@ -155,7 +152,8 @@ public class ProfileActivity extends AppCompatActivity {
             // Show confirmation dialog
             new AlertDialog.Builder(this)
                     .setTitle("Remove Friend")
-                    .setMessage("Are you sure you want to remove " + friend.getUsername() + " from your friends?")
+                    .setMessage("Are you sure you want to remove " + friend.getUsername()
+                            + " from your friends?")
                     .setPositiveButton("Remove", (dialog, which) -> {
                         viewModel.removeFriend(friend.getUid());
                     })
@@ -240,7 +238,8 @@ public class ProfileActivity extends AppCompatActivity {
         viewModel.getFriendRequests().observe(this, requests -> {
             if (requests != null && !requests.isEmpty()) {
                 tvPendingRequests.setVisibility(View.VISIBLE);
-                tvPendingRequests.setText("You have " + requests.size() + " pending friend request(s)");
+                tvPendingRequests.setText("You have " + requests.size()
+                        + " pending friend request(s)");
                 tvPendingRequests.setOnClickListener(v -> showFriendRequestsDialog(requests));
             } else {
                 tvPendingRequests.setVisibility(View.GONE);
@@ -249,7 +248,8 @@ public class ProfileActivity extends AppCompatActivity {
 
         // Observe loading state
         viewModel.getIsLoading().observe(this, isLoading -> {
-            progressBar.setVisibility(isLoading != null && isLoading ? View.VISIBLE : View.GONE);
+            progressBar.setVisibility(
+                    isLoading != null && isLoading ? View.VISIBLE : View.GONE);
             if (swipeRefreshLayout.isRefreshing() && (isLoading == null || !isLoading)) {
                 swipeRefreshLayout.setRefreshing(false);
             }
@@ -320,7 +320,8 @@ public class ProfileActivity extends AppCompatActivity {
         EditText etSearchFriend = dialogView.findViewById(R.id.etSearchFriend);
         ProgressBar searchProgressBar = dialogView.findViewById(R.id.searchProgressBar);
         TextView tvSearchEmpty = dialogView.findViewById(R.id.tvSearchEmpty);
-        RecyclerView recyclerViewSearchResults = dialogView.findViewById(R.id.recyclerViewSearchResults);
+        RecyclerView recyclerViewSearchResults =
+                dialogView.findViewById(R.id.recyclerViewSearchResults);
         Button btnCancelSearch = dialogView.findViewById(R.id.btnCancelSearch);
 
         // Setup search adapter
@@ -361,7 +362,7 @@ public class ProfileActivity extends AppCompatActivity {
             private Runnable searchRunnable;
 
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {

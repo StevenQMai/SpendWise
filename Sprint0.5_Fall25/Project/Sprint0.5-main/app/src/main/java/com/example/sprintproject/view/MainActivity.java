@@ -1,7 +1,6 @@
 package com.example.sprintproject.view;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -18,8 +17,6 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 
-import android.widget.Button;
-import com.example.sprintproject.util.AppUtils;
 import com.example.sprintproject.util.CategoryBudgetAdapter;
 import com.example.sprintproject.util.DashboardCircleAdapter;
 import com.example.sprintproject.util.DateManager;
@@ -438,12 +435,15 @@ public class MainActivity extends AppCompatActivity {
             themeManager.setTheme(newMode);
             
             // Save to database if user is logged in
-            com.google.firebase.auth.FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+            com.google.firebase.auth.FirebaseUser currentUser =
+                    FirebaseAuth.getInstance().getCurrentUser();
             if (currentUser != null) {
                 String userId = currentUser.getUid();
-                String themePreference = isChecked ? ThemeManager.PREFERENCE_DARK : ThemeManager.PREFERENCE_LIGHT;
+                String themePreference = isChecked
+                        ? ThemeManager.PREFERENCE_DARK : ThemeManager.PREFERENCE_LIGHT;
                 
-                UserRepository.getInstance().updateUserThemePreference(userId, themePreference,
+                UserRepository.getInstance().updateUserThemePreference(
+                        userId, themePreference,
                     new UserRepository.OperationCallback() {
                         @Override
                         public void onSuccess(String message) {
@@ -453,7 +453,8 @@ public class MainActivity extends AppCompatActivity {
                         @Override
                         public void onError(String error) {
                             // Log error but don't block UI
-                            android.util.Log.e("MainActivity", "Error saving theme preference: " + error);
+                            android.util.Log.e("MainActivity",
+                                    "Error saving theme preference: " + error);
                         }
                     });
             }
@@ -463,7 +464,8 @@ public class MainActivity extends AppCompatActivity {
             isRecreating = true;
             
             // Apply theme immediately by recreating activity
-            // Note: themeManager.setTheme() already calls AppCompatDelegate.setDefaultNightMode() internally
+            // Note: themeManager.setTheme() already calls
+            // AppCompatDelegate.setDefaultNightMode() internally
             recreate();
         });
     }

@@ -494,26 +494,6 @@ public class ExpenseRepository {
             });
     }
     
-    // Callback interfaces
-    public interface ExpenseCallback {
-        void onSuccess(List<Expense> expenses);
-        void onError(String error);
-    }
-
-    public interface SingleExpenseCallback {
-        void onSuccess(Expense expense);
-        void onError(String error);
-    }
-
-    public interface OperationCallback {
-        void onSuccess(String message);
-        void onError(String error);
-    }
-
-    public interface ExistenceCallback {
-        void onResult(boolean exists);
-    }
-
     /**
      * Initialize the expenses collection for a new user by creating a placeholder document
      * This ensures the collection exists in Firestore and is visible in the Firebase console
@@ -551,6 +531,26 @@ public class ExpenseRepository {
                     callback.onSuccess("Expenses collection initialized");
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error initializing expenses collection: " + e.getMessage()));
+                        callback.onError(
+                                "Error initializing expenses collection: " + e.getMessage()));
+    }
+
+    public interface ExpenseCallback {
+        void onSuccess(List<Expense> expenses);
+        void onError(String error);
+    }
+
+    public interface SingleExpenseCallback {
+        void onSuccess(Expense expense);
+        void onError(String error);
+    }
+
+    public interface OperationCallback {
+        void onSuccess(String message);
+        void onError(String error);
+    }
+
+    public interface ExistenceCallback {
+        void onResult(boolean exists);
     }
 }

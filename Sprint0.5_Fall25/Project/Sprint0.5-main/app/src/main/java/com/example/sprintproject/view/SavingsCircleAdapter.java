@@ -12,9 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.sprintproject.R;
-import com.example.sprintproject.model.Expense;
 import com.example.sprintproject.model.SavingsCircle;
-import com.example.sprintproject.repository.ExpenseRepository;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;

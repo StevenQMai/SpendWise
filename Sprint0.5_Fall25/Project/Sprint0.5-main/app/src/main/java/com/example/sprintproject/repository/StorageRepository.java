@@ -83,10 +83,14 @@ public class StorageRepository {
             
             // Provide user-friendly error messages based on error type
             if (errorMessage != null) {
-                if (errorMessage.contains("404") || errorMessage.contains("Object does not exist")) {
-                    errorMsg = "Firebase Storage is not enabled. Please enable Storage in Firebase Console.";
-                } else if (errorMessage.contains("403") || errorMessage.contains("Permission denied")) {
-                    errorMsg = "Permission denied. Check Firebase Storage security rules.";
+                if (errorMessage.contains("404")
+                        || errorMessage.contains("Object does not exist")) {
+                    errorMsg = "Firebase Storage is not enabled. "
+                            + "Please enable Storage in Firebase Console.";
+                } else if (errorMessage.contains("403")
+                        || errorMessage.contains("Permission denied")) {
+                    errorMsg = "Permission denied. "
+                            + "Check Firebase Storage security rules.";
                 } else {
                     errorMsg = "Error uploading image: " + errorMessage;
                 }
@@ -96,7 +100,8 @@ public class StorageRepository {
             Log.e(TAG, "Error uploading profile picture", e);
             Log.e(TAG, "Error message: " + errorMessage);
             Log.e(TAG, "Error code: " + (e instanceof com.google.firebase.storage.StorageException 
-                    ? ((com.google.firebase.storage.StorageException) e).getErrorCode() : "Unknown"));
+                    ? ((com.google.firebase.storage.StorageException) e).getErrorCode()
+                    : "Unknown"));
             
             callback.onError(errorMsg);
         });

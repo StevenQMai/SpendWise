@@ -21,16 +21,13 @@ import de.hdodenhof.circleimageview.CircleImageView;
 /**
  * Adapter for displaying search results when adding friends
  */
-public class FriendSearchAdapter extends RecyclerView.Adapter<FriendSearchAdapter.SearchViewHolder> {
+public class FriendSearchAdapter
+        extends RecyclerView.Adapter<FriendSearchAdapter.SearchViewHolder> {
 
     private List<User> searchResults;
     private List<String> friendsList;
     private List<String> pendingRequests;
     private OnSearchActionListener listener;
-
-    public interface OnSearchActionListener {
-        void onSendRequest(User user);
-    }
 
     public FriendSearchAdapter(OnSearchActionListener listener) {
         this.searchResults = new ArrayList<>();
@@ -73,6 +70,10 @@ public class FriendSearchAdapter extends RecyclerView.Adapter<FriendSearchAdapte
         return searchResults.size();
     }
 
+    public interface OnSearchActionListener {
+        void onSendRequest(User user);
+    }
+
     class SearchViewHolder extends RecyclerView.ViewHolder {
         private CircleImageView profilePicture;
         private TextView username;
@@ -98,13 +99,15 @@ public class FriendSearchAdapter extends RecyclerView.Adapter<FriendSearchAdapte
             // Load profile picture
             String avatarIdOrUrl = user.getProfilePictureUrl();
             if (avatarIdOrUrl != null && !avatarIdOrUrl.isEmpty()) {
-                if (com.example.sprintproject.util.AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
+                if (com.example.sprintproject.util.AvatarHelper
+                        .isAvatarIdentifier(avatarIdOrUrl)) {
                     // Load avatar drawable
-                    int drawableId = com.example.sprintproject.util.AvatarHelper.getAvatarDrawableId(
-                            itemView.getContext(), avatarIdOrUrl);
+                    int drawableId = com.example.sprintproject.util.AvatarHelper
+                            .getAvatarDrawableId(itemView.getContext(), avatarIdOrUrl);
                     profilePicture.setImageResource(drawableId != 0 
                             ? drawableId 
-                            : com.example.sprintproject.util.AvatarHelper.getPlaceholderDrawableId());
+                            : com.example.sprintproject.util.AvatarHelper
+                                    .getPlaceholderDrawableId());
                 } else {
                     // Backward compatibility: load URL with Glide
                     Glide.with(itemView.getContext())
