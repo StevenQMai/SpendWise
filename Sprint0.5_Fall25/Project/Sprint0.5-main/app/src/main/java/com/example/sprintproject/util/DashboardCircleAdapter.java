@@ -93,7 +93,7 @@ public class DashboardCircleAdapter extends
             // Click listener to navigate to circle details
             itemView.setOnClickListener(v -> {
                 Intent intent = new Intent(context, SavingsCircleDetailsActivity.class);
-                intent.putExtra("circleId", circle.getCircleId());
+                intent.putExtra(SavingsCircleDetailsActivity.EXTRA_CIRCLE_ID, circle.getCircleId());
                 context.startActivity(intent);
             });
         }

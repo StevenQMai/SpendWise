@@ -71,6 +71,10 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView savingsCirclesRecyclerView;
     private DashboardCircleAdapter savingsCircleAdapter;
     private TextView emptyCirclesText;
+    private boolean isSavingsCirclesExpanded = false;
+    private ImageView savingsCirclesDropdownIcon;
+    private View savingsCirclesDivider;
+    private TextView savingsCirclesCount;
     private ImageView ivProfileIcon;
     private boolean isRecreating = false;
 
@@ -143,11 +147,18 @@ public class MainActivity extends AppCompatActivity {
         // Set up savings circles RecyclerView
         savingsCirclesRecyclerView = findViewById(R.id.savingsCirclesRecyclerView);
         emptyCirclesText = findViewById(R.id.emptyCirclesText);
+        LinearLayout savingsCirclesHeader = findViewById(R.id.savingsCirclesHeader);
+        savingsCirclesDropdownIcon = findViewById(R.id.savingsCirclesDropdownIcon);
+        savingsCirclesDivider = findViewById(R.id.savingsCirclesDivider);
+        savingsCirclesCount = findViewById(R.id.savingsCirclesCount);
         savingsCircleAdapter = new DashboardCircleAdapter(this);
         LinearLayoutManager savingsLayoutManager = new LinearLayoutManager(this);
         savingsCirclesRecyclerView.setLayoutManager(savingsLayoutManager);
         savingsCirclesRecyclerView.setAdapter(savingsCircleAdapter);
         savingsCirclesRecyclerView.setHasFixedSize(false);
+        
+        // Set up collapsible savings circles
+        savingsCirclesHeader.setOnClickListener(v -> toggleSavingsCirclesExpanded());
         
         dateFormat = new SimpleDateFormat("MMM d, yyyy", Locale.getDefault());
 
@@ -243,8 +254,18 @@ public class MainActivity extends AppCompatActivity {
             if (circles != null) {
                 savingsCircleAdapter.setCircles(circles);
                 boolean isEmpty = circles.isEmpty();
-                emptyCirclesText.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-                savingsCirclesRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+                
+                // Update count
+                savingsCirclesCount.setText(String.valueOf(circles.size()));
+                
+                // Update visibility based on toggle state
+                if (isSavingsCirclesExpanded) {
+                    savingsCirclesRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+                    emptyCirclesText.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+                } else {
+                    savingsCirclesRecyclerView.setVisibility(View.GONE);
+                    emptyCirclesText.setVisibility(View.GONE);
+                }
             }
         });
 
@@ -466,6 +487,28 @@ public class MainActivity extends AppCompatActivity {
             categoryEmptyText.setVisibility(View.GONE);
             categoryDivider.setVisibility(View.GONE);
             categoryDropdownIcon.setRotation(0);
+        }
+    }
+
+    /**
+     * Toggle the savings circles expanded/collapsed state
+     */
+    private void toggleSavingsCirclesExpanded() {
+        isSavingsCirclesExpanded = !isSavingsCirclesExpanded;
+        
+        if (isSavingsCirclesExpanded) {
+            // Expand
+            savingsCirclesRecyclerView.setVisibility(View.VISIBLE);
+            emptyCirclesText.setVisibility(savingsCircleAdapter.getItemCount() == 0 
+                    ? View.VISIBLE : View.GONE);
+            savingsCirclesDivider.setVisibility(View.VISIBLE);
+            savingsCirclesDropdownIcon.setRotation(180);
+        } else {
+            // Collapse
+            savingsCirclesRecyclerView.setVisibility(View.GONE);
+            emptyCirclesText.setVisibility(View.GONE);
+            savingsCirclesDivider.setVisibility(View.GONE);
+            savingsCirclesDropdownIcon.setRotation(0);
         }
     }
 
