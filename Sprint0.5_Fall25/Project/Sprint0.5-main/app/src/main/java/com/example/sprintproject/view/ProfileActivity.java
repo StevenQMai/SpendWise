@@ -138,7 +138,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void setupFriendsRecyclerView() {
-        friendsAdapter = new FriendsAdapter(friend -> {
+        friendsAdapter = new FriendsAdapter(friend -> 
             // Show confirmation dialog
             new AlertDialog.Builder(this)
                     .setTitle("Remove Friend")
@@ -147,8 +147,7 @@ public class ProfileActivity extends AppCompatActivity {
                     .setPositiveButton("Remove", (dialog, which) ->
                         viewModel.removeFriend(friend.getUid()))
                     .setNegativeButton("Cancel", null)
-                    .show();
-        });
+                    .show());
 
         recyclerViewFriends.setLayoutManager(new LinearLayoutManager(this));
         recyclerViewFriends.setAdapter(friendsAdapter);
