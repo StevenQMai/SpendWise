@@ -42,16 +42,11 @@ public class ProfileActivity extends AppCompatActivity {
 
     private ProfileViewModel viewModel;
     private CircleImageView profilePicture;
-    private TextView tvUsername;
-    private TextView tvEmail;
-    private TextView tvExpensesCount;
-    private TextView tvBudgetsCount;
     private TextView tvFriendsCount;
     private TextView tvPendingRequests;
     private TextView tvEmptyFriends;
     private RecyclerView recyclerViewFriends;
     private FriendsAdapter friendsAdapter;
-    private ProgressBar progressBar;
     private BottomNavigationView bottomNavigation;
     private SwipeRefreshLayout swipeRefreshLayout;
     private MaterialToolbar toolbar;
@@ -84,15 +79,10 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void initializeViews() {
         profilePicture = findViewById(R.id.profilePicture);
-        tvUsername = findViewById(R.id.tvUsername);
-        tvEmail = findViewById(R.id.tvEmail);
-        tvExpensesCount = findViewById(R.id.tvExpensesCount);
-        tvBudgetsCount = findViewById(R.id.tvBudgetsCount);
         tvFriendsCount = findViewById(R.id.tvFriendsCount);
         tvPendingRequests = findViewById(R.id.tvPendingRequests);
         tvEmptyFriends = findViewById(R.id.tvEmptyFriends);
         recyclerViewFriends = findViewById(R.id.recyclerViewFriends);
-        progressBar = findViewById(R.id.progressBar);
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_home);
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
@@ -191,6 +181,8 @@ public class ProfileActivity extends AppCompatActivity {
      * Setup observer for current user
      */
     private void setupUserObserver() {
+        TextView tvUsername = findViewById(R.id.tvUsername);
+        TextView tvEmail = findViewById(R.id.tvEmail);
         viewModel.getCurrentUser().observe(this, user -> {
             if (user != null) {
                 tvUsername.setText(user.getUsername() != null ? user.getUsername() 
@@ -252,6 +244,8 @@ public class ProfileActivity extends AppCompatActivity {
      * Setup observers for statistics
      */
     private void setupStatisticsObservers() {
+        TextView tvExpensesCount = findViewById(R.id.tvExpensesCount);
+        TextView tvBudgetsCount = findViewById(R.id.tvBudgetsCount);
         viewModel.getTotalExpenses().observe(this, count ->
             tvExpensesCount.setText(String.valueOf(count != null ? count : 0)));
 
@@ -315,6 +309,7 @@ public class ProfileActivity extends AppCompatActivity {
      * Setup observer for loading state
      */
     private void setupLoadingStateObserver() {
+        ProgressBar progressBar = findViewById(R.id.progressBar);
         viewModel.getIsLoading().observe(this, isLoading -> {
             progressBar.setVisibility(
                     isLoading != null && isLoading ? View.VISIBLE : View.GONE);

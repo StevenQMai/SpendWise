@@ -72,7 +72,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageView savingsCirclesDropdownIcon;
     private View savingsCirclesDivider;
     private TextView savingsCirclesCount;
-    private ImageView ivProfileIcon;
     private boolean isRecreating = false;
 
     @Override
@@ -103,7 +102,7 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNavigation();
 
         // Profile icon click listener
-        ivProfileIcon = findViewById(R.id.ivProfileIcon);
+        ImageView ivProfileIcon = findViewById(R.id.ivProfileIcon);
         ivProfileIcon.setOnClickListener(v ->
             startActivity(new Intent(MainActivity.this, ProfileActivity.class)));
         
