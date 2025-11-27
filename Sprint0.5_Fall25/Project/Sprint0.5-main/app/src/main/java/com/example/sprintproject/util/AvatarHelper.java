@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Resources;
 
 import com.example.sprintproject.R;
+import com.example.sprintproject.constants.FieldNames;
 
 import java.util.Arrays;
 import java.util.List;
@@ -12,6 +13,11 @@ import java.util.List;
  * Utility class for managing avatar resources
  */
 public class AvatarHelper {
+    
+    // Private constructor to prevent instantiation
+    private AvatarHelper() {
+        throw new UnsupportedOperationException("Utility class");
+    }
     
     private static final List<String> AVAILABLE_AVATARS = Arrays.asList(
             "avatar_1", "avatar_2", "avatar_3", "avatar_4",
@@ -39,7 +45,8 @@ public class AvatarHelper {
         }
         
         Resources resources = context.getResources();
-        return resources.getIdentifier(avatarId, "drawable", context.getPackageName());
+        return resources.getIdentifier(avatarId, FieldNames.RESOURCE_TYPE_DRAWABLE,
+                context.getPackageName());
     }
     
     /**
@@ -48,7 +55,8 @@ public class AvatarHelper {
      * @return true if the string is an avatar identifier
      */
     public static boolean isAvatarIdentifier(String str) {
-        return str != null && str.startsWith("avatar_") && AVAILABLE_AVATARS.contains(str);
+        return str != null && str.startsWith(FieldNames.AVATAR_PREFIX)
+                && AVAILABLE_AVATARS.contains(str);
     }
     
     /**

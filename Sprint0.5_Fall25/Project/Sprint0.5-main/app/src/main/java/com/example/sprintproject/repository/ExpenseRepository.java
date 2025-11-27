@@ -1,5 +1,8 @@
 package com.example.sprintproject.repository;
 
+import com.example.sprintproject.constants.ErrorMessages;
+import com.example.sprintproject.constants.FieldNames;
+import com.example.sprintproject.constants.SuccessMessages;
 import com.example.sprintproject.model.Expense;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -17,10 +20,6 @@ import java.util.List;
  * Mediates all Firestore operations for expenses.
  */
 public class ExpenseRepository {
-    private static final String ERROR_USER_NOT_AUTHENTICATED = "User not authenticated";
-    private static final String ERROR_FETCHING_EXPENSE = "Error fetching expense: ";
-    private static final String COLLECTION_USERS = "users";
-    private static final String COLLECTION_EXPENSES = "expenses";
     
     private static ExpenseRepository instance;
     private final FirebaseFirestore db;
@@ -52,22 +51,22 @@ public class ExpenseRepository {
      */
     public void getExpensesSorted(ExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     List<Expense> expenses = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                         try {
                             // Filter out the initialization placeholder document
-                            if ("_initialization".equals(doc.getId())) {
+                            if (FieldNames.PLACEHOLDER_DOCUMENT_ID.equals(doc.getId())) {
                                 continue;
                             }
                             Expense expense = doc.toObject(Expense.class);
@@ -86,7 +85,7 @@ public class ExpenseRepository {
                     callback.onSuccess(expenses);
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error fetching expenses: " + e.getMessage()));
+                        callback.onError(ErrorMessages.ERROR_FETCHING_EXPENSES + e.getMessage()));
     }
 
     /**
@@ -96,22 +95,22 @@ public class ExpenseRepository {
      */
     public void getExpensesByBudget(String budgetId, ExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     List<Expense> expenses = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                         try {
                             // Filter out the initialization placeholder document
-                            if ("_initialization".equals(doc.getId())) {
+                            if (FieldNames.PLACEHOLDER_DOCUMENT_ID.equals(doc.getId())) {
                                 continue;
                             }
                             Expense expense = doc.toObject(Expense.class);
@@ -130,7 +129,8 @@ public class ExpenseRepository {
                     callback.onSuccess(expenses);
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error fetching budget expenses: " + e.getMessage()));
+                        callback.onError(ErrorMessages.ERROR_FETCHING_BUDGET_EXPENSES
+                                + e.getMessage()));
     }
 
     /**
@@ -140,15 +140,15 @@ public class ExpenseRepository {
      */
     public void getExpenseById(String expenseId, SingleExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(expenseId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -158,14 +158,14 @@ public class ExpenseRepository {
                             expense.setId(documentSnapshot.getId());
                             callback.onSuccess(expense);
                         } else {
-                            callback.onError("Expense not found");
+                            callback.onError(ErrorMessages.ERROR_EXPENSE_NOT_FOUND);
                         }
                     } else {
-                        callback.onError("Expense not found");
+                        callback.onError(ErrorMessages.ERROR_EXPENSE_NOT_FOUND);
                     }
                 })
                 .addOnFailureListener(e ->
-                        callback.onError(ERROR_FETCHING_EXPENSE + e.getMessage()));
+                        callback.onError(ErrorMessages.ERROR_FETCHING_EXPENSE + e.getMessage()));
     }
 
     /**
@@ -175,7 +175,7 @@ public class ExpenseRepository {
      */
     public void createExpense(Expense expense, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -183,17 +183,17 @@ public class ExpenseRepository {
         expense.setUserId(userId);
 
         // Generate unique ID
-        String expenseId = db.collection(COLLECTION_USERS)
+        String expenseId = db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document()
                 .getId();
 
         expense.setId(expenseId);
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(expenseId)
                 .set(expense)
                 .addOnSuccessListener(aVoid -> {
@@ -211,10 +211,10 @@ public class ExpenseRepository {
                             }
                         });
                     recalculateAffectedBudgets(expense, userId);
-                    callback.onSuccess("Expense created successfully");
+                    callback.onSuccess(SuccessMessages.SUCCESS_EXPENSE_CREATED);
                 })
                 .addOnFailureListener(e ->
-                        callback.onError("Error creating expense: " + e.getMessage()));
+                        callback.onError(ErrorMessages.ERROR_CREATING_EXPENSE + e.getMessage()));
     }
 
     /**
@@ -224,16 +224,16 @@ public class ExpenseRepository {
      */
     public void updateExpense(Expense expense, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
         // Use set with merge to ensure all fields including budgetRef are saved
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(expense.getId())
                 .get()
                 .addOnSuccessListener(oldExpenseDoc -> {
@@ -246,9 +246,9 @@ public class ExpenseRepository {
                     }
                     final String finalOldBudgetRef = oldBudgetRef;
                     
-                    db.collection(COLLECTION_USERS)
+                    db.collection(FieldNames.COLLECTION_USERS)
                             .document(userId)
-                            .collection(COLLECTION_EXPENSES)
+                            .collection(FieldNames.COLLECTION_EXPENSES)
                             .document(expense.getId())
                             .set(expense, SetOptions.merge())
                             .addOnSuccessListener(aVoid -> {
@@ -257,13 +257,15 @@ public class ExpenseRepository {
                                     && !finalOldBudgetRef.equals(expense.getBudgetRef())) {
                                     recalculateBudget(finalOldBudgetRef);
                                 }
-                                callback.onSuccess("Expense updated successfully");
+                                callback.onSuccess(SuccessMessages.SUCCESS_EXPENSE_UPDATED);
                             })
                             .addOnFailureListener(e ->
-                                    callback.onError("Error updating expense: " + e.getMessage()));
+                                    callback.onError(ErrorMessages.ERROR_UPDATING_EXPENSE
+                                            + e.getMessage()));
                 })
                 .addOnFailureListener(e ->
-                        callback.onError(ERROR_FETCHING_EXPENSE + e.getMessage()));
+                        callback.onError(ErrorMessages.ERROR_FETCHING_EXPENSE
+                                + e.getMessage()));
     }
 
     /**
@@ -273,15 +275,15 @@ public class ExpenseRepository {
      */
     public void deleteExpense(String expenseId, OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(expenseId)
                 .get()
                 .addOnSuccessListener(expenseDoc -> {
@@ -294,22 +296,24 @@ public class ExpenseRepository {
                     }
                     final String finalBudgetRef = budgetRef;
                     
-                    db.collection(COLLECTION_USERS)
+                    db.collection(FieldNames.COLLECTION_USERS)
                             .document(userId)
-                            .collection(COLLECTION_EXPENSES)
+                            .collection(FieldNames.COLLECTION_EXPENSES)
                             .document(expenseId)
                             .delete()
                             .addOnSuccessListener(aVoid -> {
                                 if (finalBudgetRef != null) {
                                     recalculateBudget(finalBudgetRef);
                                 }
-                                callback.onSuccess("Expense deleted successfully");
+                                callback.onSuccess(SuccessMessages.SUCCESS_EXPENSE_DELETED);
                             })
                             .addOnFailureListener(e ->
-                                    callback.onError("Error deleting expense: " + e.getMessage()));
+                                    callback.onError(ErrorMessages.ERROR_DELETING_EXPENSE
+                                            + e.getMessage()));
                 })
                 .addOnFailureListener(e ->
-                        callback.onError(ERROR_FETCHING_EXPENSE + e.getMessage()));
+                        callback.onError(ErrorMessages.ERROR_FETCHING_EXPENSE
+                                + e.getMessage()));
     }
 
     /**
@@ -324,10 +328,10 @@ public class ExpenseRepository {
 
         String userId = auth.getCurrentUser().getUid();
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
-                .whereNotEqualTo("name", "_initialization_placeholder")
+                .collection(FieldNames.COLLECTION_EXPENSES)
+                .whereNotEqualTo("name", FieldNames.PLACEHOLDER_NAME)
                 .limit(1)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> 
@@ -341,7 +345,7 @@ public class ExpenseRepository {
      */
     public void addSampleExpenses(OperationCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -349,8 +353,8 @@ public class ExpenseRepository {
 
         // Sample Expense 1
         Expense expense1 = new Expense();
-        expense1.setId(db.collection(COLLECTION_USERS).document(userId)
-                .collection(COLLECTION_EXPENSES).document().getId());
+        expense1.setId(db.collection(FieldNames.COLLECTION_USERS).document(userId)
+                .collection(FieldNames.COLLECTION_EXPENSES).document().getId());
         expense1.setName("Grocery Shopping");
         expense1.setAmount(85.50);
         expense1.setCategory("Food & Dining");
@@ -363,8 +367,8 @@ public class ExpenseRepository {
 
         // Sample Expense 2
         Expense expense2 = new Expense();
-        expense2.setId(db.collection(COLLECTION_USERS).document(userId)
-                .collection(COLLECTION_EXPENSES).document().getId());
+        expense2.setId(db.collection(FieldNames.COLLECTION_USERS).document(userId)
+                .collection(FieldNames.COLLECTION_EXPENSES).document().getId());
         expense2.setName("Gas Station");
         expense2.setAmount(45.00);
         expense2.setCategory("Transportation");
@@ -376,13 +380,17 @@ public class ExpenseRepository {
         expense2.setTimestamp(System.currentTimeMillis() - 86400000); // 1 day ago
 
         // Add to Firestore
-        db.collection(COLLECTION_USERS).document(userId).collection(COLLECTION_EXPENSES)
+        db.collection(FieldNames.COLLECTION_USERS).document(userId)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(expense1.getId()).set(expense1);
-        db.collection(COLLECTION_USERS).document(userId).collection(COLLECTION_EXPENSES)
+        db.collection(FieldNames.COLLECTION_USERS).document(userId)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(expense2.getId()).set(expense2)
-                .addOnSuccessListener(aVoid -> callback.onSuccess("Sample expenses added"))
-                .addOnFailureListener(e -> callback.onError("Error adding samples: "
-                        + e.getMessage()));
+                .addOnSuccessListener(aVoid ->
+                        callback.onSuccess(SuccessMessages.SUCCESS_SAMPLES_ADDED))
+                .addOnFailureListener(e ->
+                        callback.onError(ErrorMessages.ERROR_ADDING_SAMPLES
+                                + e.getMessage()));
     }
 
     /**
@@ -392,16 +400,16 @@ public class ExpenseRepository {
      */
     public ListenerRegistration addExpenseListener(ExpenseCallback callback) {
         if (auth.getCurrentUser() == null) {
-            callback.onError(ERROR_USER_NOT_AUTHENTICATED);
+            callback.onError(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return null;
         }
 
         String userId = auth.getCurrentUser().getUid();
 
-        return db.collection(COLLECTION_USERS)
+        return db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
-                .whereNotEqualTo("name", "_initialization_placeholder")
+                .collection(FieldNames.COLLECTION_EXPENSES)
+                .whereNotEqualTo("name", FieldNames.PLACEHOLDER_NAME)
                 .addSnapshotListener((snapshot, error) -> 
                         handleExpenseSnapshot(snapshot, error, callback));
     }
@@ -409,7 +417,7 @@ public class ExpenseRepository {
     private void handleExpenseSnapshot(QuerySnapshot snapshot, FirebaseFirestoreException error,
                                        ExpenseCallback callback) {
         if (error != null) {
-            callback.onError("Real-time update error: " + error.getMessage());
+            callback.onError(ErrorMessages.ERROR_REALTIME_UPDATE + error.getMessage());
             return;
         }
 
@@ -425,7 +433,7 @@ public class ExpenseRepository {
         for (QueryDocumentSnapshot doc : snapshot) {
             try {
                 // Filter out the initialization placeholder document
-                if ("_initialization".equals(doc.getId())) {
+                if (FieldNames.PLACEHOLDER_DOCUMENT_ID.equals(doc.getId())) {
                     continue;
                 }
                 Expense expense = doc.toObject(Expense.class);
@@ -449,9 +457,9 @@ public class ExpenseRepository {
     }
     
     private void linkExpenseToBudgetAndRecalculate(Expense expense, String userId) {
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection("budgets")
+                .collection(FieldNames.COLLECTION_BUDGETS)
                 .whereEqualTo("category", expense.getCategory())
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
@@ -462,9 +470,9 @@ public class ExpenseRepository {
                             String budgetId = doc.getId();
                             expense.setBudgetRef(budgetId);
                             
-                            db.collection(COLLECTION_USERS)
+                            db.collection(FieldNames.COLLECTION_USERS)
                                     .document(userId)
-                                    .collection(COLLECTION_EXPENSES)
+                                    .collection(FieldNames.COLLECTION_EXPENSES)
                                     .document(expense.getId())
                                     .update("budgetRef", budgetId)
                                     .addOnSuccessListener(aVoid -> 
@@ -502,18 +510,18 @@ public class ExpenseRepository {
      */
     public void initializeExpensesCollection(String userId, OperationCallback callback) {
         if (userId == null || userId.isEmpty()) {
-            callback.onError("User ID is null or empty");
+            callback.onError(ErrorMessages.ERROR_USER_ID_NULL_OR_EMPTY);
             return;
         }
 
         // Create a minimal placeholder expense document
         // Using a special document ID that can be easily identified
-        String placeholderId = "_initialization";
+        String placeholderId = FieldNames.PLACEHOLDER_DOCUMENT_ID;
         
         // Create a minimal expense object as placeholder
         Expense placeholder = new Expense();
         placeholder.setId(placeholderId);
-        placeholder.setName("_initialization_placeholder");
+        placeholder.setName(FieldNames.PLACEHOLDER_NAME);
         placeholder.setAmount(0.0);
         placeholder.setCategory("_system");
         placeholder.setDate("1970-01-01");
@@ -522,17 +530,16 @@ public class ExpenseRepository {
         placeholder.setTimestamp(0L); // Use epoch time as marker
 
         // Set the placeholder document
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
-                .collection(COLLECTION_EXPENSES)
+                .collection(FieldNames.COLLECTION_EXPENSES)
                 .document(placeholderId)
                 .set(placeholder)
-                .addOnSuccessListener(aVoid -> {
-                    callback.onSuccess("Expenses collection initialized");
-                })
+                .addOnSuccessListener(aVoid ->
+                    callback.onSuccess(SuccessMessages.SUCCESS_COLLECTION_INITIALIZED))
                 .addOnFailureListener(e ->
                         callback.onError(
-                                "Error initializing expenses collection: " + e.getMessage()));
+                                ErrorMessages.ERROR_INITIALIZING_COLLECTION + e.getMessage()));
     }
 
     public interface ExpenseCallback {

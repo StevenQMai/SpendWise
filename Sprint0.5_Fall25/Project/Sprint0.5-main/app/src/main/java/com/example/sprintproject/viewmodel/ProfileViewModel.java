@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.example.sprintproject.constants.ErrorMessages;
 import com.example.sprintproject.model.Friend;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.repository.BudgetRepository;
@@ -103,7 +104,7 @@ public class ProfileViewModel extends ViewModel {
     public void loadUserProfile() {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
-            errorMessage.setValue("User not authenticated");
+            errorMessage.setValue(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -117,7 +118,7 @@ public class ProfileViewModel extends ViewModel {
                 profilePictureUrl.setValue(user.getProfilePictureUrl());
                 
                 // Calculate actual statistics from collections instead of counter fields
-                calculateActualStatistics(userId);
+                calculateActualStatistics();
                 
                 // Load friends and requests
                 loadFriendsList();
@@ -134,9 +135,8 @@ public class ProfileViewModel extends ViewModel {
 
     /**
      * Calculate actual statistics by querying collections
-     * @param userId the user ID
      */
-    private void calculateActualStatistics(String userId) {
+    private void calculateActualStatistics() {
         // Reset completion flags
         expensesLoaded = false;
         budgetsLoaded = false;
@@ -194,7 +194,7 @@ public class ProfileViewModel extends ViewModel {
     public void selectAvatar(String avatarId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
-            errorMessage.setValue("User not authenticated");
+            errorMessage.setValue(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -345,7 +345,7 @@ public class ProfileViewModel extends ViewModel {
     public void sendFriendRequest(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
-            errorMessage.setValue("User not authenticated");
+            errorMessage.setValue(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -375,7 +375,7 @@ public class ProfileViewModel extends ViewModel {
     public void acceptFriendRequest(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
-            errorMessage.setValue("User not authenticated");
+            errorMessage.setValue(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -407,7 +407,7 @@ public class ProfileViewModel extends ViewModel {
     public void declineFriendRequest(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
-            errorMessage.setValue("User not authenticated");
+            errorMessage.setValue(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 
@@ -438,7 +438,7 @@ public class ProfileViewModel extends ViewModel {
     public void removeFriend(String friendId) {
         FirebaseUser firebaseUser = auth.getCurrentUser();
         if (firebaseUser == null) {
-            errorMessage.setValue("User not authenticated");
+            errorMessage.setValue(ErrorMessages.ERROR_USER_NOT_AUTHENTICATED);
             return;
         }
 

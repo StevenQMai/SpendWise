@@ -24,6 +24,14 @@ import de.hdodenhof.circleimageview.CircleImageView;
 public class FriendSearchAdapter
         extends RecyclerView.Adapter<FriendSearchAdapter.SearchViewHolder> {
 
+    private static final String STATUS_ALREADY_FRIENDS = "Already friends";
+    private static final String STATUS_REQUEST_PENDING = "Request pending";
+    private static final String BUTTON_TEXT_FRIENDS = "Friends";
+    private static final String BUTTON_TEXT_PENDING = "Pending";
+    private static final String BUTTON_TEXT_ADD = "Add";
+    private static final String BUTTON_TEXT_SENT = "Sent";
+    private static final String EMAIL_SEPARATOR = "@";
+
     private List<User> searchResults;
     private List<String> friendsList;
     private List<String> pendingRequests;
@@ -92,59 +100,87 @@ public class FriendSearchAdapter
 
         public void bind(User user) {
             username.setText(user.getUsername() != null ? user.getUsername() 
-                : user.getEmail().split("@")[0]);
+                : user.getEmail().split(EMAIL_SEPARATOR)[0]);
             email.setText(user.getEmail());
 
-            // Load profile picture with Glide
-            // Load profile picture
-            String avatarIdOrUrl = user.getProfilePictureUrl();
+            loadProfilePicture(user.getProfilePictureUrl());
+            updateFriendStatus(user.getUid());
+        }
+
+        /**
+         * Load profile picture for the user
+         * @param avatarIdOrUrl the avatar identifier or URL
+         */
+        private void loadProfilePicture(String avatarIdOrUrl) {
             if (avatarIdOrUrl != null && !avatarIdOrUrl.isEmpty()) {
-                if (com.example.sprintproject.util.AvatarHelper
-                        .isAvatarIdentifier(avatarIdOrUrl)) {
-                    // Load avatar drawable
-                    int drawableId = com.example.sprintproject.util.AvatarHelper
-                            .getAvatarDrawableId(itemView.getContext(), avatarIdOrUrl);
-                    profilePicture.setImageResource(drawableId != 0 
-                            ? drawableId 
-                            : com.example.sprintproject.util.AvatarHelper
-                                    .getPlaceholderDrawableId());
+                if (AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
+                    loadAvatarDrawable(avatarIdOrUrl);
                 } else {
-                    // Backward compatibility: load URL with Glide
-                    Glide.with(itemView.getContext())
-                            .load(avatarIdOrUrl)
-                            .placeholder(R.drawable.ic_avatar_placeholder)
-                            .error(R.drawable.ic_avatar_placeholder)
-                            .into(profilePicture);
+                    loadImageFromUrl(avatarIdOrUrl);
                 }
             } else {
                 profilePicture.setImageResource(R.drawable.ic_avatar_placeholder);
             }
+        }
 
-            // Check if already friends or request pending
-            boolean isFriend = friendsList.contains(user.getUid());
-            boolean isPending = pendingRequests.contains(user.getUid());
+        /**
+         * Load avatar from drawable resources
+         * @param avatarId the avatar identifier
+         */
+        private void loadAvatarDrawable(String avatarId) {
+            int drawableId = AvatarHelper.getAvatarDrawableId(itemView.getContext(), avatarId);
+            profilePicture.setImageResource(drawableId != 0 
+                    ? drawableId 
+                    : AvatarHelper.getPlaceholderDrawableId());
+        }
+
+        /**
+         * Load image from URL using Glide
+         * @param url the image URL
+         */
+        private void loadImageFromUrl(String url) {
+            Glide.with(itemView.getContext())
+                    .load(url)
+                    .placeholder(R.drawable.ic_avatar_placeholder)
+                    .error(R.drawable.ic_avatar_placeholder)
+                    .into(profilePicture);
+        }
+
+        /**
+         * Update friend status UI based on relationship
+         * @param userId the user ID to check status for
+         */
+        private void updateFriendStatus(String userId) {
+            boolean isFriend = friendsList.contains(userId);
+            boolean isPending = pendingRequests.contains(userId);
 
             if (isFriend) {
                 status.setVisibility(View.VISIBLE);
-                status.setText("Already friends");
+                status.setText(STATUS_ALREADY_FRIENDS);
                 btnSendRequest.setEnabled(false);
-                btnSendRequest.setText("Friends");
+                btnSendRequest.setText(BUTTON_TEXT_FRIENDS);
             } else if (isPending) {
                 status.setVisibility(View.VISIBLE);
-                status.setText("Request pending");
+                status.setText(STATUS_REQUEST_PENDING);
                 btnSendRequest.setEnabled(false);
-                btnSendRequest.setText("Pending");
+                btnSendRequest.setText(BUTTON_TEXT_PENDING);
             } else {
                 status.setVisibility(View.GONE);
                 btnSendRequest.setEnabled(true);
-                btnSendRequest.setText("Add");
-                btnSendRequest.setOnClickListener(v -> {
-                    if (listener != null) {
-                        listener.onSendRequest(user);
-                        btnSendRequest.setEnabled(false);
-                        btnSendRequest.setText("Sent");
-                    }
-                });
+                btnSendRequest.setText(BUTTON_TEXT_ADD);
+                btnSendRequest.setOnClickListener(v -> handleSendRequest());
+            }
+        }
+
+        /**
+         * Handle send friend request action
+         */
+        private void handleSendRequest() {
+            if (listener != null) {
+                User user = searchResults.get(getAdapterPosition());
+                listener.onSendRequest(user);
+                btnSendRequest.setEnabled(false);
+                btnSendRequest.setText(BUTTON_TEXT_SENT);
             }
         }
     }

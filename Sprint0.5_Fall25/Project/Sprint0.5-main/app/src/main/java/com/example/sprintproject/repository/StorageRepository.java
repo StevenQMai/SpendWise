@@ -2,6 +2,8 @@ package com.example.sprintproject.repository;
 
 import android.util.Log;
 
+import com.example.sprintproject.constants.ErrorMessages;
+import com.example.sprintproject.constants.SuccessMessages;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageMetadata;
 import com.google.firebase.storage.StorageReference;
@@ -45,7 +47,7 @@ public class StorageRepository {
      */
     public void uploadProfilePicture(byte[] imageBytes, String userId, UploadCallback callback) {
         if (imageBytes == null || userId == null) {
-            callback.onError("Image bytes or User ID is null");
+            callback.onError(ErrorMessages.ERROR_NULL_IMAGE_OR_USER);
             return;
         }
 
@@ -68,31 +70,29 @@ public class StorageRepository {
             double progress = (100.0 * taskSnapshot.getBytesTransferred()) 
                 / taskSnapshot.getTotalByteCount();
             callback.onProgress((int) progress);
-        }).addOnSuccessListener(taskSnapshot -> {
+        }).addOnSuccessListener(taskSnapshot ->
             // Get download URL
             profilePicRef.getDownloadUrl().addOnSuccessListener(uri -> {
                 Log.d(TAG, "Profile picture uploaded successfully: " + uri.toString());
                 callback.onSuccess(uri.toString());
             }).addOnFailureListener(e -> {
-                Log.e(TAG, "Error getting download URL: " + e.getMessage());
-                callback.onError("Error getting download URL: " + e.getMessage());
-            });
-        }).addOnFailureListener(e -> {
-            String errorMsg = "Error uploading image";
+                Log.e(TAG, ErrorMessages.ERROR_GETTING_DOWNLOAD_URL + e.getMessage());
+                callback.onError(ErrorMessages.ERROR_GETTING_DOWNLOAD_URL + e.getMessage());
+            })
+        ).addOnFailureListener(e -> {
+            String errorMsg = ErrorMessages.ERROR_UPLOADING_IMAGE;
             String errorMessage = e.getMessage();
             
             // Provide user-friendly error messages based on error type
             if (errorMessage != null) {
-                if (errorMessage.contains("404")
-                        || errorMessage.contains("Object does not exist")) {
-                    errorMsg = "Firebase Storage is not enabled. "
-                            + "Please enable Storage in Firebase Console.";
-                } else if (errorMessage.contains("403")
-                        || errorMessage.contains("Permission denied")) {
-                    errorMsg = "Permission denied. "
-                            + "Check Firebase Storage security rules.";
+                if (errorMessage.contains(ErrorMessages.ERROR_CODE_404)
+                        || errorMessage.contains(ErrorMessages.ERROR_OBJECT_NOT_EXIST)) {
+                    errorMsg = ErrorMessages.ERROR_STORAGE_NOT_ENABLED;
+                } else if (errorMessage.contains(ErrorMessages.ERROR_CODE_403)
+                        || errorMessage.contains(ErrorMessages.ERROR_PERMISSION_DENIED)) {
+                    errorMsg = ErrorMessages.ERROR_PERMISSION_DENIED_RULES;
                 } else {
-                    errorMsg = "Error uploading image: " + errorMessage;
+                    errorMsg = ErrorMessages.ERROR_UPLOADING_IMAGE_PREFIX + errorMessage;
                 }
             }
             
@@ -114,7 +114,7 @@ public class StorageRepository {
      */
     public void deleteProfilePicture(String userId, OperationCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.ERROR_NULL_USER_ID);
             return;
         }
 
@@ -124,12 +124,12 @@ public class StorageRepository {
 
         profilePicRef.delete()
                 .addOnSuccessListener(aVoid -> {
-                    Log.d(TAG, "Profile picture deleted successfully");
-                    callback.onSuccess("Profile picture deleted");
+                    Log.d(TAG, SuccessMessages.PROFILE_PICTURE_DELETED);
+                    callback.onSuccess(SuccessMessages.PROFILE_PICTURE_DELETED_MSG);
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Error deleting profile picture: " + e.getMessage());
-                    callback.onError("Error deleting image: " + e.getMessage());
+                    callback.onError(ErrorMessages.ERROR_DELETING_IMAGE + e.getMessage());
                 });
     }
 
@@ -140,7 +140,7 @@ public class StorageRepository {
      */
     public void getProfilePictureUrl(String userId, UrlCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.ERROR_NULL_USER_ID);
             return;
         }
 
@@ -155,7 +155,7 @@ public class StorageRepository {
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Error getting profile picture URL: " + e.getMessage());
-                    callback.onError("Error getting image URL: " + e.getMessage());
+                    callback.onError(ErrorMessages.ERROR_GETTING_IMAGE_URL + e.getMessage());
                 });
     }
 
