@@ -3,6 +3,7 @@ package com.example.sprintproject.viewmodel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import com.example.sprintproject.constants.SuccessMessages;
 import com.example.sprintproject.model.AuthResult;
 import com.example.sprintproject.model.User;
 import com.example.sprintproject.repository.AuthRepository;
@@ -109,7 +110,7 @@ public class LoginViewModel extends ViewModel {
                             createUserDocumentInFirestore(user);
                         } else {
                             authResult.setValue(new AuthResult(true,
-                                    "Account Creation Successful!"));
+                                    SuccessMessages.ACCOUNT_CREATED));
                         }
                     }
 
@@ -189,7 +190,7 @@ public class LoginViewModel extends ViewModel {
                             public void onSuccess(String initMessage) {
                                 // Expenses collection initialized successfully
                                 authResult.setValue(new AuthResult(true,
-                                        "Account Creation Successful!"));
+                                        SuccessMessages.ACCOUNT_CREATED));
                             }
 
                             @Override
@@ -197,7 +198,7 @@ public class LoginViewModel extends ViewModel {
                                 // Even if initialization fails, account creation was successful
                                 // Log the error but don't block account creation
                                 authResult.setValue(new AuthResult(true,
-                                        "Account Creation Successful!"));
+                                        SuccessMessages.ACCOUNT_CREATED));
                             }
                         });
             }

@@ -233,40 +233,6 @@ public class DashboardViewModel extends ViewModel {
     }
     
     /**
-     * Check if user has data, if not seed with sample data
-     */
-    private void checkAndSeedData() {
-        budgetRepository.hasBudgets(hasBudgets -> {
-            if (!hasBudgets) {
-                // No budgets exist, add sample data
-                budgetRepository.addSampleBudgets(new BudgetRepository.OperationCallback() {
-                    @Override
-                    public void onSuccess(String message) {
-                        // Sample budgets added
-                    }
-                    
-                    @Override
-                    public void onError(String error) {
-                        // Failed to add samples, not critical
-                    }
-                });
-                
-                expenseRepository.addSampleExpenses(new ExpenseRepository.OperationCallback() {
-                    @Override
-                    public void onSuccess(String message) {
-                        // Sample expenses added
-                    }
-                    
-                    @Override
-                    public void onError(String error) {
-                        // Failed to add samples, not critical
-                    }
-                });
-            }
-        });
-    }
-    
-    /**
      * Remove real-time listeners
      */
     private void removeListeners() {

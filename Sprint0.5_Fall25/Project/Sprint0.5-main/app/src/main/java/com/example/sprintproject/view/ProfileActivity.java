@@ -42,16 +42,11 @@ public class ProfileActivity extends AppCompatActivity {
 
     private ProfileViewModel viewModel;
     private CircleImageView profilePicture;
-    private TextView tvUsername;
-    private TextView tvEmail;
-    private TextView tvExpensesCount;
-    private TextView tvBudgetsCount;
     private TextView tvFriendsCount;
     private TextView tvPendingRequests;
     private TextView tvEmptyFriends;
     private RecyclerView recyclerViewFriends;
     private FriendsAdapter friendsAdapter;
-    private ProgressBar progressBar;
     private BottomNavigationView bottomNavigation;
     private SwipeRefreshLayout swipeRefreshLayout;
     private MaterialToolbar toolbar;
@@ -84,15 +79,10 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void initializeViews() {
         profilePicture = findViewById(R.id.profilePicture);
-        tvUsername = findViewById(R.id.tvUsername);
-        tvEmail = findViewById(R.id.tvEmail);
-        tvExpensesCount = findViewById(R.id.tvExpensesCount);
-        tvBudgetsCount = findViewById(R.id.tvBudgetsCount);
         tvFriendsCount = findViewById(R.id.tvFriendsCount);
         tvPendingRequests = findViewById(R.id.tvPendingRequests);
         tvEmptyFriends = findViewById(R.id.tvEmptyFriends);
         recyclerViewFriends = findViewById(R.id.recyclerViewFriends);
-        progressBar = findViewById(R.id.progressBar);
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setSelectedItemId(R.id.nav_home);
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
@@ -148,18 +138,16 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void setupFriendsRecyclerView() {
-        friendsAdapter = new FriendsAdapter(friend -> {
+        friendsAdapter = new FriendsAdapter(friend -> 
             // Show confirmation dialog
             new AlertDialog.Builder(this)
                     .setTitle("Remove Friend")
                     .setMessage("Are you sure you want to remove " + friend.getUsername()
                             + " from your friends?")
-                    .setPositiveButton("Remove", (dialog, which) -> {
-                        viewModel.removeFriend(friend.getUid());
-                    })
+                    .setPositiveButton("Remove", (dialog, which) ->
+                        viewModel.removeFriend(friend.getUid()))
                     .setNegativeButton("Cancel", null)
-                    .show();
-        });
+                    .show());
 
         recyclerViewFriends.setLayoutManager(new LinearLayoutManager(this));
         recyclerViewFriends.setAdapter(friendsAdapter);
@@ -178,7 +166,22 @@ public class ProfileActivity extends AppCompatActivity {
      * Setup observers for LiveData
      */
     private void setupObservers() {
-        // Observe current user
+        setupUserObserver();
+        setupProfilePictureObserver();
+        setupStatisticsObservers();
+        setupFriendsListObserver();
+        setupFriendRequestsObserver();
+        setupLoadingStateObserver();
+        setupErrorObserver();
+        setupSuccessObserver();
+    }
+
+    /**
+     * Setup observer for current user
+     */
+    private void setupUserObserver() {
+        TextView tvUsername = findViewById(R.id.tvUsername);
+        TextView tvEmail = findViewById(R.id.tvEmail);
         viewModel.getCurrentUser().observe(this, user -> {
             if (user != null) {
                 tvUsername.setText(user.getUsername() != null ? user.getUsername() 
@@ -186,67 +189,126 @@ public class ProfileActivity extends AppCompatActivity {
                 tvEmail.setText(user.getEmail());
             }
         });
+    }
 
-        // Observe profile picture
+    /**
+     * Setup observer for profile picture
+     */
+    private void setupProfilePictureObserver() {
         viewModel.getProfilePictureUrl().observe(this, avatarIdOrUrl -> {
             if (avatarIdOrUrl != null && !avatarIdOrUrl.isEmpty()) {
-                // Check if it's an avatar identifier (starts with "avatar_")
-                if (AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
-                    int drawableId = AvatarHelper.getAvatarDrawableId(this, avatarIdOrUrl);
-                    profilePicture.setImageResource(drawableId != 0 
-                            ? drawableId 
-                            : AvatarHelper.getPlaceholderDrawableId());
-                } else {
-                    // Backward compatibility: load URL with Glide (for old profile pictures)
-                    Glide.with(this)
-                            .load(avatarIdOrUrl)
-                            .placeholder(R.drawable.ic_avatar_placeholder)
-                            .error(R.drawable.ic_avatar_placeholder)
-                            .into(profilePicture);
-                }
+                loadProfilePicture(avatarIdOrUrl);
             } else {
                 profilePicture.setImageResource(R.drawable.ic_avatar_placeholder);
             }
         });
+    }
 
-        // Observe statistics
-        viewModel.getTotalExpenses().observe(this, count -> {
-            tvExpensesCount.setText(String.valueOf(count != null ? count : 0));
-        });
+    /**
+     * Load profile picture from avatar ID or URL
+     * @param avatarIdOrUrl the avatar identifier or URL
+     */
+    private void loadProfilePicture(String avatarIdOrUrl) {
+        if (AvatarHelper.isAvatarIdentifier(avatarIdOrUrl)) {
+            loadAvatarById(avatarIdOrUrl);
+        } else {
+            loadImageFromUrl(avatarIdOrUrl);
+        }
+    }
 
-        viewModel.getTotalBudgets().observe(this, count -> {
-            tvBudgetsCount.setText(String.valueOf(count != null ? count : 0));
-        });
+    /**
+     * Load avatar from drawable resources
+     * @param avatarId the avatar identifier
+     */
+    private void loadAvatarById(String avatarId) {
+        int drawableId = AvatarHelper.getAvatarDrawableId(this, avatarId);
+        profilePicture.setImageResource(drawableId != 0 
+                ? drawableId 
+                : AvatarHelper.getPlaceholderDrawableId());
+    }
 
-        // Observe friends list
+    /**
+     * Load image from URL using Glide
+     * @param url the image URL
+     */
+    private void loadImageFromUrl(String url) {
+        Glide.with(this)
+                .load(url)
+                .placeholder(R.drawable.ic_avatar_placeholder)
+                .error(R.drawable.ic_avatar_placeholder)
+                .into(profilePicture);
+    }
+
+    /**
+     * Setup observers for statistics
+     */
+    private void setupStatisticsObservers() {
+        TextView tvExpensesCount = findViewById(R.id.tvExpensesCount);
+        TextView tvBudgetsCount = findViewById(R.id.tvBudgetsCount);
+        viewModel.getTotalExpenses().observe(this, count ->
+            tvExpensesCount.setText(String.valueOf(count != null ? count : 0)));
+
+        viewModel.getTotalBudgets().observe(this, count ->
+            tvBudgetsCount.setText(String.valueOf(count != null ? count : 0)));
+    }
+
+    /**
+     * Setup observer for friends list
+     */
+    private void setupFriendsListObserver() {
         viewModel.getFriendsList().observe(this, friends -> {
             if (friends != null) {
-                tvFriendsCount.setText(String.valueOf(friends.size()));
-                friendsAdapter.setFriends(friends);
-                
-                if (friends.isEmpty()) {
-                    tvEmptyFriends.setVisibility(View.VISIBLE);
-                    recyclerViewFriends.setVisibility(View.GONE);
-                } else {
-                    tvEmptyFriends.setVisibility(View.GONE);
-                    recyclerViewFriends.setVisibility(View.VISIBLE);
-                }
+                updateFriendsDisplay(friends);
             }
         });
+    }
 
-        // Observe friend requests
+    /**
+     * Update friends display based on list
+     * @param friends list of friends
+     */
+    private void updateFriendsDisplay(List<?> friends) {
+        tvFriendsCount.setText(String.valueOf(friends.size()));
+        friendsAdapter.setFriends((List) friends);
+        
+        if (friends.isEmpty()) {
+            tvEmptyFriends.setVisibility(View.VISIBLE);
+            recyclerViewFriends.setVisibility(View.GONE);
+        } else {
+            tvEmptyFriends.setVisibility(View.GONE);
+            recyclerViewFriends.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
+     * Setup observer for friend requests
+     */
+    private void setupFriendRequestsObserver() {
         viewModel.getFriendRequests().observe(this, requests -> {
             if (requests != null && !requests.isEmpty()) {
-                tvPendingRequests.setVisibility(View.VISIBLE);
-                tvPendingRequests.setText("You have " + requests.size()
-                        + " pending friend request(s)");
-                tvPendingRequests.setOnClickListener(v -> showFriendRequestsDialog(requests));
+                showPendingRequestsIndicator(requests);
             } else {
                 tvPendingRequests.setVisibility(View.GONE);
             }
         });
+    }
 
-        // Observe loading state
+    /**
+     * Show indicator for pending friend requests
+     * @param requests list of pending requests
+     */
+    private void showPendingRequestsIndicator(List<?> requests) {
+        tvPendingRequests.setVisibility(View.VISIBLE);
+        tvPendingRequests.setText("You have " + requests.size()
+                + " pending friend request(s)");
+        tvPendingRequests.setOnClickListener(v -> showFriendRequestsDialog((List) requests));
+    }
+
+    /**
+     * Setup observer for loading state
+     */
+    private void setupLoadingStateObserver() {
+        ProgressBar progressBar = findViewById(R.id.progressBar);
         viewModel.getIsLoading().observe(this, isLoading -> {
             progressBar.setVisibility(
                     isLoading != null && isLoading ? View.VISIBLE : View.GONE);
@@ -254,16 +316,24 @@ public class ProfileActivity extends AppCompatActivity {
                 swipeRefreshLayout.setRefreshing(false);
             }
         });
+    }
 
-        // Observe error messages
+    /**
+     * Setup observer for error messages
+     */
+    private void setupErrorObserver() {
         viewModel.getErrorMessage().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
                 Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
                 viewModel.clearError();
             }
         });
+    }
 
-        // Observe success messages
+    /**
+     * Setup observer for success messages
+     */
+    private void setupSuccessObserver() {
         viewModel.getSuccessMessage().observe(this, message -> {
             if (message != null && !message.isEmpty()) {
                 Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
@@ -318,7 +388,6 @@ public class ProfileActivity extends AppCompatActivity {
         AlertDialog dialog = builder.create();
 
         EditText etSearchFriend = dialogView.findViewById(R.id.etSearchFriend);
-        ProgressBar searchProgressBar = dialogView.findViewById(R.id.searchProgressBar);
         TextView tvSearchEmpty = dialogView.findViewById(R.id.tvSearchEmpty);
         RecyclerView recyclerViewSearchResults =
                 dialogView.findViewById(R.id.recyclerViewSearchResults);
@@ -362,7 +431,9 @@ public class ProfileActivity extends AppCompatActivity {
             private Runnable searchRunnable;
 
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                // No action needed before text changes
+            }
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {

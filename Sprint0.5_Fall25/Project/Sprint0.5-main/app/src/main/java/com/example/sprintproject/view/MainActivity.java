@@ -72,7 +72,6 @@ public class MainActivity extends AppCompatActivity {
     private ImageView savingsCirclesDropdownIcon;
     private View savingsCirclesDivider;
     private TextView savingsCirclesCount;
-    private ImageView ivProfileIcon;
     private boolean isRecreating = false;
 
     @Override
@@ -103,10 +102,9 @@ public class MainActivity extends AppCompatActivity {
         setupBottomNavigation();
 
         // Profile icon click listener
-        ivProfileIcon = findViewById(R.id.ivProfileIcon);
-        ivProfileIcon.setOnClickListener(v -> {
-            startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-        });
+        ImageView ivProfileIcon = findViewById(R.id.ivProfileIcon);
+        ivProfileIcon.setOnClickListener(v ->
+            startActivity(new Intent(MainActivity.this, ProfileActivity.class)));
         
         // Set up dark mode toggle
         setupDarkModeToggle();
@@ -221,7 +219,18 @@ public class MainActivity extends AppCompatActivity {
     }
     
     private void setupAdditionalObservers() {
-        // Observe total spent
+        setupTotalSpentObserver();
+        setupTotalRemainingObserver();
+        setupCategoryBreakdownObserver();
+        setupSavingsCirclesObserver();
+        setupLoadingStateObserver();
+        setupErrorObserver();
+    }
+
+    /**
+     * Setup observer for total spent
+     */
+    private void setupTotalSpentObserver() {
         TextView tvTotalSpent = findViewById(R.id.tvTotalSpent);
         viewModel.getTotalSpent().observe(this, spent -> {
             if (spent != null) {
@@ -229,8 +238,12 @@ public class MainActivity extends AppCompatActivity {
                         "Total Spent: $%.2f", spent));
             }
         });
+    }
 
-        // Observe total remaining
+    /**
+     * Setup observer for total remaining
+     */
+    private void setupTotalRemainingObserver() {
         TextView tvRemaining = findViewById(R.id.tvRemaining);
         viewModel.getTotalRemaining().observe(this, remaining -> {
             if (remaining != null) {
@@ -238,43 +251,64 @@ public class MainActivity extends AppCompatActivity {
                         "Remaining: $%.2f", remaining));
             }
         });
+    }
 
-        // Observe category breakdown
+    /**
+     * Setup observer for category breakdown
+     */
+    private void setupCategoryBreakdownObserver() {
         viewModel.getCategoryBreakdown().observe(this, categoryData -> {
             if (categoryData != null) {
                 updateCategoryBreakdown(categoryData);
             }
         });
-        
-        // Observe savings circles
+    }
+
+    /**
+     * Setup observer for savings circles
+     */
+    private void setupSavingsCirclesObserver() {
         viewModel.getSavingsCircles().observe(this, circles -> {
             if (circles != null) {
                 savingsCircleAdapter.setCircles(circles);
-                boolean isEmpty = circles.isEmpty();
-                
-                // Update count
-                savingsCirclesCount.setText(String.valueOf(circles.size()));
-                
-                // Update visibility based on toggle state
-                if (isSavingsCirclesExpanded) {
-                    savingsCirclesRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
-                    emptyCirclesText.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-                } else {
-                    savingsCirclesRecyclerView.setVisibility(View.GONE);
-                    emptyCirclesText.setVisibility(View.GONE);
-                }
+                updateSavingsCirclesVisibility(circles);
             }
         });
+    }
 
-        // Observe loading state
+    /**
+     * Update visibility of savings circles based on state
+     * @param circles list of savings circles
+     */
+    private void updateSavingsCirclesVisibility(List<?> circles) {
+        boolean isEmpty = circles.isEmpty();
+        savingsCirclesCount.setText(String.valueOf(circles.size()));
+        
+        if (isSavingsCirclesExpanded) {
+            savingsCirclesRecyclerView.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+            emptyCirclesText.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        } else {
+            savingsCirclesRecyclerView.setVisibility(View.GONE);
+            emptyCirclesText.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * Setup observer for loading state
+     */
+    private void setupLoadingStateObserver() {
         SwipeRefreshLayout swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         viewModel.getIsLoading().observe(this, isLoading -> {
             if (swipeRefreshLayout != null) {
                 swipeRefreshLayout.setRefreshing(isLoading != null && isLoading);
             }
         });
+    }
 
-        // Observe errors
+    /**
+     * Setup observer for error messages
+     */
+    private void setupErrorObserver() {
         viewModel.getErrorMessage().observe(this, error -> {
             if (error != null && !error.isEmpty()) {
                 Toast.makeText(this, error, Toast.LENGTH_SHORT).show();

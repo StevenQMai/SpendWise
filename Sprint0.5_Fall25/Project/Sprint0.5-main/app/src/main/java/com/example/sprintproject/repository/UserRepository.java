@@ -2,6 +2,9 @@ package com.example.sprintproject.repository;
 
 import android.util.Log;
 
+import com.example.sprintproject.constants.ErrorMessages;
+import com.example.sprintproject.constants.FieldNames;
+import com.example.sprintproject.constants.SuccessMessages;
 import com.example.sprintproject.model.Friend;
 import com.example.sprintproject.model.User;
 import com.google.firebase.firestore.FieldValue;
@@ -17,7 +20,6 @@ import java.util.Map;
  */
 public class UserRepository {
     private static final String TAG = "UserRepository";
-    private static final String COLLECTION_USERS = "users";
     
     private static UserRepository instance;
     private final FirebaseFirestore db;
@@ -46,11 +48,11 @@ public class UserRepository {
     public void checkAndCreateUserDocument(String userId, String email,
                                            OperationCallback callback) {
         if (userId == null || email == null) {
-            callback.onError("User ID or email is null");
+            callback.onError(ErrorMessages.USER_OR_EMAIL_NULL);
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -63,12 +65,12 @@ public class UserRepository {
                         createUser(newUser, callback);
                     } else {
                         // User document already exists
-                        callback.onSuccess("User document exists");
+                        callback.onSuccess(SuccessMessages.USER_DOCUMENT_EXISTS);
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Error checking user document: " + e.getMessage());
-                    callback.onError("Error checking user: " + e.getMessage());
+                    Log.e(TAG, ErrorMessages.ERROR_CHECKING_USER + e.getMessage());
+                    callback.onError(ErrorMessages.ERROR_CHECKING_USER + e.getMessage());
                 });
     }
 
@@ -79,20 +81,20 @@ public class UserRepository {
      */
     public void createUser(User user, OperationCallback callback) {
         if (user == null || user.getUid() == null) {
-            callback.onError("User or user ID is null");
+            callback.onError(ErrorMessages.USER_OR_ID_NULL);
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(user.getUid())
                 .set(user)
                 .addOnSuccessListener(aVoid -> {
                     Log.d(TAG, "User document created successfully");
-                    callback.onSuccess("User document created");
+                    callback.onSuccess(SuccessMessages.USER_DOCUMENT_CREATED);
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Error creating user document: " + e.getMessage());
-                    callback.onError("Error creating user: " + e.getMessage());
+                    callback.onError(ErrorMessages.ERROR_CREATING_USER + e.getMessage());
                 });
     }
 
@@ -103,11 +105,11 @@ public class UserRepository {
      */
     public void getUserById(String userId, UserCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -141,7 +143,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .update("themePreference", themePreference)
                 .addOnSuccessListener(aVoid -> {
@@ -161,11 +163,11 @@ public class UserRepository {
      */
     public void getUserThemePreference(String userId, ThemeCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .get()
                 .addOnSuccessListener(documentSnapshot -> {
@@ -196,11 +198,11 @@ public class UserRepository {
     public void updateProfilePicture(String userId, String profilePictureUrl,
                                     OperationCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .update("profilePictureUrl", profilePictureUrl)
                 .addOnSuccessListener(aVoid -> {
@@ -226,7 +228,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .update(stats)
                 .addOnSuccessListener(aVoid -> {
@@ -246,11 +248,11 @@ public class UserRepository {
      */
     public void incrementExpensesLogged(String userId, OperationCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
-
-        db.collection(COLLECTION_USERS)
+        
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .update("totalExpensesLogged", FieldValue.increment(1))
                 .addOnSuccessListener(aVoid -> {
@@ -270,11 +272,11 @@ public class UserRepository {
      */
     public void incrementBudgetsCreated(String userId, OperationCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
-
-        db.collection(COLLECTION_USERS)
+        
+        db.collection(FieldNames.COLLECTION_USERS)
                 .document(userId)
                 .update("totalBudgetsCreated", FieldValue.increment(1))
                 .addOnSuccessListener(aVoid -> {
@@ -298,7 +300,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .whereGreaterThanOrEqualTo("email", query)
                 .whereLessThanOrEqualTo("email", query + "\uf8ff")
                 .limit(20)
@@ -330,7 +332,7 @@ public class UserRepository {
             return;
         }
 
-        db.collection(COLLECTION_USERS)
+        db.collection(FieldNames.COLLECTION_USERS)
                 .whereGreaterThanOrEqualTo("username", query)
                 .whereLessThanOrEqualTo("username", query + "\uf8ff")
                 .limit(20)
@@ -360,7 +362,7 @@ public class UserRepository {
     public void sendFriendRequest(String fromUserId, String toUserId,
                                   OperationCallback callback) {
         if (fromUserId == null || toUserId == null) {
-            callback.onError("User IDs are null");
+            callback.onError(ErrorMessages.USER_IDS_NULL);
             return;
         }
 
@@ -373,14 +375,14 @@ public class UserRepository {
         db.runTransaction(transaction -> {
             // Add to sender's friendRequestsSent
             transaction.update(
-                db.collection(COLLECTION_USERS).document(fromUserId),
-                "friendRequestsSent", FieldValue.arrayUnion(toUserId)
+                db.collection(FieldNames.COLLECTION_USERS).document(fromUserId),
+                FieldNames.FIELD_FRIEND_REQUESTS_SENT, FieldValue.arrayUnion(toUserId)
             );
             
             // Add to receiver's friendRequests
             transaction.update(
-                db.collection(COLLECTION_USERS).document(toUserId),
-                "friendRequests", FieldValue.arrayUnion(fromUserId)
+                db.collection(FieldNames.COLLECTION_USERS).document(toUserId),
+                FieldNames.FIELD_FRIEND_REQUESTS, FieldValue.arrayUnion(fromUserId)
             );
             
             return null;
@@ -402,32 +404,32 @@ public class UserRepository {
     public void acceptFriendRequest(String userId, String friendId,
                                    OperationCallback callback) {
         if (userId == null || friendId == null) {
-            callback.onError("User IDs are null");
+            callback.onError(ErrorMessages.USER_IDS_NULL);
             return;
         }
 
         db.runTransaction(transaction -> {
             // Remove from receiver's friendRequests
             transaction.update(
-                db.collection(COLLECTION_USERS).document(userId),
-                "friendRequests", FieldValue.arrayRemove(friendId)
+                db.collection(FieldNames.COLLECTION_USERS).document(userId),
+                FieldNames.FIELD_FRIEND_REQUESTS, FieldValue.arrayRemove(friendId)
             );
             
             // Remove from sender's friendRequestsSent
             transaction.update(
-                db.collection(COLLECTION_USERS).document(friendId),
-                "friendRequestsSent", FieldValue.arrayRemove(userId)
+                db.collection(FieldNames.COLLECTION_USERS).document(friendId),
+                FieldNames.FIELD_FRIEND_REQUESTS_SENT, FieldValue.arrayRemove(userId)
             );
             
             // Add to both users' friendsList
             transaction.update(
-                db.collection(COLLECTION_USERS).document(userId),
-                "friendsList", FieldValue.arrayUnion(friendId)
+                db.collection(FieldNames.COLLECTION_USERS).document(userId),
+                FieldNames.FIELD_FRIENDS_LIST, FieldValue.arrayUnion(friendId)
             );
             
             transaction.update(
-                db.collection(COLLECTION_USERS).document(friendId),
-                "friendsList", FieldValue.arrayUnion(userId)
+                db.collection(FieldNames.COLLECTION_USERS).document(friendId),
+                FieldNames.FIELD_FRIENDS_LIST, FieldValue.arrayUnion(userId)
             );
             
             return null;
@@ -449,21 +451,21 @@ public class UserRepository {
     public void declineFriendRequest(String userId, String friendId,
                                     OperationCallback callback) {
         if (userId == null || friendId == null) {
-            callback.onError("User IDs are null");
+            callback.onError(ErrorMessages.USER_IDS_NULL);
             return;
         }
 
         db.runTransaction(transaction -> {
             // Remove from receiver's friendRequests
             transaction.update(
-                db.collection(COLLECTION_USERS).document(userId),
-                "friendRequests", FieldValue.arrayRemove(friendId)
+                db.collection(FieldNames.COLLECTION_USERS).document(userId),
+                FieldNames.FIELD_FRIEND_REQUESTS, FieldValue.arrayRemove(friendId)
             );
             
             // Remove from sender's friendRequestsSent
             transaction.update(
-                db.collection(COLLECTION_USERS).document(friendId),
-                "friendRequestsSent", FieldValue.arrayRemove(userId)
+                db.collection(FieldNames.COLLECTION_USERS).document(friendId),
+                FieldNames.FIELD_FRIEND_REQUESTS_SENT, FieldValue.arrayRemove(userId)
             );
             
             return null;
@@ -491,13 +493,13 @@ public class UserRepository {
         db.runTransaction(transaction -> {
             // Remove from both users' friendsList
             transaction.update(
-                db.collection(COLLECTION_USERS).document(userId),
-                "friendsList", FieldValue.arrayRemove(friendId)
+                db.collection(FieldNames.COLLECTION_USERS).document(userId),
+                FieldNames.FIELD_FRIENDS_LIST, FieldValue.arrayRemove(friendId)
             );
             
             transaction.update(
-                db.collection(COLLECTION_USERS).document(friendId),
-                "friendsList", FieldValue.arrayRemove(userId)
+                db.collection(FieldNames.COLLECTION_USERS).document(friendId),
+                FieldNames.FIELD_FRIENDS_LIST, FieldValue.arrayRemove(userId)
             );
             
             return null;
@@ -517,7 +519,7 @@ public class UserRepository {
      */
     public void getFriendsList(String userId, FriendsCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
 
@@ -530,39 +532,7 @@ public class UserRepository {
                     return;
                 }
 
-                // Fetch friend details
-                List<Friend> friends = new ArrayList<>();
-                int[] counter = {0};
-                
-                for (String friendId : friendIds) {
-                    getUserById(friendId, new UserCallback() {
-                        @Override
-                        public void onSuccess(User friendUser) {
-                            Friend friend = new Friend(
-                                friendUser.getUid(),
-                                friendUser.getUsername() != null ? friendUser.getUsername() 
-                                    : friendUser.getEmail().split("@")[0],
-                                friendUser.getEmail(),
-                                "accepted"
-                            );
-                            friend.setProfilePictureUrl(friendUser.getProfilePictureUrl());
-                            friends.add(friend);
-                            
-                            counter[0]++;
-                            if (counter[0] == friendIds.size()) {
-                                callback.onSuccess(friends);
-                            }
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            counter[0]++;
-                            if (counter[0] == friendIds.size()) {
-                                callback.onSuccess(friends);
-                            }
-                        }
-                    });
-                }
+                fetchFriendDetails(friendIds, "accepted", callback);
             }
 
             @Override
@@ -573,13 +543,68 @@ public class UserRepository {
     }
 
     /**
-     * Get pending friend requests for a user
+     * Helper method to fetch details for multiple users and convert to Friend objects
+     * @param userIds list of user IDs to fetch
+     * @param status the friend status (e.g., "accepted", "pending")
+     * @param callback callback with friend list
+     */
+    private void fetchFriendDetails(List<String> userIds, String status, FriendsCallback callback) {
+        List<Friend> friends = new ArrayList<>();
+        int[] counter = {0};
+        
+        for (String userId : userIds) {
+            getUserById(userId, new UserCallback() {
+                @Override
+                public void onSuccess(User user) {
+                    friends.add(createFriendFromUser(user, status));
+                    checkAndReturnFriends(counter, userIds.size(), friends, callback);
+                }
+
+                @Override
+                public void onError(String error) {
+                    checkAndReturnFriends(counter, userIds.size(), friends, callback);
+                }
+            });
+        }
+    }
+
+    /**
+     * Helper method to create a Friend object from a User
+     * @param user the user to convert
+     * @param status the friend status
+     * @return Friend object
+     */
+    private Friend createFriendFromUser(User user, String status) {
+        String username = user.getUsername() != null ? user.getUsername() 
+                : user.getEmail().split(FieldNames.EMAIL_SEPARATOR)[0];
+        Friend friend = new Friend(user.getUid(), username, user.getEmail(), status);
+        friend.setProfilePictureUrl(user.getProfilePictureUrl());
+        return friend;
+    }
+
+    /**
+     * Helper method to check counter and return friends when all are fetched
+     * @param counter current count
+     * @param total total expected
+     * @param friends list of friends collected
+     * @param callback callback to invoke
+     */
+    private void checkAndReturnFriends(int[] counter, int total, 
+                                      List<Friend> friends, FriendsCallback callback) {
+        counter[0]++;
+        if (counter[0] == total) {
+            callback.onSuccess(friends);
+        }
+    }
+
+    /**
+     * Get list of pending friend requests for a user
      * @param userId the user ID
-     * @param callback callback with friend requests list
+     * @param callback callback with friends list
      */
     public void getPendingFriendRequests(String userId, FriendsCallback callback) {
         if (userId == null) {
-            callback.onError("User ID is null");
+            callback.onError(ErrorMessages.USER_ID_NULL);
             return;
         }
 
@@ -592,39 +617,7 @@ public class UserRepository {
                     return;
                 }
 
-                // Fetch requester details
-                List<Friend> requests = new ArrayList<>();
-                int[] counter = {0};
-                
-                for (String requesterId : requestIds) {
-                    getUserById(requesterId, new UserCallback() {
-                        @Override
-                        public void onSuccess(User requesterUser) {
-                            Friend request = new Friend(
-                                requesterUser.getUid(),
-                                requesterUser.getUsername() != null ? requesterUser.getUsername() 
-                                    : requesterUser.getEmail().split("@")[0],
-                                requesterUser.getEmail(),
-                                "pending"
-                            );
-                            request.setProfilePictureUrl(requesterUser.getProfilePictureUrl());
-                            requests.add(request);
-                            
-                            counter[0]++;
-                            if (counter[0] == requestIds.size()) {
-                                callback.onSuccess(requests);
-                            }
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            counter[0]++;
-                            if (counter[0] == requestIds.size()) {
-                                callback.onSuccess(requests);
-                            }
-                        }
-                    });
-                }
+                fetchFriendDetails(requestIds, "pending", callback);
             }
 
             @Override
